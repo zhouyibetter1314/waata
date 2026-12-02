@@ -44,6 +44,8 @@ Case 事件带 `case_id`，Step 事件另带 `step_id`。工具事件以 `tool_c
 
 每帧以空行结尾，`id:` 使用十进制 `sequence`，`event:` 使用事件类型，`data:` 包含完整 JSON 信封。服务端按序发送 `sequence > cursor` 的已提交事件，空闲时发送 `: keep-alive` 注释，终态发送后结束连接。存储故障引起的流中断可从上一序号重连。Vue 收到终态后关闭连接并更新详情。[HTTP 契约](../http/c1-test-run-http-api.md) · [SSE 示例](examples/4gaboards-events.sse)
 
+Vue 使用原生 EventSource 的重连机制处理连接中断，浏览器携带 `Last-Event-ID`。客户端发现序号缺口时，会另建连接，以 `after` 指定最后一个已应用序号，再依次补读。
+
 `WAATA_SSE_POLL_SECONDS` 默认 0.25 秒，`WAATA_SSE_KEEPALIVE_SECONDS` 默认 15 秒。[SSE 实现](../../apps/api/src/waata_api/services/run_events.py) · [平台验收](../../docs/04-acceptance.md#ac-05-平台端到端)
 
 运行详情按顺序显示关键浏览器操作、工具失败、结果复核及截图。同一用例中连续且相同的失败会合计次数。后续事件能说明恢复时，失败条目会附上后续操作。通过「查看全部事件」可按序号查阅每条事件和原始数据。

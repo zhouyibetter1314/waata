@@ -3,9 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from .langfuse import LangfuseObserver
-
-__all__ = ["LangfuseObserver", "NoOpObserver", "Observation", "Observer", "RunObserver"]
+__all__ = ["NoOpObserver", "Observation", "Observer", "RunObserver"]
 
 
 @dataclass(frozen=True, slots=True)

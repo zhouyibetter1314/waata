@@ -71,15 +71,9 @@ B01 来自仓库 `examples/README.md`。复跑前确认项目名未被使用。�
 - **B01 的 WAATA 离线判定**：针对真实 Agent 已创建的原项目，用 FakeLLM 驱动 WAATA TestEngine 和真实 Chromium，登录后等待 Dashboard、重新打开首页，再用修正后的 C3 选择器验证。两条断言均为 true，`succeeded + passed`，无失败工具，付费 Token 为 0。首轮离线回放过快刷新导致 FakeLLM 工具序列耗尽，调整为观察并等待页面切换后通过。原付费 Run 的 `failed` 历史报告保留，用离线结果另行证明修复。
 - **计分边界**：脚本基础练习 5/5。付费 Agent 有 B01 的真实创建证据及离线判定修复验证，B02–B05 没有真实模型 Run。正式 36 场景成绩尚无。
 
-### 复现
+### 当轮复核条件
 
-从仓库根目录运行。先启动 4gaBoards 并安装前端依赖。脚本复用本机 Chrome，读取专用测试账号的本机夹具配置，每次用唯一名称建立测试数据。可把 `B01 B03` 等编号附在命令末尾，只运行指定场景。
-
-B01 使用仪表盘页眉内的创建按钮。空数据库的仪表盘也在空状态区域显示同名按钮，页眉范围可以在空库和已存在项目的库中唯一定位。
-```powershell
-$env:WAATA_BROWSER_EXECUTABLE = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-node scripts/4gaboards-acceptance.cjs
-```
+每次用唯一名称建立测试数据，B01 从仪表盘页眉进入创建流程，避免与空状态区域的同名按钮混淆。当前可参考[手工场景](../../../examples/README.md#4gaboards-组员-a)。
 
 ### 正式评测交付口径
 
@@ -104,18 +98,7 @@ node scripts/4gaboards-acceptance.cjs
 - B01 的三份独立引擎报告、事件及截图在 `.local/4gaboards/acceptance/waata-b01-replay-20261125012502/`。这些是独立 TestEngine 的证据文件，非平台数据库 Run。旧真实模型运行的历史报告仍可用于核对原始动作。
 - 本轮恢复了 4gaBoards、Admidio 和历史报告查看入口。未启动付费模型 Worker。Discourse 固定镜像和锁定依赖已安装，Git Bash 挂载路径问题通过 PowerShell 创建容器绕过，Ruby 脚本的 CRLF shebang 通过显式解释器绕过。迁移与 HTTP 登录验收仍在推进。
 
-从仓库根目录复现 B01，先按平台启动说明安装 Python 依赖和 Chromium，并启动本地 4gaBoards。回放从测试目录加载脚本化模型。
-
-```bash
-PYTHONPATH=packages/waata/tests uv run --locked python scripts/4gaboards-b01-replay.py
-```
-
-在记录所用的 Docker 环境中，使用同一源码挂载下的测试辅助模块：
-
-```powershell
-docker exec -w /work -e PYTHONPATH=/source/packages/waata/src:/source/packages/waata/tests waata-4ga-runtime .venv/bin/python /source/scripts/4gaboards-b01-replay.py
-```
-- 回归：前端类型、Lint、37 项测试、构建均通过。WAATA 包 24 项通过，包含方舟请求配置回归。
+当时在真实 Chromium 上用脚本化模型回放 B01。
 
 - 环境：GHCR 拉取 3.2.16 时连接中断。Docker Hub 的已配置镜像源也出现授权或断连问题。PostgreSQL 已通过公开镜像源拉取。同版本 4gaBoards 从固定源码构建，构建阶段转换 `start.sh` 的 CRLF，解决容器退出码 127，保留子模块原文件。
 - 环境：宿主机请求 Docker 内的 API 时，本地认证模式因回环地址校验返回 401。改用只绑定宿主机回环地址的 Nginx 网关和 WAATA 网关认证，真实 API 冒烟已通过。
@@ -139,15 +122,9 @@ docker exec -w /work -e PYTHONPATH=/source/packages/waata/src:/source/packages/w
 
 本轮已知付款用量合计 **7 次请求、59,671 Token**（提供方返回）。运行限制为最多 35 次浏览器操作，失败与被拒绝的模型动作请求一并保守计数，预算不足时不继续提交盲目重试。每次模型输出上限 1,024 Token、禁止模型请求自动重试。六轮 Runner 仅输出数十到百余 Token，主要成本是重复携带工具定义和页面上下文，不能仅靠降低输出上限解决。提示词已要求优先读自动刷新的观察，避免重复 `observe` / 检查；节省幅度尚未通过付费复跑量化。
 
-独立报告和证据保存在 `.local/4gaboards/acceptance/<run-id>/`；既有真实输出已经脱敏，可用 `scripts/4gaboards-agent-check.py` 的 `--replay` 离线重放。修正侧栏定位器后剩余步骤若使用离线续步，报告必须标记为回放，不能记作真实自主通过。平台报告截图和 Langfuse 不在这一轮独立引擎的验证范围内；本轮没有证据表明 4gaBoards 产品本身存在错误。正式课程场景仍未测试。
+独立报告和证据保存在 `.local/4gaboards/acceptance/<run-id>/`。既有真实输出已经脱敏，当时从原报告执行了离线回放。修正侧栏定位器后剩余步骤若使用离线续步，报告必须标记为回放，不能记作真实自主通过。平台报告截图和 Langfuse 不在这一轮独立引擎的验证范围内；本轮没有证据表明 4gaBoards 产品本身存在错误。正式课程场景仍未测试。
 
 回放改名请先准备新夹具，不重复改已验收项目。PowerShell，在仓库根目录运行：
-
-```powershell
-$env:WAATA_BROWSER_EXECUTABLE = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-$fixture = node scripts/4gaboards-acceptance.cjs --prepare-only B02 | ConvertFrom-Json
-docker exec -w /work -e PYTHONPATH=/source/packages/waata/src:/source/packages/waata/tests waata-4ga-runtime .venv/bin/python /source/scripts/4gaboards-agent-check.py "/source/.local/4gaboards/acceptance/$($fixture.ticket)/B02-fixture.json" --replay /source/.local/4gaboards/acceptance/b02-agent-30ced5bc00/report.json --finish-b02-offline --requests 16
-```
 
 ### 真实复验：输入压缩与预算
 
@@ -223,12 +200,6 @@ B01/B02/B04 未重复付费，每场操作上限仍为 35。上述独立引擎�
 2. `run_d648f2027372489cb36f08b0f0573e0f`：隔离用例回放队列后五个报告和截图都保留，但深链接动作仍在异步登录跳转中被页面版本保护拦截，B03–B05 未通过。
 3. `run_657e5fe551fe4e8fa53fc84dca7d38a4`：等待登录跳转后重新观察页面，再按需打开目标深链接；复用模型顺序、零追加 API。C4 收到五次核验与终态，C1 为 `succeeded/passed`，19 项断言、23 次动作（0 失败）、17.47 秒。C5 五张引擎 PNG 均返回 200。运行时间线通过截图事件展示对应链接，终态报告可预览和下载。
 
-复现：确认本机平台队列无其它任务，向 C1 提交同站点的只读验收（凭据引用 `boards_admin`、`headless:false`、步骤上限 8），保持显示 `:90` 运行。随后执行：
-
-```powershell
-docker exec -w /work -e DISPLAY=:90 -e PYTHONPATH=/source/apps/api/src:/source/packages/waata/src:/source/packages/waata/tests waata-4ga-runtime .venv/bin/python /source/scripts/4gaboards-platform-acceptance.py --reuse-order B01,B02,B03,B04,B05
-```
-
 脚本依赖被测站点中保留的五个本机夹具和 `.local` 中相应历史报告，两个早期失败 Run 未删除。省略 `--reuse-order` 才会产生一次真实 API 请求，不建议为已验证结果重复调用。
 
 ## 第二阶段：B06–B13
@@ -248,12 +219,6 @@ docker exec -w /work -e DISPLAY=:90 -e PYTHONPATH=/source/apps/api/src:/source/p
 初次 B07/B08 夹具失败来自脚本重复开启表单。4gaBoards 会保持新建卡片表单打开，而页面还有同名的列表表单；将查找限制在目标列表行并复用已打开的卡片表单后通过。B08 的标签关联在夹具准备阶段通过本机授权 API 设置，测试执行阶段不使用该 API。
 
 从仓库根目录运行离线基线或创建一套全新夹具：
-
-```powershell
-$env:WAATA_BROWSER_EXECUTABLE = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-node scripts/4gaboards-acceptance.cjs B06 B07 B08 B09 B10
-node scripts/4gaboards-acceptance.cjs --prepare-only B06 B07 B08 B09 B10
-```
 
 ### B11–B13 工具缺口与最小扩展
 
@@ -277,7 +242,7 @@ node scripts/4gaboards-acceptance.cjs --prepare-only B06 B07 B08 B09 B10
 | B09 `run_ca908594f14340aca65ccb8fcfa8c56e` | `failed` | 9 / 47,082 | 10 / 35.11 秒 | 打开卡片及选择器后未正确选中 Reviewed；终点引擎读取仍为 Pending，目的列表没有目标卡。后续定位改用列表框和精确的目的选项。 |
 | B10 `run_a4c18c1ed53c400eae052a651975b9f9` | `failed` | 7 / 46,802 | 6 / 29.89 秒 | 真测到达源看板，但未进入 Move 操作；目的列表无卡，无合格的移卡后源观察。下轮限制早期模型只选业务动作，后段才加入 inspect，并明确目的板和列表定位。 |
 
-合计 40 次请求、220,603 Token；无付费重跑。五场均有平台终点截图，报告可从 `/runs/<run-id>` 查看。独立复核位于 `.local/4gaboards/acceptance/20261125112655-verify/`，真实报告与模型用量副本位于同批次的 `Bxx-platform.json`。单场复现（会调用模型）：在确保平台没有等待任务后，用新建的夹具清单运行 `scripts/4gaboards-stage2.py`；容器参数与前一阶段相同，需 `DISPLAY=:90` 和 API 源码在 `PYTHONPATH` 中。
+合计 40 次请求、220,603 Token；无付费重跑。五场均有平台终点截图，报告可从 `/runs/<run-id>` 查看。独立复核位于 `.local/4gaboards/acceptance/20261125112655-verify/`，真实报告与模型用量副本位于同批次的 `Bxx-platform.json`。
 
 复核校正：等待源列表标题可见后再数卡片，避免把尚未加载的空页面判成“源卡片已消失”。B09、B10 真测夹具各有 1 张目标卡仍在源位置，未执行有效移动。修订后的独立脚本使用新夹具跑通 B09、B10（批次 `20261125113339`，10/14 次操作），不改变原真测结论。C5 五个终点 PNG 逐一读取为 HTTP 200，按 B06–B10 依次为 `art_2b6e86998f3a4023963de1fd3c07b93a`、`art_f2d33fc773114a34ac25cd018572b8b8`、`art_fafa99f13b364827b43efb978fb12dcf`、`art_28d346865bb941ed9e8366da88d934e9`、`art_62f9ade2da8644bfa81eeb4837471670`。
 
@@ -311,8 +276,6 @@ node scripts/4gaboards-acceptance.cjs --prepare-only B06 B07 B08 B09 B10
 
 B10 第二次回放的阶段证据：源板计数 0 为 `artifact_45ae3a9699e347f5adf6d1e08a8fb82f`（12:25:51.735977 UTC），目标列表计数 1 为 `artifact_963be506af4b41edb6f392efb8687975`（12:25:53.495551 UTC），终点 PNG 为 `artifact_e515dcb673884aa8b322045d945bccc4`。独立 TestEngine 的报告、事件和证据在 `.local/4gaboards/acceptance/<run-id>/`；独立复核批次为 `20261125122430-verify`、`20261125122514-verify`。原平台失败记录未覆盖。
 
-复现时先用 `node scripts/4gaboards-acceptance.cjs --prepare-only B06 B10` 生成新夹具，再把夹具 JSON 传给容器内 `scripts/4gaboards-stage2-replay.py`（与真测脚本相同的 `PYTHONPATH`，无需模型配置）。最后用 `--verify-file=<夹具 JSON>` 重开独立会话。
-
 ### B01–B13 全套离线回归与方舟限流
 
 - 完整离线批次 `20261125125457`：真实 Chromium 上 B01–B13 **13/13** 通过，操作次数依次为 8、9、10、9、9、11、6、8、10、14、7、9、11。各场有独立夹具、步骤日志与遮罩截图；B10 另存源看板证据。B11 刷新确认拖拽顺序，B12 保存并验证可读的 `.tgz`，B13 在不同项目导入后刷新核对板名、列表和卡片。后三场是 Playwright 脚本能力，不代表 WAATA 已具备相应的 C3 工具。
@@ -344,7 +307,7 @@ B06 保存与重开、B10 移动及先源后目标证据已在新夹具本地通
 
 - B06 `b06-offline-6d6c730e24`：观察摘要含 Save；同轮填写并提交，7 次操作、0 失败；重新打开后断言唯一描述预览、正文和标题，独立复核通过。
 - B10 `b10-offline-fd2c921d8d`：该卡片的 scoped Edit Card 可唯一点击；10 次操作含一次受控提交后超时，实际 Move 只分发一次。先取得源板 0（`artifact_e3f1ae1f21ff4508a763054259044eb2`），再取得目的列表 1（`artifact_0607106ed94d4c47a7c731c387912ad9`），独立重开通过。
-- 两份回放报告与 PNG 均留在本机 `.local/4gaboards/acceptance/<run-id>/`，不覆盖线上报告，合计零付费请求。WAATA 本地回归 33 项通过。可用前文的 `4gaboards-stage2-replay.py` 复现，默认不连接模型。
+- 两份回放报告与 PNG 均留在本机 `.local/4gaboards/acceptance/<run-id>/`，不覆盖线上报告，合计零付费请求。WAATA 本地回归 33 项通过。
 
 ### B01–B05 简短自然语言验收
 

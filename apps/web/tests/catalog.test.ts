@@ -134,10 +134,15 @@ describe('contract-driven local scenario catalog', () => {
     });
   });
 
-  it('deletes a local scenario without inventing a Run DELETE endpoint', async () => {
+  it('removes the scenario from local storage', async () => {
     saveCatalog([savedScenario]);
     const { wrapper } = await mountView();
     await wrapper.get('.catalog-actions .text-danger').trigger('click');
     expect(wrapper.text()).toContain('还没有场景');
+    expect(
+      JSON.parse(localStorage.getItem(storageKey) ?? 'null'),
+    ).toMatchObject({
+      scenarios: [],
+    });
   });
 });

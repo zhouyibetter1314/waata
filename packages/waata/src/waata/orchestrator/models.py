@@ -3,7 +3,14 @@
 from typing import Annotated, Literal
 from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from waata.artifacts import ArtifactRef
 
@@ -105,7 +112,16 @@ class TestResult(_ContractModel):
     execution: ExecutionContext
     cases: list[TestCaseResult] = Field(default_factory=list)
     artifacts: list[ArtifactRef] = Field(default_factory=list)
-    langfuse_trace_id: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def read_legacy_report(cls, value: object) -> object:
+        # Persisted reports may contain the retired provider field.
+        if isinstance(value, dict) and "langfuse_trace_id" in value:
+            report = value.copy()
+            del report["langfuse_trace_id"]
+            return report
+        return value
 
 
 class WAATAError(Exception):

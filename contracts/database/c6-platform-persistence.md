@@ -1,6 +1,6 @@
 # C6 · 平台持久化
 
-FastAPI 和 Worker 共享 PostgreSQL 17 中的运行、事件、报告和证据元数据。文件字节存放在共享证据目录，追踪留在可选的 Langfuse。[PostgreSQL 仓库](../../apps/api/src/waata_api/repositories/postgres.py) · [数据库迁移](../../migrations/README.md) · [C5 证据读取](../artifacts/c5-test-evidence-artifacts.md)
+FastAPI 和 Worker 共享 PostgreSQL 17 中的运行、事件、报告和证据元数据。证据文件字节存放在共享目录。[PostgreSQL 仓库](../../apps/api/src/waata_api/repositories/postgres.py) · [数据库迁移](../../migrations/README.md) · [C5 证据读取](../artifacts/c5-test-evidence-artifacts.md)
 
 ## 数据模型
 
@@ -10,6 +10,7 @@ FastAPI 和 Worker 共享 PostgreSQL 17 中的运行、事件、报告和证据�
 | `run_events` | 按 `(run_id, sequence)` 保存事件，`(run_id, event_id)` 唯一 |
 | `run_reports` | 每个 Run 保存一份最终或部分 C2 JSONB 结果和提交时间 |
 | `run_artifacts` | 按全局唯一的 `artifact_id` 保存关联 Run、Case、Step、工具调用、证据元数据、内部存储键和过期删除记录 |
+| `deleted_run_artifacts` | 保存删除终态 Run 后待移除的证据文件及重试状态 |
 | `schema_migrations` | 已应用迁移的版本、文件名和时间 |
 
 数据库使用 `timestamptz`，HTTP 和 SSE 输出 UTC。列表在同一只读事务内按 `owner_id` 过滤、汇总和分页。请求中的 `credential_ref` 单独保存供可信解析器使用，公开响应对照 C1、C4、C5 生成。[初始结构](../../migrations/0001_platform_persistence.sql) · [执行租约](../../migrations/0002_run_execution_lease.sql)

@@ -31,6 +31,8 @@ Agent Runtime 按 Pydantic 输入模型校验工具调用，Playwright 适配器
 
 页面观察包含脱敏的可访问性摘要与可见控件摘要。优先保留输入框、下拉控件、可见选项和操作按钮，定位提示来自当前页面的测试 ID、唯一 CSS 匹配或语义属性。每个控件包括 `locator`、可空的 `role`、`name`、`text` 以及 `enabled`。缺少唯一 CSS 定位器的同源链接可附带无查询参数和片段的 `href`，供 Agent 导航。上限触发时设置 `truncated=true`。观察或检查遇到页面切换时可能得到 `OBSERVATION_UNSTABLE`。截图默认关闭。启用后记录普通表单的实际画面，用灰色遮挡密码、配置的敏感区域和含已知凭据的输入框。截图会检查页面可见文本、尺寸及字节数。观察和截图登记成功后返回引用。[C5 存储](../artifacts/c5-test-evidence-artifacts.md)
 
+独立调用方可向 `PlaywrightAdapter(preferred_css_selectors=...)` 提供可信夹具的 CSS 选择器。适配器去重并排序后最多保留 32 个。观察优先呈现其中可见、唯一匹配的控件，并可将这些选择器作为规划提示。该字段属于独立适配器配置，平台目标策略另行定义允许的 origin 和动作。
+
 ### 5.4 browser.fill
 
 `value` 填写普通测试文本，允许空串以清空已有内容。输入 `secret_ref` 时，浏览器只在该 Run 获授权的集合内查找引用，并校验定位元素是对应的已配置输入框。两个参数必须恰好提供一个。密码框、可信配置中的凭据字段和命中脱敏规则的文本通过 `secret_ref` 处理，错配返回 `SECRET_NOT_AVAILABLE`。填充结果省略输入值。[目标凭据配置](../../apps/api/README.md)
@@ -65,4 +67,4 @@ Chromium 会话绑定目标 origin（scheme、主机、端口）。适配器允�
 | 会话、导航与页面事件 | `SESSION_NOT_READY`、`BROWSER_CLOSED`、`NAVIGATION_FAILED`、`UNSUPPORTED_PAGE_EVENT`、`OBSERVATION_UNSTABLE` |
 | 执行上限、证据和内部错误 | `TOOL_TIMEOUT`、`BUDGET_EXCEEDED`、`ARTIFACT_WRITE_FAILED`、`INTERNAL_ERROR` |
 
-异步取消继续传播至引擎生命周期，由引擎清理用例会话。分发器将工具调用摘要和已登记证据映射至 C4 事件。[示例工具调用](examples/4gaboards-tool-calls.json) · [Playwright 集成测试](../../packages/waata/tests/test_engine_integration.py) · [受控站点验收](../../docs/04-acceptance.md#ac-02-受控站点执行)
+异步取消继续传播至引擎生命周期，由引擎清理用例会话。分发器将工具调用摘要和已登记证据映射至 C4 事件。[示例工具调用](examples/4gaboards-tool-calls.json) · [受控站点验收](../../docs/04-acceptance.md#ac-02-受控站点执行)

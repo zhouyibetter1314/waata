@@ -7,7 +7,7 @@
 | `playwright_trace` | `application/zip` | 保留的可读取记录类型，内置适配器关闭采集 |
 | `test_report` | `application/json` | 保留的可读取记录类型，平台报告保存在 PostgreSQL |
 
-Langfuse 追踪保存在观测系统，以报告中的 `langfuse_trace_id` 关联。平台通过报告接口提供结构化报告。[C1 报告接口](../http/c1-test-run-http-api.md)
+平台通过报告接口提供结构化报告。[C1 报告接口](../http/c1-test-run-http-api.md)
 
 ## 写入与引用
 
@@ -24,7 +24,7 @@ Langfuse 追踪保存在观测系统，以报告中的 `langfuse_trace_id` 关�
 
 页面观察保存页面摘要，可以包含同时登记的截图 ID。检查记录保存 `condition`、`actual`、`matched`、`url` 和 `observed_at`，以及该条件使用的预期值或脱敏定位器。两种记录的可信关联范围存入元数据，记录内容省略其自身的证据 ID。工具输出、事件和报告引用已登记 ID，报告断言引用同用例的检查证据。[观察样本](examples/4gaboards-dashboard-observation.json) · [元数据样本](examples/4gaboards-artifact-views.json)
 
-平台 Worker 默认对允许截图的目标在用例断言复核后尝试保存结果截图，并在时间线和报告中提供入口。截图仍遵守目标策略、证据大小和执行预算，业务判定以断言证据为准。可以在 `WAATA_ENGINE_CONFIG` 中设置 `capture_final_screenshot=false` 关闭自动截图。
+平台 Worker 默认对允许截图的目标在用例断言复核后尝试截图。用例页面已打开、执行因模型不可用或限流中断时也会尝试截图，供技术故障报告复核。时间线按事件展示证据，报告按关联用例分组展示截图，并单列未关联用例的截图。截图遵守目标策略、证据大小和执行预算，业务判定以断言证据为准。可以在 `WAATA_ENGINE_CONFIG` 中设置 `capture_final_screenshot=false` 关闭自动截图。
 
 ## 读取与保留
 

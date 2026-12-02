@@ -7,12 +7,10 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 
-from langfuse import Langfuse
 from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import Playwright, async_playwright
 from waata.browser import PlaywrightAdapter
 from waata.llm import LLMProvider, OpenAILike
-from waata.observability import LangfuseObserver, Observer
 from waata.orchestrator import TestEngine, WAATAError
 from waata.orchestrator.models import RunError
 
@@ -39,7 +37,6 @@ def make_engine_factory(
     artifacts: FileArtifactStore,
     playwright: Playwright,
     llm: LLMProvider,
-    observer: Observer | None,
 ) -> EngineFactory:
     # 返回的 engine 由 Runner 在执行单个 Run 时通过 async with 调用。
     @asynccontextmanager
@@ -109,7 +106,6 @@ def make_engine_factory(
                 browser=adapter,
                 # 按 Run ID 和执行令牌绑定证据存储，以便登记时检查证据归属与执行权。
                 artifact_store=artifacts.for_run(claim.run_id, claim.execution_token),
-                observability=observer,
                 config=config,
             )
         finally:
@@ -146,20 +142,6 @@ async def run_worker(
                     api_key=settings.model_api_key,
                 )
             )
-        # Langfuse 接收规划、工具执行和判定等观测信息。启用时需要同时提供两把密钥。
-        observer = None
-        if settings.langfuse_public_key or settings.langfuse_secret_key:
-            if not settings.langfuse_public_key or not settings.langfuse_secret_key:
-                raise ValueError("Configure both Langfuse keys to enable run tracing")
-            langfuse = Langfuse(
-                base_url=settings.langfuse_base_url,
-                public_key=settings.langfuse_public_key,
-                secret_key=settings.langfuse_secret_key,
-                timeout=5,
-            )
-            # SDK 的 shutdown 是同步函数，退出时在线程里调用它。
-            resources.push_async_callback(asyncio.to_thread, langfuse.shutdown)
-            observer = LangfuseObserver(client=langfuse, model_name=settings.model_name)
         # repository 封装 PostgreSQL 的操作，例如领任务、登记证据和提交报告。
         repository = await resources.enter_async_context(open_repository(settings))
         # 这里只启动 Playwright 驱动，实际的 Chromium 在单个 Run 开始时才启动。
@@ -174,7 +156,7 @@ async def run_worker(
 
         worker = Worker(
             repository,
-            make_engine_factory(settings, artifacts, playwright, llm, observer),
+            make_engine_factory(settings, artifacts, playwright, llm),
             public_text=settings.policy.sanitize,
             concurrency=settings.worker_concurrency,
             lease_seconds=settings.worker_lease_seconds,

@@ -1,8 +1,8 @@
 # WAATA 本地 Web 应用测试手册
 
-本手册提供 36 个可在固定版本上游站点练习的英文场景。每条列出数据前置条件、测试目标、预期行为和参考操作。运行时按实际报告与证据记录结果。
+本手册提供 36 个英文手工测试场景，记录夹具、目标、预期与参考操作。下表版本和地址来自中期场景基线。请使用自行部署的授权实例，将正文、目标策略及任务中的示例地址换成实际值，并记录实测版本。
 
-| 分工 | 固定版本与提交 | 本地入口 | 基础 / 进阶 / 综合 | 小计 |
+| 分工 | 中期版本与提交 | 示例 origin | 基础 / 进阶 / 综合 | 小计 |
 | --- | --- | --- | --- | ---: |
 | [组员 A · 4gaBoards](#4gaboards-组员-a) | `v3.2.16` · `b76dcc95` | `http://127.0.0.1:3000` | 5 / 5 / 3 | 13 |
 | [组员 B · Admidio](#admidio-组员-b) | `v5.0.2` · `4484b503` | `http://127.0.0.1:8081` | 4 / 4 / 4 | 12 |
@@ -11,14 +11,14 @@
 
 ## 通用流程
 
-1. 用下方脚本启动站点。脚本需要 Bash、Git、curl、OpenSSL、Docker 和支持 `up --wait` 的 Compose。在 Windows 上从启用 Docker 集成的 WSL2 运行。Discourse 优先用 Linux x86_64 或 WSL2。
+1. 自行部署站点并在浏览器中确认首页或登录页可用。记录实际 origin 和应用版本。
 2. 按场景准备英文界面、专用账号和可重置数据。把目标加入本地策略，启动 WAATA 的 API、Worker 和 Vue。[平台启动](../apps/api/README.md#本地启动与目标配置)
 3. 在 [新建任务](http://127.0.0.1:5173/runs/new) 填写本地 URL、`Goal`、`Expected` 和专用凭据引用。如需先登录，在目标中说明。将场景中的标记替换为当次测试数据。`Steps` 用于复核执行路径，`Evidence` 用于核对过程中的状态。
 4. 从 [运行记录](http://127.0.0.1:5173/runs) 按 Run ID 打开报告，核对实际结果、判定和证据。复跑前恢复前置条件。各场景预算是预估，执行结果由当次证据确定。[验收](../docs/04-acceptance.md)
 
 ### 目标策略与凭据引用
 
-每台电脑的 `.local/targets.json` 是 JSON 数组。下面是一个目标对象的写法。将 `origin`、引用名、环境变量名和定位器换成该应用启动章节的值。多个角色在该目标的 `credentials` 里分别登记。环境变量的实际值放在本机 `.env` 或启动环境中，任务表单填写集合名，例如 `dc_member`，模型工具使用集合里的字段级引用。字段别名采用带站点和角色的唯一名称。WAATA 会脱敏这些别名及凭据值，过于通用的名字可能截断页面文字或选择器。 [C3 凭据填充](../contracts/tools/c3-browser-tools.md#54-browserfill)
+本地目标策略使用 JSON 数组，例如 `WAATA_TARGET_POLICY=.local/targets.json`。下面是数组中一个目标对象的写法。将 `origin`、引用名、环境变量名和定位器换成该应用启动章节的值。多个角色在该目标的 `credentials` 里分别登记。环境变量的实际值放在本机 `.env` 或启动环境中，任务表单填写集合名，例如 `dc_member`，模型工具使用集合里的字段级引用。字段别名采用带站点和角色的唯一名称。WAATA 会脱敏这些别名及凭据值，过于通用的名字可能截断页面文字或选择器。 [C3 凭据填充](../contracts/tools/c3-browser-tools.md#54-browserfill)
 
 ```json
 {
@@ -56,17 +56,7 @@
 
 ## 4gaBoards 组员 A
 
-项目创建场景参考跨模块契约示例。[子模块版本](../testsites/README.md) · [项目创建参考](../contracts/examples/README.md)
-
-### 本地启动 4gaBoards
-
-```bash
-bash scripts/4gaboards.sh start
-```
-
-脚本使用独立 Compose 项目、固定版本镜像和本地数据卷。首次部署会生成 `.local/4gaboards/docker-compose.yml` 和本机凭据文件。新库的测试管理员是 `waataadmin`，密码在 `.local/4gaboards/.env` 的 `BOARDS_ADMIN_PASSWORD` 中。已有 Compose 配置和数据库卷会继续使用原有账号。
-
-打开 [4gaBoards](http://127.0.0.1:3000/)，登录后确认项目面板和侧边栏可见。 [启动脚本](../scripts/4gaboards.sh) · [固定版本部署说明](../testsites/4gaboards/README.md#deploy)
+项目创建场景参考跨模块契约示例。[项目创建参考](../contracts/examples/README.md)
 
 ### WAATA 与夹具
 
@@ -176,22 +166,13 @@ bash scripts/4gaboards.sh start
 - **Steps** In a regular browser, sign in, open the destination project, click `Add Board`, enter the new name, choose `Import` → `From 4ga Boards`, select the fixture `.tgz`, leave user and project-manager imports unchecked, click `Import Board`, and open the result. **Budget** 17 operations.
 - **WAATA follow-up** Use `Sign in, open B13 Restored Board in B13 Import Lab, and verify its restored list and card.` as Goal, with the expected board contents above. Record the manual file selection and import alongside the Run ID.
 
-B11 验证拖拽手势，B12 验证下载文件，B13 验证文件选择器和导入的实际保存结果。目前 C3 工具没有独立的拖拽或文件上传接口，适配器会取消下载。请把人工结果和 WAATA 后续观察各自记录，尤其在导出提示出现时还要验证本地文件。[C3 工具](../contracts/tools/c3-browser-tools.md) · [浏览器下载处理](../packages/waata/src/waata/browser/session.py) · [4gaBoards 导入界面实现](../testsites/4gaboards/client/src/components/BoardAddPopup/ImportStep.jsx)
+B11 验证拖拽手势，B12 验证下载文件，B13 验证文件选择器和导入的实际保存结果。目前 C3 工具没有独立的拖拽或文件上传接口，适配器会取消下载。请把人工结果和 WAATA 后续观察各自记录，尤其在导出提示出现时还要验证本地文件。[C3 工具](../contracts/tools/c3-browser-tools.md) · [浏览器下载处理](../packages/waata/src/waata/browser/session.py)
 
 ## Admidio 组员 B
 
 负责成员使用本地 `http://127.0.0.1:8081`。本组含 12 个场景，其中 Basic、Intermediate、Advanced 各 4 个。覆盖联系人、角色成员关系、角色权限及活动日程和报名。
 
-### 启动 Admidio
-
-```bash
-bash scripts/admidio.sh start
-```
-
-本机已有 `waata-admidio:5.0.2` 镜像时，脚本直接复用。镜像缺失时，Compose 从固定子模块构建并下载依赖。配置和随机数据库密码保存在 `.local/admidio/`，数据库与应用数据使用命名卷。 [启动脚本](../scripts/admidio.sh) · [上游容器说明](../testsites/admidio/README-Docker.md)
-
-1. 首次打开[安装向导](http://127.0.0.1:8081/install/index.php)。组织短名填 `WAATA`，名称可填 `WAATA Admidio Lab`，时区选 `Asia/Shanghai`。创建专用管理员，邮件使用保留测试域，例如 `admin@example.invalid`。活动夹具关闭通知邮件。
-2. 打开[登录页](http://127.0.0.1:8081/system/login.php)，确认能登录并打开英文界面的 `Contacts`、`Groups & roles` 和 `Events`。
+自行部署后，初始化测试组织 `WAATA` 并创建专用管理员。活动夹具关闭通知邮件。登录后确认英文界面可以打开 `Contacts`、`Groups & roles` 和 `Events`。
 
 ### WAATA 接入和准备数据
 
@@ -206,7 +187,7 @@ bash scripts/admidio.sh start
 | `admidio_member` | `admidio_member_login_ref` · `ADMIDIO_WAATA_MEMBER_USERNAME` | `admidio_member_pass_ref` · `ADMIDIO_WAATA_MEMBER_PASSWORD` |
 | `admidio_editor` | `admidio_editor_login_ref` · `ADMIDIO_WAATA_EDITOR_USERNAME` | `admidio_editor_pass_ref` · `ADMIDIO_WAATA_EDITOR_PASSWORD` |
 
-[登录表单源码](../testsites/admidio/system/classes/ModuleLogin.php) · [英文界面字典](../testsites/admidio/languages/en.xml) · [目标策略配置](../apps/api/README.md#配置一个你有权限测试的站点)
+[目标策略配置](../apps/api/README.md#配置一个你有权限测试的站点)
 
 ### Basic（基础）· 4
 
@@ -310,29 +291,16 @@ bash scripts/admidio.sh start
 - **Steps** Sign in and open the exact event detail. Open **I take part**, choose **Cancel**, and wait for the update. Reopen the event detail and verify its title and cancellation status.
 - **Budget** Up to 14.
 
-[联系人模块](../testsites/admidio/modules/contacts/contacts.php) · [资料与角色分配](../testsites/admidio/modules/profile/roles.php) · [角色权限表单](../testsites/admidio/src/UI/Presenter/GroupsRolesPresenter.php) · [活动表单](../testsites/admidio/modules/events/events_new.php) · [活动与报名](../testsites/admidio/modules/events/events.php)
-
 ## Discourse 组员 C
 
-### 启动本地 Discourse
-
-```bash
-bash scripts/discourse.sh init
-bash scripts/discourse.sh start
-```
-
-首次在交互式终端运行 `init`。脚本把固定源码复制到 `.local/discourse/src`，安装依赖、迁移数据库，并提示创建本地测试管理员。输入测试邮箱（例如 `waata_admin@example.test`），设置密码并确认授予管理员权限。之后用 `start` 启动论坛和本地邮件收件箱。首次前端编译可能需要几分钟。 [启动脚本](../scripts/discourse.sh) · [固定版开发容器](../testsites/discourse/.devcontainer/devcontainer.json) · [上游开发容器指南](https://meta.discourse.org/t/install-discourse-for-development-using-docker/102009)
-
-1. 打开[论坛登录页](http://127.0.0.1:4200/login)，用初始化时创建的专用管理员登录。
-2. 注册普通测试账号 `waata_member`（例如 `waata_member@example.test`），公开显示名取 `Member Fixture`。在[本地邮件收件箱](http://127.0.0.1:8025/)完成激活，随后在管理员用户详情把该账号设置为 Trust Level 1。
-3. 创建公开分类 `WAATA Lab`，让普通测试账号能创建主题和回复，再按下文准备测试数据。
+在自行部署的论坛上准备专用管理员和普通测试账号。会员显示名设为 `Member Fixture`，完成测试邮箱激活后将其设为 Trust Level 1。创建公开分类 `WAATA Lab`，确认会员可以创建主题和回复。
 
 ### Discourse 场景准备
 
-- 将 `http://127.0.0.1:4200` 加入本地 WAATA 目标策略，登记 `dc_member` 与 `dc_admin` 两组凭据引用。会员使用本页通用示例中的字段和环境变量。管理员沿用相同定位器，把相应的 `member`、`MEMBER` 替换为 `admin`、`ADMIN`。固定版登录字段为 `#login-account-name`、`#login-account-password`。 [登录表单](../testsites/discourse/frontend/discourse/app/components/local-login-form.gjs) · [Wiki 指示器](../testsites/discourse/frontend/discourse/app/components/post/meta-data/edits-indicator.gjs)
+- 将 `http://127.0.0.1:4200` 加入本地 WAATA 目标策略，登记 `dc_member` 与 `dc_admin` 两组凭据引用。会员使用本页通用示例中的字段和环境变量。管理员沿用相同定位器，把相应的 `member`、`MEMBER` 替换为 `admin`、`ADMIN`。固定版登录字段为 `#login-account-name`、`#login-account-password`。
 - 目标地址统一填 `http://127.0.0.1:4200/login`，把对应角色的凭据引用填在专用字段。登录凭据用测试邮箱，资料页路径使用对应的论坛用户名。步骤数预估包含打开登录页、填写账号、填写密码和点击登录。每条有独立的初始状态，表中路径里的 `{member}`、`{admin}`、`{topic}` 需要换成当次账号名或完整同源路径。`{tag}` 用同一次运行的唯一标识替换。去除首次登录的提示后，从新会话验证流程。
-- 帖子用英语原文。输入框如果显示富文本编辑器，在本地固定副本中确认已使用上面的 Markdown 编辑配置。自定义下拉通过点击打开和点击选项完成。带有同名操作的页面使用明确的分类、主题、帖号或上下文来限定目标。
-- 邀请练习使用本地未兑换链接。`Pending` 页仅验证描述、行状态及兑换计数。保存证据时使用结构化观察，避免读取或记录邀请链接值。账号激活和邮件检查在 WAATA 运行前由组员通过本地收件箱完成。 [邀请系统测试](../testsites/discourse/spec/system/create_invite_spec.rb) · [邀请列表操作](../testsites/discourse/frontend/discourse/app/templates/user-invited/show.gjs)
+- 帖子用英语原文。使用 Markdown 编辑器，便于按场景复核原文。自定义下拉通过点击打开和点击选项完成。带有同名操作的页面使用明确的分类、主题、帖号或上下文来限定目标。
+- 邀请练习使用本地未兑换链接。`Pending` 页仅验证描述、行状态及兑换计数。保存证据时使用结构化观察，避免读取或记录邀请链接值。账号激活和邮件检查在 WAATA 运行前由组员通过本地收件箱完成。
 
 ### Basic（基础）· 4
 
@@ -431,4 +399,4 @@ bash scripts/discourse.sh start
 - **Steps** Sign in. Open `/u/{admin}/invited/pending`. Click Edit on the scoped row. Change Max uses to one. Click Update. Close the modal. Inspect the scoped row. Open More options on that row and click Remove. Reopen Pending. Inspect both descriptions. Retain the updated row observation before removal.
 - **Budget** 20 operations.
 
-复跑前重置该场景的初始条件，例如对测试账号取消点赞或书签，把字号改回 Normal，还原测试帖的正文和 Wiki 状态，删除用完的模拟邀请。保留一份场景 ID 到主题 URL、分类和账号角色的对应表，邀请链接值留在本地站点。DC-09 与 DC-11 的中途条件可用运行时间线和阶段观察复核，最终页面检查由 WAATA 报告呈现。 [帖子动作系统测试](../testsites/discourse/spec/system/post_menu_spec.rb) · [书签系统测试](../testsites/discourse/spec/system/bookmarks_spec.rb) · [用户偏好测试](../testsites/discourse/frontend/discourse/tests/acceptance/user-preferences-interface-test.js)
+复跑前重置该场景的初始条件，例如对测试账号取消点赞或书签，把字号改回 Normal，还原测试帖的正文和 Wiki 状态，删除用完的模拟邀请。保留一份场景 ID 到主题 URL、分类和账号角色的对应表，邀请链接值留在本地站点。DC-09 与 DC-11 的中途条件可用运行时间线和阶段观察复核，最终页面检查由 WAATA 报告呈现。

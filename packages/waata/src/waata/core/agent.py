@@ -90,6 +90,15 @@ class AgentHistory:
         safety_margin: int = 128,
         compact_state: Mapping[str, Any] | None = None,
     ) -> tuple[ChatMessage, ...]:
+        """Fit state, history, and tool schemas within the model's input budget.
+
+        Compaction persists across calls. Archive whole turns first to keep
+        tool calls paired with their replies, then drop older summaries before
+        falling back to the supplied compact state.
+
+        Raises:
+            ContextLimitError: Required context still exceeds the input budget.
+        """
         limit = input_token_limit(metadata, max_input_tokens, safety_margin)
         system_message = ChatMessage("system", system)
         while True:

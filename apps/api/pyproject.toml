@@ -7,7 +7,7 @@ dependencies = [
     "psycopg[binary,pool]>=3.2,<4",
     "python-dotenv",
     "uvicorn[standard]",
-    "waata[browser,observability]",
+    "waata[browser]",
 ]
 
 [tool.uv.sources]

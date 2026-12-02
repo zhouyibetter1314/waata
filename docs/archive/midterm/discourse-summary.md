@@ -47,4 +47,4 @@
 - 本机未安装 Windows PostgreSQL。仅使用 Discourse 容器自身数据库及本地 SQLite QA 索引；FastAPI/Worker 实际服务、Vue、SSE、取消、队列及平台 PostgreSQL 未验收，本次结果覆盖 FR-001–FR-005、AC-02/03/04/07 的部分独立调用能力。
 - 最终 DC-07 仍有 3 次定位失败，早期菜单观察截断、重复观察和 schema 参数问题均有历史记录。DC-08 误判尚无重新创建邀请且原判定通过的 Run；定位提示和预算调整后的样本不足以推断跨模型稳定成功率。
 
-[详细联调过程、历史与复现](discourse-integration.md) · [截图与指标](evidence/discourse/README.md)
+[详细联调过程与历史](discourse-integration.md) · [截图与指标](evidence/discourse/README.md)

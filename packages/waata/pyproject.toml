@@ -11,7 +11,6 @@ dependencies = [
 
 [project.optional-dependencies]
 browser = ["playwright"]
-observability = ["langfuse>=4.7,<5"]
 
 [build-system]
 requires = ["hatchling"]

@@ -2,6 +2,8 @@
 
 FastAPI 接收入队请求，提供详情、报告、SSE 和证据读取。Worker 从 PostgreSQL 领取任务并运行 `waata`。两者共用数据库、目标策略和私有证据目录。[运行流程](../../docs/03-architecture.md) · [C1～C6](../../contracts/README.md)
 
+`api/` 负责 HTTP 边界与身份校验，`services/` 生成可公开的视图和事件流。`workers/` 负责领取、续租、取消及引擎集成，`repositories/` 和 `infrastructure/` 管理数据库及文件证据。
+
 ## 准备数据库和依赖
 
 在使用 POSIX 文件锁的环境中，从仓库根目录执行以下命令。首次安装 Chromium 或 Playwright 的锁定版本更新时，需要对应版本的浏览器。
@@ -39,7 +41,6 @@ docker exec -i waata-postgres psql -X -v ON_ERROR_STOP=1 -U waata -d waata -f - 
 | `WAATA_AUTH_MODE` | 本地联调用 `local`。接受回环访问，默认主体为 `local`，可由 `WAATA_LOCAL_OWNER_ID` 指定 |
 | `WAATA_TARGET_POLICY` | 目标授权 JSON 路径，例如 `.local/targets.json` |
 | `WAATA_MODEL_BASE_URL`、`WAATA_MODEL_NAME`、`WAATA_MODEL_API_KEY` | OpenAI 兼容服务根地址、支持工具调用的模型 ID 和访问密钥。服务端允许匿名时密钥可省略。对应的 `DEEPSEEK_*` 变量仍可用作回退 |
-| `LANGFUSE_BASE_URL`、`LANGFUSE_PUBLIC_KEY`、`LANGFUSE_SECRET_KEY` | 可选，配置追踪地址和一对项目密钥。[本地 Langfuse](../../infra/README.md#langfuse) |
 
 ### 配置一个你有权限测试的站点
 
@@ -73,11 +74,11 @@ uv run --locked python -m waata_api.workers
 | 主题 | 配置与行为 |
 | --- | --- |
 | 共享部署 | 设置 `WAATA_AUTH_MODE=gateway`、`WAATA_GATEWAY_TOKEN`、`WAATA_ALLOWED_HOSTS` 和 `WAATA_WEB_ORIGINS`。后两者为逗号分隔的精确 Host 和 origin。可信同源网关校验用户会话，剥除外来身份头，再用 `X-WAATA-Principal` 与 `X-WAATA-Gateway-Token` 转发。限制 API 仅可由网关访问 |
-| 并发与预算 | `WAATA_ENGINE_CONFIG` 以 JSON 配置引擎预算。每个 Worker 的槽数由 `WAATA_WORKER_CONCURRENCY` 决定，默认使用引擎的 `max_concurrent_runs`，其默认值为 2 |
+| 并发与预算 | `WAATA_ENGINE_CONFIG` 以 JSON 配置引擎预算和观察等待。每个 Worker 的槽数由 `WAATA_WORKER_CONCURRENCY` 决定，默认使用引擎的 `max_concurrent_runs`，其默认值为 2。[引擎配置](../../contracts/waata/c2-waata-python-api.md#3-请求与配置) |
 | 模型限流 | `MODEL_RATE_LIMITED` 表示供应商限制了请求量。同一 Worker 在 `Retry-After` 指定的时间内暂停发送模型请求，缺少该响应头时等待 30 秒。引擎在运行期限和 `model_retries` 预算内重试。共享配额较紧时可设置 `WAATA_WORKER_CONCURRENCY=1`，让本机任务串行 |
 | Worker 定时 | `WAATA_WORKER_POLL_SECONDS`、`WAATA_WORKER_HEARTBEAT_SECONDS`、`WAATA_WORKER_LEASE_SECONDS`、`WAATA_WORKER_SHUTDOWN_SECONDS` 分别默认为 0.25、2、15 和 15 秒。租约须长于两次心跳间隔 |
 | SSE 定时 | `WAATA_SSE_POLL_SECONDS` 默认 0.25 秒，`WAATA_SSE_KEEPALIVE_SECONDS` 默认 15 秒。网关关闭 SSE 缓冲，流空闲超时设为大于保活间隔 |
-| 证据存储 | `WAATA_ARTIFACT_ROOT` 默认 `artifacts/platform`，须由 API 与 Worker 共用，支持文件锁和原子重命名。`WAATA_ARTIFACT_RETENTION_SECONDS` 默认七天。`WAATA_ARTIFACT_MAX_BYTES` 以 JSON 按证据类型覆盖写入上限。[C5](../../contracts/artifacts/c5-test-evidence-artifacts.md) |
+| 证据存储 | `WAATA_ARTIFACT_ROOT` 默认 `artifacts/platform`，须由 API 与 Worker 共用，支持 POSIX 文件锁和原子重命名。`WAATA_ARTIFACT_RETENTION_SECONDS` 默认七天。`WAATA_ARTIFACT_MAX_BYTES` 以 JSON 按证据类型覆盖写入上限。[C5](../../contracts/artifacts/c5-test-evidence-artifacts.md) |
 
 重启前保留数据库与证据目录即可继续查询历史。停止 API 和 Worker 后可用 `docker stop waata-postgres` 暂停本地数据库，后续用 `docker start waata-postgres` 继续使用同一数据。
 

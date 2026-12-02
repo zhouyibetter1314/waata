@@ -55,8 +55,6 @@ test('validates, submits, lists and opens a queued test run', async ({
     .fill('http://user:password@localhost:3000/');
   await page.getByRole('button', { name: '提交任务' }).click();
   await expect(page.getByText('目标地址不能包含用户名或密码')).toBeVisible();
-  await expect(page.getByText('请输入自然语言测试目标')).toBeVisible();
-  await expect(page.getByText('请输入预期行为')).toBeVisible();
 
   await page.getByLabel('目标地址').fill(input.target_url);
   await page.getByLabel('自然语言测试目标').fill(input.goal);

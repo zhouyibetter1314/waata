@@ -11,18 +11,23 @@ uv sync --locked --all-packages
 uv run --locked pre-commit install --install-hooks
 ```
 
-按改动范围运行测试，提交前运行全部钩子。PostgreSQL 用例需要由 `WAATA_TEST_DATABASE_URL` 指定独立的 PostgreSQL 17 测试库，浏览器用例需要安装 Chromium。
+按改动范围运行测试，提交前运行全部钩子。PostgreSQL 用例需要由 `WAATA_TEST_DATABASE_URL` 指定独立的 PostgreSQL 17 测试库。
 
 ```bash
 uv run --locked python -m unittest discover -s tests/contract -v
 uv run --locked python -m unittest discover -s apps/api/tests -v
-uv run --locked --package waata --extra browser python -m unittest discover -s packages/waata/tests -v
 uv run --locked pre-commit run --all-files
 ```
 
 前端检查见 [Vue 验证命令](apps/web/README.md#开发检查)。修改 Python 依赖时运行 `uv lock --check`。Ruff 和 Prettier 版本以钩子配置为准，Python 和前端沿用仓库规则。钩子写回格式后，审阅改动并重新暂存。[钩子](.pre-commit-config.yaml) · [Python](pyproject.toml) · [前端](apps/web/.prettierrc.json)
 
 运行验收使用授权测试站点和专用账号。记录项目修订、站点版本、模型、运行配置、Run ID 和实际判定。自动化测试将测试替身及样例留在测试路径，平台联调按真实启动流程验证。[开发启动](apps/api/README.md) · [验收](docs/04-acceptance.md)
+
+## 代码注释
+
+- Python 公共类、方法和需要解释的内部边界使用 Google 风格 docstring。首句概括职责，按需用 `Args`、`Returns` 和 `Raises` 说明类型签名之外的限制、返回语义与调用方需要处理的异常。
+- TypeScript 对跨模块接口及调用约束使用 TSDoc。按需用 `@param`、`@returns` 和 `@remarks` 记录副作用、生命周期和重试等行为。
+- 行内注释解释不明显的原因和约束，例如资源所有权、并发顺序、超时预算和事务边界。FastAPI 路由与公开模型中的实现解释使用普通注释，契约描述随 C1–C6 和源模型维护。
 
 ## 数据库变更
 

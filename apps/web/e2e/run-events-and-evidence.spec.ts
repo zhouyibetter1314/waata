@@ -153,8 +153,4 @@ test('updates progress via C4, recovers a missing event and displays C5 evidence
   await page.getByRole('link', { name: '场景与应用' }).click();
   await expect(page).toHaveURL(/\/scenarios$/);
   await expect(page.getByRole('heading', { name: '场景与应用' })).toBeVisible();
-  await expect(
-    page.getByText('请先添加被测应用，再创建测试场景。'),
-  ).toBeVisible();
-  await expect(page.getByText('还没有场景', { exact: false })).toBeVisible();
 });

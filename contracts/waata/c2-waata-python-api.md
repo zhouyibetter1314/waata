@@ -29,7 +29,7 @@ class TestEngine:
     ) -> TestResult: ...
 ```
 
-从 `waata.orchestrator` 导入 `TestEngine`、`TestRequest`、`TestOptions`、`TestResult`、`WAATAError` 和 `EventCallback`。从 `waata.orchestrator.config` 导入 `EngineConfig`。常用实现为 `waata.llm.OpenAILike`、`waata.browser.PlaywrightAdapter`、`waata.observability.LangfuseObserver`，证据接口为 `waata.artifacts.ArtifactStore`。调用方持有底层模型、Browser、存储及观测客户端。引擎为每个用例管理独立的 BrowserContext、Page 和 Agent 上下文。
+从 `waata.orchestrator` 导入 `TestEngine`、`TestRequest`、`TestOptions`、`TestResult`、`WAATAError` 和 `EventCallback`。从 `waata.orchestrator.config` 导入 `EngineConfig`。模型和浏览器实现为 `waata.llm.OpenAILike` 和 `waata.browser.PlaywrightAdapter`，证据接口为 `waata.artifacts.ArtifactStore`。调用方持有底层模型、Browser、存储和通过 `waata.observability.Observer` 接入的自定义观测实现。引擎为每个用例管理独立的 BrowserContext、Page 和 Agent 上下文。
 
 平台传入已有的 Run ID，独立调用可由引擎生成。引擎按产生顺序等待 `on_event`，Worker 在事件持久化后返回。回调失败时引擎停止操作、清理会话并报 `EVENT_DELIVERY_FAILED`。可选 Observer 独立记录追踪元数据，观测异常按尽力而为处理。[C4 事件](../events/c4-test-run-events.md)
 
@@ -44,9 +44,11 @@ class TestEngine:
 
 `EngineConfig` 默认每用例 16 步（上限 50）及 8 个检查点，每 Run 最多 8 个用例、35 次浏览器动作、160 次工具尝试、48 个模型请求、200000 个模型 token、120 秒。单个引擎默认最多并发两次运行，等待该引擎的并发许可计入 Run 期限。Worker 另有领取并发和浏览器配置，HTTP 的 `options.headless` 在 Worker 消化。独立调用方可用 `setup_case(run_id, case_id)` 在创建会话前准备各用例夹具。[配置模型](../../packages/waata/src/waata/orchestrator/config.py) · [动作计数](../tools/c3-browser-tools.md#72-预算和副作用) · [平台配置](../../apps/api/README.md)
 
+`EngineConfig.observation_settle_seconds` 默认 `0`、范围 `0–2` 秒。最近一次浏览器动作是成功的点击或导航时，该设置允许引擎在需要刷新观察时等待页面渲染，等待时间受 Run 剩余期限约束。
+
 ## 4. 结果与判定
 
-`EngineConfig.capture_final_screenshot` 默认为 `false`。开启后，用例到达目标页面时在检查点验证后尝试保存截图。截图沿用适配器的策略、遮罩和运行限制，业务判定由检查点证据决定。[证据契约](../artifacts/c5-test-evidence-artifacts.md)
+`EngineConfig.capture_final_screenshot` 默认为 `false`。开启后，用例到达目标页面时在检查点验证后尝试保存截图。页面已打开后，模型不可用或限流导致执行中断时也会尝试保存当时画面。截图沿用适配器的策略、遮罩和运行限制，业务判定由检查点证据决定。[证据契约](../artifacts/c5-test-evidence-artifacts.md)
 
 | 用例判定 | 条件 |
 | --- | --- |
@@ -61,7 +63,7 @@ class TestEngine:
 
 | 模型 | 内容 |
 | --- | --- |
-| `TestResult` | `run_id`、`status`、`verdict`、`error`、`execution`、`cases`、`artifacts`、`langfuse_trace_id` |
+| `TestResult` | `run_id`、`status`、`verdict`、`error`、`execution`、`cases`、`artifacts` |
 | `ExecutionContext` | 脱敏后的 `target_url` 及实际生效的 `max_steps_per_case`、`max_browser_actions_per_run`、`max_test_cases`、`timeout_seconds` |
 | `TestCaseResult` | 用例 ID、名称、前置条件、预期、判定、原因、步骤及断言 |
 | `StepResult`、`ToolCallSummary` | 步骤 ID、摘要及其工具调用，含调用 ID、工具名、成功状态、耗时、错误码及证据 ID |
@@ -77,5 +79,6 @@ class TestEngine:
 - Worker 取消执行协程。常规取消在清理后传播 `asyncio.CancelledError`，平台保留已有进度与证据。正常取消分支的报告接口返回 `REPORT_UNAVAILABLE`。必要清理失败时按 `CLEANUP_FAILED` 处理。
 - 步骤、动作或 Runner 模型额度到限后，以剩余期限和可用证据完成验证。规划阶段模型预算不足报 `CONFIGURATION_ERROR`，Run 超时报 `RUN_TIMEOUT`。
 - Agent 一轮只做页面观察且页面未变化时，下一轮由引擎再次刷新页面。如果页面仍未变化，这一轮直接把观察结果提供给 Agent，暂缓再次提供观察工具。
+- 一轮包含多次工具调用时，动作失败后暂停本轮剩余浏览器动作，观察类工具仍可执行。下一轮先刷新页面观察。已发出的动作可能产生副作用，后续步骤应根据当前页面复核。[C3](../tools/c3-browser-tools.md#72-预算和副作用)
 
-[浏览器工具](../tools/c3-browser-tools.md) · [证据存储](../artifacts/c5-test-evidence-artifacts.md) · [引擎集成测试](../../packages/waata/tests/test_engine_integration.py) · [独立使用验收](../../docs/04-acceptance.md#ac-07-独立使用与可复现性)
+[浏览器工具](../tools/c3-browser-tools.md) · [证据存储](../artifacts/c5-test-evidence-artifacts.md) · [独立使用验收](../../docs/04-acceptance.md#ac-07-独立使用与可复现性)

@@ -408,6 +408,7 @@ class HttpContractTests(unittest.TestCase):
         example = _ROOT / "contracts/waata/examples/4gaboards-test-result.json"
         result = json.loads(example.read_text(encoding="utf-8"))
         result["run_id"] = run_id
+        result["langfuse_trace_id"] = "retired-trace-id"
         error = {"code": "MODEL_UNAVAILABLE", "message": "Model unavailable"}
         result.update(status="errored", verdict=None, error=error)
         calls = result["cases"][0]["steps"][0]["tool_calls"]
@@ -447,6 +448,7 @@ class HttpContractTests(unittest.TestCase):
         self.assertEqual(summary.json()["summary"]["passed"], 1)
         report = self.client.get(f"{_URL}/{run_id}/report", headers=_OWNER_HEADERS)
         self.assertEqual(report.status_code, 200, report.text)
+        self.assertNotIn("langfuse_trace_id", report.json())
         self.assertEqual(report.json()["error"]["code"], "MODEL_UNAVAILABLE")
         report_calls = report.json()["cases"][0]["steps"][0]["tool_calls"]
         self.assertIsNone(report_calls[-1]["success"])

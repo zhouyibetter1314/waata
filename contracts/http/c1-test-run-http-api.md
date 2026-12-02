@@ -22,8 +22,8 @@ FastAPI 的请求和响应模型用于生成 OpenAPI 快照，Vue 从快照生�
 | `target_url` | 必填，已授权的绝对 HTTP(S) URL，URL 内的用户名或密码会被拒绝 |
 | `goal`、`expected_behavior` | 必填的非空字符串 |
 | `credential_ref` | 可选字符串，默认 `null`。字符串引用此主体及目标已授权的凭据集合 |
-| `options.headless` | 可选布尔值，默认 `true`。有界面运行需要 Worker 启用 `WAATA_ALLOW_HEADFUL` 并有可用显示环境 |
-| `options.max_steps_per_case` | 可选正整数，默认为 `16`，可信上限默认为 `50`。限额计数见 [C2](../waata/c2-waata-python-api.md) |
+| `options.headless` | 可选布尔值，默认 `true`。Worker 在执行时检查 `WAATA_ALLOW_HEADFUL`，未启用时以 `CONFIGURATION_ERROR` 结束。有界面 Chromium 还需要可用显示环境，启动失败报 `BROWSER_ERROR` |
+| `options.max_steps_per_case` | 可选正整数。省略时继承服务端引擎默认值（出厂值 `16`），可信上限的出厂值为 `50`。显式传入 `null` 返回 `422`。限额计数见 [C2](../waata/c2-waata-python-api.md) |
 
 省略 `options` 使用默认值。未知字段和命中服务端保密规则的请求内容会被拒绝。
 
@@ -41,19 +41,21 @@ FastAPI 的请求和响应模型用于生成 OpenAPI 快照，Vue 从快照生�
 
 报告把 `TestResult` 中的 `ArtifactRef` 转为 `ArtifactView`。运行未结束时报告接口返回 `409 REPORT_NOT_READY`，运行结束但没有报告时返回 `409 REPORT_UNAVAILABLE`。[C2 结果](../waata/c2-waata-python-api.md) · [C5 证据](../artifacts/c5-test-evidence-artifacts.md)
 
+历史报告仍可读取，已退役的追踪 ID 字段在读取时忽略。部署时一起更新 API、Worker 和前端。
+
 取消无需请求体。排队任务原子提交 `cancelled` 和终态事件。运行中的重复取消复用同一个标记，Worker 清理后提交终态。终态任务返回 `409 RUN_NOT_CANCELLABLE`。并发规则见 [C6](../database/c6-platform-persistence.md)。
 
 删除无需请求体。只有任务的创建者可删除 `succeeded`、`errored` 或 `cancelled` 任务。排队或运行中的任务返回 `409 RUN_NOT_DELETABLE`。任务删除后访问详情、报告、事件或证据返回 `404`。
 
 ## 身份与错误
 
-本机模式识别来自回环连接的配置主体。网关模式校验可信网关令牌和主体标识。两种模式都校验 Host，POST 和 DELETE 校验浏览器 Origin，本机模式也允许省略 Origin。运行和证据由创建者访问，目标和凭据按主体授权。[后端配置](../../apps/api/README.md)
+本机模式识别来自回环连接的配置主体。网关模式校验可信网关令牌和主体标识。两种模式都校验 Host，POST 和 DELETE 校验浏览器 Origin，本机模式也允许省略 Origin。禁用模式拒绝访问任务资源。运行和证据由创建者访问，目标和凭据按主体授权。[后端配置](../../apps/api/README.md)
 
 失败响应包含 `error.code`、脱敏的 `error.message` 和用于关联日志的 `error.request_id`。HTTP 同时返回 `X-Request-ID`。已受理任务的执行故障由状态、事件和报告表达。
 
 | HTTP | 错误码与条件 |
 | --- | --- |
-| `400` | 无效请求格式或 POST Origin 为 `INVALID_REQUEST`，非法 SSE 游标为 `INVALID_EVENT_CURSOR` |
+| `400` | 无效请求格式或 POST、DELETE 的 Origin 校验失败时为 `INVALID_REQUEST`，非法 SSE 游标为 `INVALID_EVENT_CURSOR` |
 | `401` | `UNAUTHENTICATED`，连接、Host 或认证校验失败 |
 | `403` | `TARGET_NOT_ALLOWED`、`CREDENTIAL_NOT_ALLOWED`，目标或凭据未授权 |
 | `404` | `RUN_NOT_FOUND`、`ARTIFACT_NOT_FOUND`，资源不存在或不可见 |

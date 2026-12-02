@@ -196,9 +196,6 @@ class Settings:
     model_base_url: str | None = None
     model_name: str | None = None
     model_api_key: str | None = field(default=None, repr=False)
-    langfuse_base_url: str | None = None
-    langfuse_public_key: str | None = field(default=None, repr=False)
-    langfuse_secret_key: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if self.auth_mode not in {"disabled", "local", "gateway"}:
@@ -327,7 +324,4 @@ class Settings:
             model_api_key=values.get("WAATA_MODEL_API_KEY")
             or values.get("DEEPSEEK_API_KEY")
             or None,
-            langfuse_base_url=values.get("LANGFUSE_BASE_URL") or None,
-            langfuse_public_key=values.get("LANGFUSE_PUBLIC_KEY") or None,
-            langfuse_secret_key=values.get("LANGFUSE_SECRET_KEY") or None,
         )

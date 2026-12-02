@@ -50,6 +50,7 @@ async def create_test_run(
 ) -> CreateRunResponse:
     settings = runtime.settings
     options = settings.engine_config
+    # Persist the resolved limit so queued runs keep it across config changes.
     steps = body.options.max_steps_per_case or options.max_steps_per_case
     if steps > options.max_steps_per_case_limit:
         raise ApiError("VALIDATION_ERROR")

@@ -814,17 +814,6 @@
           "execution": {
             "$ref": "#/components/schemas/ExecutionContext"
           },
-          "langfuse_trace_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Langfuse Trace Id"
-          },
           "run_id": {
             "title": "Run Id",
             "type": "string"
@@ -865,8 +854,7 @@
           "error",
           "execution",
           "cases",
-          "artifacts",
-          "langfuse_trace_id"
+          "artifacts"
         ],
         "title": "RunReport",
         "type": "object"

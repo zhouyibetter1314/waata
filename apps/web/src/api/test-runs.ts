@@ -6,7 +6,6 @@ import {
   requestRaw,
 } from './client';
 import type {
-  ArtifactView,
   CancelRunResponse,
   CreateRunRequest,
   CreateRunResponse,
@@ -83,8 +82,4 @@ export function getArtifact(artifactId: string, signal?: AbortSignal) {
     signal,
     headers: { Accept: '*/*' },
   });
-}
-
-export function artifactViewUrl(artifact: Pick<ArtifactView, 'url'>): string {
-  return artifact.url;
 }

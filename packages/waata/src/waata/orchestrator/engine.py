@@ -132,6 +132,8 @@ class _CaseExecution:
 
 
 class TestEngine:
+    """Run browser checks with caller-owned model, browser, and storage adapters."""
+
     def __init__(
         self,
         *,
@@ -155,6 +157,24 @@ class TestEngine:
         run_id: str | None = None,
         on_event: EventCallback | None = None,
     ) -> TestResult:
+        """Plan, execute, and verify a run within a shared deadline.
+
+        Waiting for an engine slot counts toward the deadline. Each case owns
+        its browser session and cleans it up before the run finishes.
+
+        Args:
+            request: Validated test goal, expected behavior, and target.
+            run_id: ID used to correlate events and evidence. Generated if omitted.
+            on_event: Optional callback awaited in event order.
+
+        Returns:
+            The completed report, including the business verdict.
+
+        Raises:
+            WAATAError: Execution or event delivery failed. The error may carry
+                a partial report.
+            asyncio.CancelledError: The caller cancelled execution.
+        """
         if not isinstance(request, TestRequest):
             raise _error("CONFIGURATION_ERROR", "The run requires a valid TestRequest")
         if run_id is not None and (not isinstance(run_id, str) or not run_id.strip()):
@@ -203,7 +223,6 @@ class _Run:
         self.artifacts = _RunArtifacts(engine._artifact_store)
         self.observer_factory = engine._observability
         self.observer: RunObserver | None = None
-        self.trace_id: str | None = None
         self.on_event = on_event
         self.request = request
         self.run_id = run_id
@@ -247,7 +266,6 @@ class _Run:
             ),
             cases=self.cases,
             artifacts=list(self.artifacts.refs.values()),
-            langfuse_trace_id=self.trace_id,
         )
 
     async def observe(
@@ -279,12 +297,7 @@ class _Run:
         )
         try:
             async with asyncio.timeout(self.config.observer_timeout_seconds):
-                trace_id = await self.observer.close()
-                self.trace_id = (
-                    trace_id
-                    if trace_id is None or self.sanitize(trace_id) == trace_id
-                    else None
-                )
+                await self.observer.close()
         except Exception:
             _LOG.debug("WAATA observation cleanup failed")
 
@@ -577,7 +590,10 @@ class _Run:
                         case, step, plan, remaining_steps=self.max_steps - index
                     )
                 except WAATAError as exc:
-                    if exc.error.code in {"MODEL_UNAVAILABLE", "MODEL_RATE_LIMITED"} and self.config.capture_final_screenshot:
+                    if (
+                        exc.error.code in {"MODEL_UNAVAILABLE", "MODEL_RATE_LIMITED"}
+                        and self.config.capture_final_screenshot
+                    ):
                         await self.capture_final_evidence(case, step)
                     raise
                 if reason is not None:
@@ -607,7 +623,9 @@ class _Run:
                     raise cleanup from primary_error
                 raise
 
-    async def capture_final_evidence(self, case: _CaseExecution, step: StepResult) -> None:
+    async def capture_final_evidence(
+        self, case: _CaseExecution, step: StepResult
+    ) -> None:
         try:
             await self.run_tool(case, step, "browser.screenshot", {}, phase="result")
         except WAATAError as exc:
@@ -771,10 +789,15 @@ class _Run:
             # Trusted fixture opt-in: allow async navigation/rendering to settle
             # before asking the model to act on a still-transitional page.
             previous = case.recent_actions[-1] if case.recent_actions else None
-            settle = min(self.config.observation_settle_seconds, self.deadline - self.clock())
-            if settle > 0 and previous and previous["success"] and previous["tool"] in {
-                "browser.click", "browser.navigate"
-            }:
+            settle = min(
+                self.config.observation_settle_seconds, self.deadline - self.clock()
+            )
+            if (
+                settle > 0
+                and previous
+                and previous["success"]
+                and previous["tool"] in {"browser.click", "browser.navigate"}
+            ):
                 await asyncio.sleep(settle)
             for _ in range(2):
                 observation = await self.run_tool(case, step, "browser.observe", {})

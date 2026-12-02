@@ -6,7 +6,7 @@
 
 ## 2026-11-26 图片清理与只读重截
 
-按要求删除 `docs/testing/evidence/discourse/` 中 9 张含粉色遮罩的旧 PNG，重新登录测试账号，以不带 mask 的原生页面截图保存 7 张当前状态图。仅浏览设置、搜索书签和读取 Pending 列表；不调用模型，不保存偏好、不修改邀请或主题。邀请完整链接弹窗未打开，页面正常显示的缩短短码与 0/1、0/2 计数未遮盖。
+按要求删除 `evidence/discourse/` 中 9 张含粉色遮罩的旧 PNG，重新登录测试账号，以不带 mask 的原生页面截图保存 7 张当前状态图。仅浏览设置、搜索书签和读取 Pending 列表；不调用模型，不保存偏好、不修改邀请或主题。邀请完整链接弹窗未打开，页面正常显示的缩短短码与 0/1、0/2 计数未遮盖。
 
 字号已保存为 Larger，历史 DC-11 目标已被删除，因此没有把账号改回 Normal 或重建邀请来补拍历史中途状态。旧 Normal 图及删除前 0/1 图从交付图片目录撤下，历史事实仍以原始报告和 `DC11-updated-stage.json` 为准。新截图按实际 tag 核对：第一轮书签仍存在；第二轮目标搜索无结果；第三轮书签存在；DC-08 practice 为 0/1；第三轮 DC-11 scoped 不存在且 keep 为 0/2；第二轮旧 scoped/keep 均仍为 0/2。
 
@@ -52,27 +52,9 @@ DC-11 的第一张阶段图仍有编辑弹窗且短码区域遮罩，**截图本
 
 新增 9 张截图均已查看。输入和邀请短码区域沿用遮罩；截图来源、失败含义、补充复核与指标可在[证据索引](evidence/discourse/README.md)对应到 Run。完整本地归档为 `.local/discourse/summary/discourse-qa-20261125-round3.zip`，包含报告、证据、夹具、数据库前后核查、只读复核、SQLite 一致性快照及文件哈希清单；旧 round1/round2 归档保留。
 
-### 复现本次执行
+### 当轮执行条件
 
-按根工作区安装锁定依赖，并为 `waata` 安装 browser extra / Chromium。模型连接值和专用账号沿用 `examples/README.md`，写入本地 `.env`：`WAATA_MODEL_BASE_URL`、`WAATA_MODEL_API_KEY`、`WAATA_MODEL_NAME`，以及 `WAATA_DC_ADMIN_LOGIN/PASSWORD`、`WAATA_DC_MEMBER_LOGIN/PASSWORD`。不要输出 `.env` 或把 CSV 复制进提交目录。Windows 的 uv 安装不在 PATH 时使用本机 uv.exe 完整路径，命令其余参数一致。
-
-```powershell
-uv sync --locked --all-packages --extra browser
-uv run --locked --package waata --extra browser playwright install chromium
-powershell -ExecutionPolicy Bypass -File scripts/discourse-local.ps1 start
-uv run --locked python scripts/discourse-agent-check.py prepare --keep-preferences
-# 用上一步实际返回的 tag 替换 <tag>。先 audit，并将输出另存 baseline-<tag>.json。
-uv run --locked python scripts/discourse-agent-check.py audit .local/discourse/fixture-<tag>.json
-uv run --locked python scripts/discourse-agent-check.py preflight .local/discourse/fixture-<tag>.json
-uv run --locked python scripts/discourse-agent-check.py run .local/discourse/fixture-<tag>.json DC06 --prepared
-uv run --locked python scripts/discourse-agent-check.py run .local/discourse/fixture-<tag>.json DC11 --prepared
-uv run --locked python scripts/discourse-agent-check.py run .local/discourse/fixture-<tag>.json DC07 --prepared --tokens 260000
-uv run --locked python scripts/discourse-agent-check.py run .local/discourse/fixture-<tag>.json DC10 --prepared --tokens 260000
-uv run --locked python scripts/discourse-agent-check.py audit .local/discourse/fixture-<tag>.json
-uv run --locked python scripts/discourse-summarize.py
-```
-
-首次部署用 `discourse-local.ps1 init`；本次使用已有命名卷，未重新走全新空卷初始化。每个场景每套夹具只执行一次；重跑先新建夹具。若只追加独立复核，使用 `verify <fixture> <DC编号> --output <本地目录>`，不调用模型、不保存业务变更。所有代表 Run 为显式预登录模式；完整登录端到端预算尚需另测。
+当时使用已有站点及独立夹具。DC-06、DC-11 按默认预算续跑，DC-07、DC-10 使用 260000 Token 上限。代表 Run 均为预登录模式，完整登录端到端预算另计。
 
 ### 本次检查与交付
 
@@ -198,33 +180,9 @@ DC-08 没有保存目标邀请；DC-09 已记录普通帖无 Edit 的两个阶�
 - 引擎证据 123 项（115 观察 + 8 自动截图）；阶段和独立截图另计。没有生成 Playwright trace 文件，也没有配置 Langfuse。
 - 早期两条权限错误报告的 `started_at` 曾在执行后写入；索引称为 recorded_at，避免伪造精确开始时间，其余按运行前时间记录。
 
-## 交付工具与后续使用
+## 后续手工验证
 
-| 文件 | 作用与本轮验证范围 |
-| --- | --- |
-| `scripts/discourse-local.ps1` | Windows 使用命名卷启动固定 Discourse；start/status 已验证，首次初始化流程的各操作在本机部署时执行，封装后的全新空卷 init 未再重跑 |
-| `scripts/discourse-fixtures.rb` | 专用账号、分类、独立主题/回复、Wiki 和邀请夹具；prepare 已实际执行 |
-| `scripts/discourse-agent-check.py` | 真实 C2/C3 Agent 运行、独立会话复核、自动截图、SQLite；保留当前本轮实际工具配置与已知局限 |
-| `scripts/discourse-verify.rb` | 只读目标数据库核查，已执行；书签仅查 Post 的范围缺陷已明确记录 |
-| `scripts/discourse-summarize.py` | 纯本地整理已存在数据，输出指标/摘要哈希并比对 SQLite；不调用模型、不访问站点 |
-
-停止后只整理本机数据，可复现汇总：
-
-```powershell
-uv run --locked python scripts/discourse-summarize.py
-```
-
-未来恢复测试前，应先解决已记录的夹具/就绪/检查点/工具集问题，再确认模型额度和是否计入登录步骤。以下命令会运行真实业务，本轮停止后没有再执行：
-
-```powershell
-powershell -NoProfile -File scripts/discourse-local.ps1 start
-uv run --locked python scripts/discourse-agent-check.py prepare
-uv run --locked python scripts/discourse-agent-check.py preflight .local/discourse/fixture-<tag>.json
-uv run --locked python scripts/discourse-agent-check.py run .local/discourse/fixture-<tag>.json DC01 --prepared
-uv run --locked python scripts/discourse-agent-check.py audit .local/discourse/fixture-<tag>.json
-```
-
-重复运行前必须准备新的夹具或重置相应场景状态；不在旧结果上再次创建相同主题/回复或点赞。`--prepared` 不覆盖 Agent 登录测试，去掉它才从登录页开始。不要把已有成功状态用于冒充新一轮执行。
+自行部署站点后，重新准备账号与场景数据。历史代表 Run 使用预登录夹具，手工重跑时应单独记录登录步骤并核对初始状态。[Discourse 场景](../../../examples/README.md#discourse-组员-c)
 
 ## 验证边界
 
