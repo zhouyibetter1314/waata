@@ -14,11 +14,11 @@
 1. 自行部署站点并在浏览器中确认首页或登录页可用。记录实际 origin 和应用版本。
 2. 按场景准备英文界面、专用账号和可重置数据。把目标加入本地策略，启动 WAATA 的 API、Worker 和 Vue。[平台启动](../apps/api/README.md#本地启动与目标配置)
 3. 在 [新建任务](http://127.0.0.1:5173/runs/new) 填写本地 URL、`Goal`、`Expected` 和专用凭据引用。如需先登录，在目标中说明。将场景中的标记替换为当次测试数据。`Steps` 用于复核执行路径，`Evidence` 用于核对过程中的状态。
-4. 从 [运行记录](http://127.0.0.1:5173/runs) 按 Run ID 打开报告，核对实际结果、判定和证据。复跑前恢复前置条件。各场景预算是预估，执行结果由当次证据确定。[验收](../docs/04-acceptance.md)
+4. 从 [运行记录](http://127.0.0.1:5173/runs) 按 Run ID 打开报告，核对实际结果、判定和证据。复跑前恢复前置条件。各场景预算是预估，执行结果由当次证据确定。[验收](../docs/README.md#验收要点)
 
 ### 目标策略与凭据引用
 
-本地目标策略使用 JSON 数组，例如 `WAATA_TARGET_POLICY=.local/targets.json`。下面是数组中一个目标对象的写法。将 `origin`、引用名、环境变量名和定位器换成该应用启动章节的值。多个角色在该目标的 `credentials` 里分别登记。环境变量的实际值放在本机 `.env` 或启动环境中，任务表单填写集合名，例如 `dc_member`，模型工具使用集合里的字段级引用。字段别名采用带站点和角色的唯一名称。WAATA 会脱敏这些别名及凭据值，过于通用的名字可能截断页面文字或选择器。 [C3 凭据填充](../contracts/tools/c3-browser-tools.md#54-browserfill)
+本地目标策略使用 JSON 数组，例如 `WAATA_TARGET_POLICY=.local/targets.json`。下面是数组中一个目标对象的写法。将 `origin`、引用名、环境变量名和定位器换成该应用启动章节的值。多个角色在该目标的 `credentials` 里分别登记。环境变量的实际值放在本机 `.env` 或启动环境中，任务表单填写集合名，例如 `dc_member`，模型工具使用集合里的字段级引用。字段别名采用带站点和角色的唯一名称。WAATA 会脱敏这些别名及凭据值，过于通用的名字可能截断页面文字或选择器。 [C3 凭据填充](../contracts/README.md#waata-包内部数据)
 
 ```json
 {
@@ -40,13 +40,13 @@
 }
 ```
 
-用例执行身份由其凭据引用决定。涉及权限的场景，先用管理员准备角色和内容，再给对应运行选择成员或管理员引用。Agent 根据页面观察选择唯一的控件定位器。凭据字段的 `locator` 用于绑定秘密与登录输入框。需要截图时，目标策略可设置 `allow_screenshots: true` 并配置 `screenshot_mask_selectors`，任务目标明确要求取证。普通表单内容可见，密码、凭据输入框和配置的敏感区域会遮挡。测试邮件、截图和报告使用虚构数据。 [C3 定位与截图](../contracts/tools/c3-browser-tools.md)
+用例执行身份由其凭据引用决定。涉及权限的场景，先用管理员准备角色和内容，再给对应运行选择成员或管理员引用。Agent 根据页面观察选择唯一的控件定位器。凭据字段的 `locator` 用于绑定秘密与登录输入框。需要截图时，目标策略可设置 `allow_screenshots: true` 并配置 `screenshot_mask_selectors`，任务目标明确要求取证。普通表单内容可见，密码、凭据输入框和配置的敏感区域会遮挡。测试邮件、截图和报告使用虚构数据。 [C3 定位与截图](../contracts/README.md#waata-包内部数据)
 
 ### 35 步与当前工具覆盖
 
 - 按课程截图计数。每次点击、输入、选择、滚动、拖拽、导航各算 1 次，失败重试也算。计划预算含初始导航与登录，留出重试空间。到 35 次停止操作，只观察并报告。准备夹具和复跑时清理数据应在场景开始前完成。
-- WAATA 默认的 `max_browser_actions_per_run=35` 计入已分发的导航、点击、填写和下拉选择。课程计数还包含部分工具拒绝与 WAATA 未提供的动作，复核时按两种口径分别记录。表单的「每用例 Agent 步骤上限」统计模型决策轮数，新建任务默认 `16`。较长用例可增加轮数，课程操作数仍需单独核对。 [C2 运行预算](../contracts/waata/c2-waata-python-api.md#3-请求与配置) · [C3 预算口径](../contracts/tools/c3-browser-tools.md#72-预算和副作用)
-- 当前 C3 提供 `navigate`、`click`、`fill`、`select_option`、`observe`、`inspect` 和 `screenshot`。需要拖拽、显式滚动、文件上传或读取下载文件的环节按场景说明做手工对照。有等价界面入口时，报告记录实际使用的路径。结果表可填「需手工对照」，并附上可复核证据。 [C3 工具清单](../contracts/tools/c3-browser-tools.md#4-工具清单)
+- WAATA 默认的 `max_browser_actions_per_run=35` 计入已分发的导航、点击、填写和下拉选择。课程计数还包含部分工具拒绝与 WAATA 未提供的动作，复核时按两种口径分别记录。表单的「每用例 Agent 步骤上限」统计模型决策轮数，新建任务默认 `16`。较长用例可增加轮数，课程操作数仍需单独核对。 [C2 运行预算](../contracts/README.md#后端与-waata-python-包) · [C3 预算口径](../contracts/README.md#waata-包内部数据)
+- 当前 C3 提供 `navigate`、`click`、`fill`、`select_option`、`observe`、`inspect` 和 `screenshot`。需要拖拽、显式滚动、文件上传或读取下载文件的环节按场景说明做手工对照。有等价界面入口时，报告记录实际使用的路径。结果表可填「需手工对照」，并附上可复核证据。 [C3 工具清单](../contracts/README.md#waata-包内部数据)
 
 组员交接时为每个场景填一行。应用版本来自上表，运行结果以报告判定和实际证据为准。团队汇总时保留每个场景一条结果，等权统计。课程场景通过率按教师的标准答案、证据和步数核算，保留 WAATA 判定准确识别出的应用缺陷及工具缺口。
 
@@ -56,7 +56,7 @@
 
 ## 4gaBoards 组员 A
 
-项目创建场景参考跨模块契约示例。[项目创建参考](../contracts/examples/README.md)
+项目创建场景参考跨模块契约示例。[项目创建参考](../contracts/http/examples/4gaboards-create-run.json)
 
 ### WAATA 与夹具
 
@@ -166,7 +166,7 @@
 - **Steps** In a regular browser, sign in, open the destination project, click `Add Board`, enter the new name, choose `Import` → `From 4ga Boards`, select the fixture `.tgz`, leave user and project-manager imports unchecked, click `Import Board`, and open the result. **Budget** 17 operations.
 - **WAATA follow-up** Use `Sign in, open B13 Restored Board in B13 Import Lab, and verify its restored list and card.` as Goal, with the expected board contents above. Record the manual file selection and import alongside the Run ID.
 
-B11 验证拖拽手势，B12 验证下载文件，B13 验证文件选择器和导入的实际保存结果。目前 C3 工具没有独立的拖拽或文件上传接口，适配器会取消下载。请把人工结果和 WAATA 后续观察各自记录，尤其在导出提示出现时还要验证本地文件。[C3 工具](../contracts/tools/c3-browser-tools.md) · [浏览器下载处理](../packages/waata/src/waata/browser/session.py)
+B11 验证拖拽手势，B12 验证下载文件，B13 验证文件选择器和导入的实际保存结果。目前 C3 工具没有独立的拖拽或文件上传接口，适配器会取消下载。请把人工结果和 WAATA 后续观察各自记录，尤其在导出提示出现时还要验证本地文件。[C3 工具](../contracts/README.md#waata-包内部数据) · [浏览器下载处理](../packages/waata/src/waata/browser/session.py)
 
 ## Admidio 组员 B
 

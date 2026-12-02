@@ -1,6 +1,6 @@
 # PostgreSQL 迁移
 
-本目录中的版本化 SQL 定义 WAATA 平台的 PostgreSQL 17 表、约束和索引。数据模型与事务边界见 [C6](../contracts/database/c6-platform-persistence.md)。
+本目录中的版本化 SQL 定义 WAATA 平台的 PostgreSQL 17 表、约束和索引。数据模型与事务边界见 [C6](../contracts/README.md#后端内部数据)。
 
 | 迁移 | 内容 |
 | --- | --- |
@@ -32,4 +32,4 @@ psql -X -v ON_ERROR_STOP=1 -f migrations/0003_run_artifact_cleanup.sql
 SELECT version, filename, applied_at FROM schema_migrations ORDER BY version;
 ```
 
-执行 0002 前停止旧 Worker 及其浏览器执行。新版 Worker 会将遗留的无租约 `running` 记录收尾为 `errored`、判定为空，并继续领取原有排队任务。[C6](../contracts/database/c6-platform-persistence.md)
+执行 0002 前停止旧 Worker 及其浏览器执行。新版 Worker 会将遗留的无租约 `running` 记录收尾为 `errored`、判定为空，并继续领取原有排队任务。[C6](../contracts/README.md#后端内部数据)

@@ -1,6 +1,6 @@
 # WAATA 团队协作
 
-从 `main` 创建功能分支。任务记录负责人、需求或 ADR 编号、关联契约和验收条件。跨模块变更由受影响的维护者共同评审，公共契约变更同步更新源模型、生成文件、样例和检查，并说明兼容性影响。架构决策记录到 ADR，功能变更同步更新需求与验收。[需求](docs/02-requirements.md) · [契约](contracts/README.md) · [验收](docs/04-acceptance.md)
+从 `main` 创建功能分支。任务记录负责人、关联需求、契约和验收条件。跨模块变更由受影响的维护者共同评审，公共契约变更同步更新源模型、生成文件、样例和检查，并说明兼容性影响。架构或功能变化同步更新项目概览中的对应章节。[项目概览](docs/README.md) · [数据接口](contracts/README.md)
 
 ## 本地开发与检查
 
@@ -21,7 +21,7 @@ uv run --locked pre-commit run --all-files
 
 前端检查见 [Vue 验证命令](apps/web/README.md#开发检查)。修改 Python 依赖时运行 `uv lock --check`。Ruff 和 Prettier 版本以钩子配置为准，Python 和前端沿用仓库规则。钩子写回格式后，审阅改动并重新暂存。[钩子](.pre-commit-config.yaml) · [Python](pyproject.toml) · [前端](apps/web/.prettierrc.json)
 
-运行验收使用授权测试站点和专用账号。记录项目修订、站点版本、模型、运行配置、Run ID 和实际判定。自动化测试将测试替身及样例留在测试路径，平台联调按真实启动流程验证。[开发启动](apps/api/README.md) · [验收](docs/04-acceptance.md)
+运行验收使用授权测试站点和专用账号。记录项目修订、站点版本、模型、运行配置、Run ID 和实际判定。自动化测试将测试替身及样例留在测试路径，平台联调按真实启动流程验证。[开发启动](apps/api/README.md) · [验收](docs/README.md#验收要点)
 
 ## 代码注释
 
@@ -31,7 +31,7 @@ uv run --locked pre-commit run --all-files
 
 ## 数据库变更
 
-新增版本化 SQL 并同步 C6。保留已应用的 SQL，记录空库初始化和带代表数据的旧库升级结果。[迁移规约](migrations/README.md) · [C6](contracts/database/c6-platform-persistence.md)
+新增版本化 SQL 并同步后端数据说明。保留已应用的 SQL，记录空库初始化和带代表数据的旧库升级结果。[迁移规约](migrations/README.md) · [后端内部数据](contracts/README.md#后端内部数据)
 
 ## 提交和评审
 

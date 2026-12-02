@@ -37,7 +37,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`tests/` 包含单元与组件测试，`e2e/` 使用 Playwright 验证浏览器流程，测试响应只在这些检查中加载。可用 `WAATA_BROWSER_EXECUTABLE` 指定已安装的浏览器。完整平台联调使用授权站点和实际服务。[手工验收](../../docs/04-acceptance.md)
+`tests/` 包含单元与组件测试，`e2e/` 使用 Playwright 验证浏览器流程，测试响应只在这些检查中加载。可用 `WAATA_BROWSER_EXECUTABLE` 指定已安装的浏览器。完整平台联调使用授权站点和实际服务。[手工验收](../../docs/README.md#验收要点)
 
 HTTP 模型变更后，先按后端说明导出 OpenAPI，再在 `apps/web` 运行 `npm run generate:api` 和 `npm run typecheck`。生成文件为 `src/api/schema.d.ts`，SSE 信封由 `src/api/types.ts` 按 C4 定义。[导出 OpenAPI](../api/README.md#校验)
 
