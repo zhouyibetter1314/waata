@@ -15,5 +15,5 @@ WAATA（Web App Auto Test App）在授权环境中执行 Web 功能测试。通�
 | 三大模块的职责、调用流程和验收 | [项目概览](docs/README.md) |
 | 模块间及模块内部的数据格式 | [数据接口](contracts/README.md) |
 | 模块开发与调用 | [Vue](apps/web/README.md) · [FastAPI 与 Worker](apps/api/README.md) · [waata Python 包](packages/waata/README.md) |
-| 手工测试场景与平台依赖 | [场景手册](examples/README.md) · [数据库与依赖](apps/api/README.md#准备数据库和依赖) |
+| 标准测试集与平台依赖 | [标准测试集准则](benchmarks/README.md) · [数据库与依赖](apps/api/README.md#准备数据库和依赖) |
 | 开发检查、代码注释和评审 | [团队协作](CONTRIBUTING.md) · [仓库约定](AGENTS.md) |

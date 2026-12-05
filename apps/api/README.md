@@ -44,19 +44,31 @@ docker exec -i waata-postgres psql -X -v ON_ERROR_STOP=1 -U waata -d waata -f - 
 
 ### 配置一个你有权限测试的站点
 
-在授权文件中添加目标。下面允许本机主体访问服务并点击页面控件。任务填写具体页面路径，例如 `http://127.0.0.1:3000/projects`。
+在授权文件中添加目标。下面允许本机主体访问服务、执行交互并绑定登录凭据引用。任务填写具体页面路径，例如 `http://127.0.0.1:3000/projects`，凭据只填集合名（如 `local_member`），对应环境变量放在本机 `.env` 或启动环境中。
 
 ```json
 [
   {
     "origin": "http://127.0.0.1:3000",
     "owners": ["local"],
-    "actions": ["browser.navigate", "browser.click"]
+    "actions": ["browser.navigate", "browser.click", "browser.fill", "browser.select_option"],
+    "credentials": {
+      "local_member": {
+        "local_member_login": {
+          "env": "WAATA_LOCAL_MEMBER_LOGIN",
+          "locator": { "strategy": "css", "value": "#login-account-name" }
+        },
+        "local_member_password": {
+          "env": "WAATA_LOCAL_MEMBER_PASSWORD",
+          "locator": { "strategy": "css", "value": "#login-account-password" }
+        }
+      }
+    }
   }
 ]
 ```
 
-根据场景授权 `browser.fill` 或 `browser.select_option`。Agent 从页面观察选择控件定位器。需要登录时，在目标的 `credentials` 中为账号登记集合名和字段。每个字段包含受信任的环境变量名 `env` 和定位器 `locator`，用于绑定秘密与登录输入框。任务只填集合名。同源 WebSocket 和截图通过目标策略启用。配置修改后重启 API 和 Worker。[配置实例](../../examples/README.md#目标策略与凭据引用) · [凭据填充契约](../../contracts/README.md#waata-包内部数据)
+按场景裁剪 `actions` 列表，无需登录的目标可省略 `credentials`。Agent 从页面观察选择普通控件定位器；凭据字段的 `locator` 用于绑定秘密与登录输入框。同源 WebSocket 和截图通过目标策略启用。配置修改后重启 API 和 Worker。[凭据填充契约](../../contracts/README.md#waata-包内部数据)
 
 ### 启动平台
 
