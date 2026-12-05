@@ -358,8 +358,6 @@ export interface components {
       cases: components['schemas']['ReportCase'][];
       error: components['schemas']['RunError'] | null;
       execution: components['schemas']['ExecutionContext'];
-      /** Langfuse Trace Id */
-      langfuse_trace_id: string | null;
       /** Run Id */
       run_id: string;
       /**

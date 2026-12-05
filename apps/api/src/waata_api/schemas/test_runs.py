@@ -21,6 +21,7 @@ from waata.orchestrator.models import (
 
 class RunOptions(TestOptions):
     headless: bool = True
+    # Omission inherits the server default. Explicit JSON null is invalid.
     max_steps_per_case: Annotated[int, Field(gt=0)] | SkipJsonSchema[None] = Field(
         default_factory=lambda: None
     )
@@ -124,7 +125,6 @@ class RunReport(TestResult):
     error: RunError | None
     cases: list[ReportCase]
     artifacts: list[ArtifactView]
-    langfuse_trace_id: str | None
 
 
 class ApiErrorDetail(BaseModel):

@@ -91,6 +91,9 @@ class RunFixtureTests(unittest.TestCase):
         report = read_json("http/examples/test-run-report.json")
         self.assertEqual(report["status"], "succeeded")
         self.assertEqual(report["verdict"], "failed")
+        self.assertEqual(
+            {case["verdict"] for case in report["cases"]}, {report["verdict"]}
+        )
         self.assertIsNone(report["error"])
         artifact_ids = {artifact["artifact_id"] for artifact in report["artifacts"]}
         failed_assertions = [
@@ -136,20 +139,10 @@ class RunFixtureTests(unittest.TestCase):
             ],
         )
         self.assertEqual(self.test_result["run_id"], self.accepted["run_id"])
-
-    def test_c2_fixture_verdict_follows_case_precedence(self):
-        precedence = ("failed", "blocked", "inconclusive", "passed")
-        for report in (
-            self.test_result,
-            read_json("http/examples/test-run-report.json"),
-        ):
-            with self.subTest(run_id=report["run_id"]):
-                case_verdicts = {case["verdict"] for case in report["cases"]}
-                expected = next(
-                    (verdict for verdict in precedence if verdict in case_verdicts),
-                    "inconclusive",
-                )
-                self.assertEqual(report["verdict"], expected)
+        self.assertEqual(
+            {case["verdict"] for case in self.test_result["cases"]},
+            {self.test_result["verdict"]},
+        )
 
     def test_c3_call_envelopes_match_recorded_steps(self):
         self.assertEqual(len(self.tool_calls), len(self.report_calls))

@@ -314,6 +314,15 @@ class PostgresRepository:
             return len(runs)
 
     async def append_event(self, run_id: str, execution_token: str, event: Row) -> int:
+        """Commit progress with its sequence, or return an identical retry's sequence.
+
+        New events require an active lease. A retry can recover the sequence
+        even when its original write committed just before lease expiry.
+
+        Raises:
+            EventConflict: The event ID is already bound to different content.
+            LeaseLost: A new event arrived without an active lease.
+        """
         progress = TestEvent.model_validate(event)
         if progress.run_id != run_id or not progress.event_id.strip():
             raise ValueError("The progress event has invalid identifiers")
@@ -369,6 +378,14 @@ class PostgresRepository:
         terminal_event_id: str | None = None,
         report_event_id: str | None = None,
     ) -> Row:
+        """Commit the terminal state, report, and terminal events atomically.
+
+        The run lock serializes publication with cancellation. The caller can
+        reuse the terminal event ID to recover from an uncertain commit.
+
+        Raises:
+            LeaseLost: The caller lacks a lease and has no matching prior commit.
+        """
         if status not in _TERMINAL_EVENTS:
             raise ValueError("Only terminal statuses can be published")
         async with (

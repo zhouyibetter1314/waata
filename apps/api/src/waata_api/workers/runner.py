@@ -229,6 +229,11 @@ class Worker:
             await asyncio.gather(*pending, return_exceptions=True)
 
     async def _monitor(self, execution: _Execution, ready: asyncio.Event) -> None:
+        """Gate engine startup on the first renewal and fence expired execution.
+
+        A committed cancel request stops the engine while this monitor keeps
+        renewing the lease through cleanup and terminal publication.
+        """
         clock = asyncio.get_running_loop().time
         while True:
             started = clock()
@@ -269,15 +274,13 @@ class Worker:
                 )
             )
 
-    # _process 管理一条已领取任务。row 是数据库记录，execution 是本进程的执行状态。
     async def _process(self, row: dict, execution: _Execution) -> None:
+        """Hold the claim through execution and terminal publication."""
         ready = asyncio.Event()
-        # 引擎执行测试时，监控协程并行续租并检查是否收到取消请求。
         execution.task = asyncio.create_task(self._run_engine(row, execution, ready))
         monitor = asyncio.create_task(self._monitor(execution, ready))
         try:
             status, error, result = await self._outcome(execution)
-            # 写入终态期间保持监控，让收尾操作仍可续租。
             if not execution.lost:
                 await self._finish(execution, status, error, result)
         except LeaseLost:
@@ -334,12 +337,12 @@ class Worker:
     async def _outcome(
         self, execution: _Execution
     ) -> tuple[str, RunError | None, TestResult | None]:
+        """Map engine completion to platform status, preserving report verdicts."""
         task = execution.task
         assert task is not None
         if execution.stop_reason == "shutdown":
             task.cancel()
         try:
-            # 引擎正常返回时，Run 状态是 succeeded。用例判定另外由 result.verdict 表示。
             return "succeeded", None, await asyncio.shield(task)
         except asyncio.CancelledError:
             current = asyncio.current_task()
@@ -430,9 +433,6 @@ class Worker:
         report["error"] = self._public_error(result.error)
         execution = report["execution"]
         execution["target_url"] = self.public_text(display_url(execution["target_url"]))
-        trace_id = report["langfuse_trace_id"]
-        if trace_id is not None and self.public_text(trace_id) != trace_id:
-            report["langfuse_trace_id"] = None
         for case in report["cases"]:
             for key in ("name", "reason", "expected_behavior"):
                 if isinstance(case[key], str):

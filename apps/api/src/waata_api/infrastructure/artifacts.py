@@ -179,6 +179,15 @@ class FileArtifactStore:
             task.exception()
 
     async def save(self, artifact: ArtifactInput, execution_token: str) -> ArtifactRef:
+        """Publish readable bytes and register them under the run's lease.
+
+        The write can finish after caller cancellation so it can reconcile
+        staged bytes with the database if the commit outcome is uncertain.
+
+        Raises:
+            ValueError: The artifact exceeds its size limit or exposes a
+                configured sensitive value.
+        """
         if len(artifact.content) > self._limits[artifact.kind]:
             raise ValueError("Evidence exceeds the configured size limit")
         if self._sanitize and artifact.mime_type == "application/json":
@@ -186,8 +195,6 @@ class FileArtifactStore:
             if self._sanitize(content) != content:
                 raise ValueError("Evidence contains a configured sensitive value")
 
-        # An interrupted caller need not wait for file IO or a DB reply. Keep
-        # the operation alive to reconcile the file; the lease fences its write.
         task = asyncio.create_task(self._save(artifact, execution_token))
         self._writes.add(task)
         task.add_done_callback(self._write_done)

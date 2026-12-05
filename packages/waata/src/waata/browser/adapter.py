@@ -196,6 +196,14 @@ class PlaywrightAdapter:
         credential_ref: str | None,
         artifact_store: ArtifactStore,
     ) -> BrowserSession:
+        """Create an isolated case session and install guards before returning it.
+
+        The caller closes the returned session. This adapter rolls back partial
+        setup, including contexts Chromium creates after caller cancellation.
+
+        Raises:
+            BrowserSetupCleanupError: A partially opened session could not close.
+        """
         from .session import PlaywrightSession
 
         self.validate_target(target_url)

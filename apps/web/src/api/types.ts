@@ -10,16 +10,10 @@ export type CreateRunResponse = Schemas['CreateRunResponse'];
 export type RunError = Schemas['RunError'];
 export type RunSummary = Schemas['RunSummary'];
 export type RunProgress = Schemas['RunProgress'];
-export type RunCaseSummary = Schemas['RunCaseSummary'];
 export type RunDetail = Schemas['RunDetail'];
 export type RunListResponse = Schemas['RunListResponse'];
 export type CancelRunResponse = Schemas['CancelRunResponse'];
-export type ToolCallSummary = Schemas['ReportToolCall'];
-export type TestStepResult = Schemas['ReportStep'];
-export type AssertionResult = Schemas['ReportAssertion'];
-export type TestCaseResult = Schemas['ReportCase'];
 export type ArtifactView = Schemas['ArtifactView'];
-export type ArtifactKind = ArtifactView['kind'];
 export type RunReport = Schemas['RunReport'];
 export type ApiErrorEnvelope = Schemas['ApiErrorEnvelope'];
 
