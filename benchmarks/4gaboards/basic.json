@@ -1,0 +1,794 @@
+{
+  "schema_version": 1,
+  "app": "4gaboards",
+  "app_version": "v3.2.16",
+  "app_commit": "b76dcc95fb693ca1cf7bf7ee9380f0c755d2d31c",
+  "tier": "basic",
+  "cases": [
+    {
+      "id": "4GB-B01",
+      "title": "Create a project visible in both dashboard regions",
+      "difficulty": "basic",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "custom_widget",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Create the project '4GB-B01 Release Lab' as a project administrator.",
+        "expected_behavior": "After returning to the dashboard and refreshing, the project appears exactly once in both the dashboard and the sidebar, and both entries open the same project."
+      },
+      "fixture": {
+        "preconditions": [
+          "The administrator can create projects and '4GB-B01 Release Lab' does not exist."
+        ],
+        "setup": [
+          "The administrator can create projects and '4GB-B01 Release Lab' does not exist."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-B01 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Dashboard and sidebar each contain one new entry with the same destination."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-B01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-B01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "click",
+            "target": "Dashboard header Add Project button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The Add Project name field opens.",
+              "screenshot_ref": "4GB-B01/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "fill",
+            "target": "Project name field",
+            "params": {
+              "value": "4GB-B01 Release Lab"
+            },
+            "observation": {
+              "url_path": "/",
+              "summary": "The project name field contains '4GB-B01 Release Lab'.",
+              "screenshot_ref": "4GB-B01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Add Project form submit button",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The new project page opens.",
+              "screenshot_ref": "4GB-B01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The dashboard shows '4GB-B01 Release Lab'.",
+              "screenshot_ref": "4GB-B01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The new project remains visible after refreshing.",
+              "screenshot_ref": "4GB-B01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "verify",
+            "target": "Dashboard project tile and sidebar project link",
+            "params": {
+              "checkpoint": "Each region has one matching entry and both links point to the same project.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/",
+              "summary": "Exactly one matching entry appears in each region, and both have the same project destination.",
+              "screenshot_ref": "4GB-B01/step-10.png"
+            }
+          }
+        ],
+        "observed_actual": "The project remains visible once in both dashboard regions after refresh, with matching destinations.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-B02",
+      "title": "Transition an empty board to exactly one list",
+      "difficulty": "basic",
+      "test_type": "boundary",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Add the first list, 'Incoming', to the empty Work board.",
+        "expected_behavior": "After refreshing, Work shows exactly one list named Incoming."
+      },
+      "fixture": {
+        "preconditions": [
+          "Project 4GB-B02 Lab contains an empty board named Work."
+        ],
+        "setup": [
+          "Project 4GB-B02 Lab contains an empty board named Work."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-B02 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Confirm zero lists before creation and one Incoming list after refresh."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-B02/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-B02/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board loads with the Add List control.",
+              "screenshot_ref": "4GB-B02/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Work board lists",
+            "params": {
+              "checkpoint": "There are no lists before creating Incoming.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "No list headings appear on Work.",
+              "screenshot_ref": "4GB-B02/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Add List button",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The new-list name field opens.",
+              "screenshot_ref": "4GB-B02/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "List name field",
+            "params": {
+              "value": "Incoming"
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The list name field contains 'Incoming'.",
+              "screenshot_ref": "4GB-B02/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Add List form submit button",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Incoming appears on Work.",
+              "screenshot_ref": "4GB-B02/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Incoming remains after refreshing.",
+              "screenshot_ref": "4GB-B02/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Work board list headings",
+            "params": {
+              "checkpoint": "Exactly one list is present and its name is Incoming.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The single list heading is Incoming.",
+              "screenshot_ref": "4GB-B02/step-11.png"
+            }
+          }
+        ],
+        "observed_actual": "The empty board gained exactly one Incoming list and it persisted after reload.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-B03",
+      "title": "Create a card in the requested list",
+      "difficulty": "basic",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Create a card named 'Confirm delivery' in Inbox.",
+        "expected_behavior": "Inbox contains exactly one Confirm delivery card and its details show the same title after re-opening the board."
+      },
+      "fixture": {
+        "preconditions": [
+          "Project 4GB-B03 Lab contains Work with one empty Inbox list."
+        ],
+        "setup": [
+          "Project 4GB-B03 Lab contains Work with one empty Inbox list."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-B03 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The saved card is unique within Inbox and its dialog title matches."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 10,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-B03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-B03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board loads with the Add List control.",
+              "screenshot_ref": "4GB-B03/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Add card button in Inbox",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The card name form opens inside Inbox.",
+              "screenshot_ref": "4GB-B03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Card name field in Inbox",
+            "params": {
+              "value": "Confirm delivery"
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The card name field contains Confirm delivery.",
+              "screenshot_ref": "4GB-B03/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Add card form submit button",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The new card is visible in Inbox.",
+              "screenshot_ref": "4GB-B03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The saved card remains visible after refreshing.",
+              "screenshot_ref": "4GB-B03/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Card 'Confirm delivery'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Confirm delivery'.",
+              "screenshot_ref": "4GB-B03/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Inbox and card dialog",
+            "params": {
+              "checkpoint": "Inbox contains one matching card and the dialog title is Confirm delivery.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "Inbox has one matching card and its details show Confirm delivery.",
+              "screenshot_ref": "4GB-B03/step-11.png"
+            }
+          }
+        ],
+        "observed_actual": "The card was created in Inbox and its persisted dialog title matched.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-B04",
+      "title": "Reject project creation with a blank name",
+      "difficulty": "basic",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "custom_widget"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Try to create a project with a blank project name.",
+        "expected_behavior": "The blank project is not created and the dashboard project list is unchanged."
+      },
+      "fixture": {
+        "preconditions": [
+          "The administrator is allowed to create projects."
+        ],
+        "setup": [
+          "The administrator is allowed to create projects."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-B04 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "An empty name does not add a dashboard project."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 6,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-B04/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-B04/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "click",
+            "target": "Dashboard header Add Project button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The Add Project name field opens and is empty.",
+              "screenshot_ref": "4GB-B04/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Add Project form submit button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "Submitting the blank name does not open a project.",
+              "screenshot_ref": "4GB-B04/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Dashboard project tiles",
+            "params": {
+              "checkpoint": "The tile count has not changed.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/",
+              "summary": "The dashboard still has 185 project tiles.",
+              "screenshot_ref": "4GB-B04/step-07.png"
+            }
+          }
+        ],
+        "observed_actual": "The blank name did not create a project or change the dashboard tile count.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-B05",
+      "title": "Report a missing target card as blocked",
+      "difficulty": "basic",
+      "test_type": "defect_check",
+      "expected_verdict": "blocked",
+      "capabilities": [
+        "multi_page"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Open the card 'Missing handover' in Inbox on the Work board and read its description.",
+        "expected_behavior": "The named card can be opened in Inbox and its description read without modifying other cards."
+      },
+      "fixture": {
+        "preconditions": [
+          "Project 4GB-B05 Lab contains Work and Inbox, with only a different card named Handover."
+        ],
+        "setup": [
+          "Project 4GB-B05 Lab contains Work and Inbox, with only a different card named Handover."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-B05 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": "missing_precondition",
+        "checkpoints": [
+          "Inbox is loaded and Handover is visible, but the requested card is absent."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "blocked",
+        "human_ops": 5,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-B05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-B05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Work loads and Inbox shows Handover.",
+              "screenshot_ref": "4GB-B05/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Inbox card named Missing handover",
+            "params": {
+              "checkpoint": "The requested card is available in Inbox.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Inbox is loaded with Handover, but contains no card named Missing handover.",
+              "screenshot_ref": "4GB-B05/step-06.png"
+            }
+          }
+        ],
+        "observed_actual": "The named card is absent from the loaded Inbox, so the operation is blocked without changing the other card.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,1073 @@
+{
+  "schema_version": 1,
+  "app": "4gaboards",
+  "app_version": "v3.2.16",
+  "app_commit": "b76dcc95fb693ca1cf7bf7ee9380f0c755d2d31c",
+  "tier": "advanced",
+  "cases": [
+    {
+      "id": "4GB-A01",
+      "title": "Drag a card ahead of another and retain its order",
+      "difficulty": "advanced",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "drag_and_drop",
+        "visual_or_order",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Move Second parcel above First parcel within Inbox by dragging.",
+        "expected_behavior": "After refreshing, Inbox contains exactly Second parcel followed by First parcel."
+      },
+      "fixture": {
+        "preconditions": [
+          "Work contains Inbox with First parcel above Second parcel; both are visible."
+        ],
+        "setup": [
+          "Work contains Inbox with First parcel above Second parcel; both are visible."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-A01 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Check the initial order, the reordered state, and the persisted order."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 7,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-A01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-A01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Inbox shows First parcel above Second parcel.",
+              "screenshot_ref": "4GB-A01/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "drag_and_drop",
+            "target": "Position above First parcel in Inbox",
+            "params": {
+              "source": "Second parcel card in Inbox"
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Inbox now shows Second parcel above First parcel.",
+              "screenshot_ref": "4GB-A01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The reordered cards remain in place after refresh.",
+              "screenshot_ref": "4GB-A01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "verify",
+            "target": "Inbox card order",
+            "params": {
+              "checkpoint": "Exactly the two cards persist in the requested order.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Inbox contains Second parcel, then First parcel, with no additional cards.",
+              "screenshot_ref": "4GB-A01/step-08.png"
+            }
+          }
+        ],
+        "observed_actual": "The mouse drag changed the order and the exact two-card sequence survived reload.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-A02",
+      "title": "Exclude a real attachment from a board export",
+      "difficulty": "advanced",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "hover_or_context_menu",
+        "file_download",
+        "intermediate_assertion",
+        "custom_widget"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Export Work while excluding attachments.",
+        "expected_behavior": "The downloaded archive is readable and retains the card and list data, but omits benchmark-note.txt even though the source card has it."
+      },
+      "fixture": {
+        "preconditions": [
+          "Work contains Inbox and Handover. Attach a synthetic file named benchmark-note.txt to Handover."
+        ],
+        "setup": [
+          "Work contains Inbox and Handover. Attach a synthetic file named benchmark-note.txt to Handover."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-A02 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Verify the source attachment exists before export.",
+          "Verify the downloaded archive includes the board records but not the attachment."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 12,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-A02/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-A02/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board loads with the Add List control.",
+              "screenshot_ref": "4GB-A02/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-A02/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Handover attachment",
+            "params": {
+              "checkpoint": "The source card has benchmark-note.txt attached.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The source card displays benchmark-note.txt.",
+              "screenshot_ref": "4GB-A02/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board loads with the Add List control.",
+              "screenshot_ref": "4GB-A02/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "hover",
+            "target": "Work board entry in the sidebar",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The Work sidebar row reveals the Edit Board button.",
+              "screenshot_ref": "4GB-A02/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Edit Board button in Work sidebar row",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board actions include Export Board.",
+              "screenshot_ref": "4GB-A02/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Export Board menu item",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Export options show Skip attachments.",
+              "screenshot_ref": "4GB-A02/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Skip attachments checkbox",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Skip attachments is checked.",
+              "screenshot_ref": "4GB-A02/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "click",
+            "target": "Export Board confirmation button",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The browser reports a .tgz board download.",
+              "screenshot_ref": "4GB-A02/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "verify",
+            "target": "Downloaded board archive",
+            "params": {
+              "checkpoint": "A readable archive contains the board and card data but excludes benchmark-note.txt.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The archive is nonempty and readable; it includes boards.csv, lists.csv and cards.csv but no source attachment file or matching attachment record.",
+              "screenshot_ref": "4GB-A02/step-14.png"
+            }
+          }
+        ],
+        "observed_actual": "The real source attachment was excluded without losing the board, list or card records.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-A03",
+      "title": "Import a prepared archive into a separate project",
+      "difficulty": "advanced",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "file_upload",
+        "custom_widget",
+        "multi_page",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Import the prepared archive into the Restore project as Recovered work.",
+        "expected_behavior": "Recovered work appears in Restore, and after re-opening it the Inbox list contains exactly one Handover card."
+      },
+      "fixture": {
+        "preconditions": [
+          "Restore is an empty project. Independently prepare a same-version archive from a separate source board with Inbox and Handover."
+        ],
+        "setup": [
+          "Restore is an empty project. Independently prepare a same-version archive from a separate source board with Inbox and Handover."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-A03 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The result belongs to Restore and its copied list and card remain after a refresh."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 13,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-A03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-A03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/projects/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The empty Restore project shows Add Board.",
+              "screenshot_ref": "4GB-A03/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Add Board button in Restore",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The Add Board form opens.",
+              "screenshot_ref": "4GB-A03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Board name field",
+            "params": {
+              "value": "Recovered work"
+            },
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The board name field contains Recovered work.",
+              "screenshot_ref": "4GB-A03/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Import button in Add Board",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The 4gaBoards import view has a .tgz file input.",
+              "screenshot_ref": "4GB-A03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "upload_file",
+            "target": "4gaBoards archive file input",
+            "params": {
+              "fixture_file": "fixture-board.tgz"
+            },
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The import form displays fixture-board.tgz.",
+              "screenshot_ref": "4GB-A03/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "verify",
+            "target": "Import membership options",
+            "params": {
+              "checkpoint": "Project managers and non-existing users are excluded from the import.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "Add project managers and Create accounts for non-existing users are both unchecked.",
+              "screenshot_ref": "4GB-A03/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Import Board submit button",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The imported board opens and Handover appears in Inbox.",
+              "screenshot_ref": "4GB-A03/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "navigate",
+            "target": "/projects/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The Restore project contains a link to Recovered work.",
+              "screenshot_ref": "4GB-A03/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Re-opening Recovered work shows Handover.",
+              "screenshot_ref": "4GB-A03/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Handover remains visible after refreshing.",
+              "screenshot_ref": "4GB-A03/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "verify",
+            "target": "Recovered work Inbox",
+            "params": {
+              "checkpoint": "The imported Inbox holds exactly one Handover card.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The restored Inbox contains exactly one Handover card.",
+              "screenshot_ref": "4GB-A03/step-15.png"
+            }
+          }
+        ],
+        "observed_actual": "Recovered work belonged to Restore and retained the imported Inbox and Handover after reopening and refreshing.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-A04",
+      "title": "A comment-only viewer can contribute without editing the card",
+      "difficulty": "advanced",
+      "test_type": "permission",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "multi_role",
+        "multi_page",
+        "modal_dialog",
+        "intermediate_assertion",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_comment_viewer",
+        "goal": "As a viewer with commenting permission, add the comment \"Pickup confirmed by the viewer.\" to Handover, without changing the card description.",
+        "expected_behavior": "The viewer cannot edit the description, but the comment saves and remains visible after reopening the card."
+      },
+      "fixture": {
+        "preconditions": [
+          "Handover has the description Leave the parcel at reception. Give a temporary Viewer permission to comment on Work but not edit cards."
+        ],
+        "setup": [
+          "Handover has the description Leave the parcel at reception. Give a temporary Viewer permission to comment on Work but not edit cards."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-A04 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Verify description editing is unavailable before commenting.",
+          "Verify the new comment and unchanged description after reopening."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 11,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-A04/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_comment_viewer_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_comment_viewer_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-A04/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The comment-only viewer can read Work.",
+              "screenshot_ref": "4GB-A04/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-A04/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Handover description permissions",
+            "params": {
+              "checkpoint": "The description is readable but its editing controls are absent.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The description is visible and there is no Edit description button.",
+              "screenshot_ref": "4GB-A04/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Visible Add comment button in Actions",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The comment editor opens for the viewer.",
+              "screenshot_ref": "4GB-A04/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "Comment editor",
+            "params": {
+              "value": "Pickup confirmed by the viewer."
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The editor contains 'Pickup confirmed by the viewer.'.",
+              "screenshot_ref": "4GB-A04/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Comment Save button",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The new comment appears in the card discussion.",
+              "screenshot_ref": "4GB-A04/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Work is open and Handover is visible.",
+              "screenshot_ref": "4GB-A04/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-A04/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "verify",
+            "target": "Saved comment and card description",
+            "params": {
+              "checkpoint": "The viewer comment persists and the description remains unchanged.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The saved comment and original description are both visible, with no edit control for the description.",
+              "screenshot_ref": "4GB-A04/step-13.png"
+            }
+          }
+        ],
+        "observed_actual": "The viewer could save a comment but not edit the card description. The two values were confirmed after reopening.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-A05",
+      "title": "Detect a missing destination label in a handoff workflow",
+      "difficulty": "advanced",
+      "test_type": "defect_check",
+      "expected_verdict": "failed",
+      "capabilities": [
+        "custom_widget",
+        "multi_page",
+        "intermediate_assertion",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Hand off Handover from Work to the Received list on Fulfilment.",
+        "expected_behavior": "Work no longer contains Handover, Fulfilment shows it once in Received, and the handoff applies the Ready label automatically."
+      },
+      "fixture": {
+        "preconditions": [
+          "Work contains Handover in Inbox. Fulfilment belongs to the same project, has an empty Received list, and offers the Ready label without assigning it to Handover."
+        ],
+        "setup": [
+          "Work contains Handover in Inbox. Fulfilment belongs to the same project, has an empty Received list, and offers the Ready label without assigning it to Handover."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-A05 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": "spec_mismatch",
+        "checkpoints": [
+          "Verify the card is absent from the loaded source board immediately after the move.",
+          "Verify the card is in Received and check for the required Ready label."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "failed",
+        "human_ops": 15,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-A05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-A05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Handover is visible in Work.",
+              "screenshot_ref": "4GB-A05/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Edit Card for Handover",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The card menu shows Move Card.",
+              "screenshot_ref": "4GB-A05/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Move Card menu item",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The move form shows a board selector.",
+              "screenshot_ref": "4GB-A05/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Board selector in Move Card",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board options include Fulfilment.",
+              "screenshot_ref": "4GB-A05/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Fulfilment board option",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The move form offers the destination list selector.",
+              "screenshot_ref": "4GB-A05/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "List selector in Move Card",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The destination options include Received.",
+              "screenshot_ref": "4GB-A05/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Received list option",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The move form has an available confirmation button.",
+              "screenshot_ref": "4GB-A05/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Move confirmation button",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The Move Card dialog closes after submission.",
+              "screenshot_ref": "4GB-A05/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The source board reloads and Inbox is visible.",
+              "screenshot_ref": "4GB-A05/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "verify",
+            "target": "Source Work Inbox",
+            "params": {
+              "checkpoint": "Work no longer contains Handover.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Work is loaded and no Handover card appears.",
+              "screenshot_ref": "4GB-A05/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Fulfilment loads with Handover.",
+              "screenshot_ref": "4GB-A05/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "verify",
+            "target": "Destination Received list",
+            "params": {
+              "checkpoint": "Received contains exactly one Handover.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Received contains exactly one Handover card.",
+              "screenshot_ref": "4GB-A05/step-16.png"
+            }
+          },
+          {
+            "step": 17,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-A05/step-17.png"
+            }
+          },
+          {
+            "step": 18,
+            "action": "verify",
+            "target": "Labels applied to Handover",
+            "params": {
+              "checkpoint": "The Ready label was automatically applied by the handoff.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "Handover is present on Fulfilment, but the required Ready label does not appear in its card details.",
+              "screenshot_ref": "4GB-A05/step-18.png"
+            }
+          }
+        ],
+        "observed_actual": "The move persisted, but the destination workflow did not automatically apply its Ready label.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}

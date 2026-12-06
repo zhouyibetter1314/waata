@@ -1,0 +1,856 @@
+{
+  "schema_version": 1,
+  "app": "4gaboards",
+  "app_version": "v3.2.16",
+  "app_commit": "b76dcc95fb693ca1cf7bf7ee9380f0c755d2d31c",
+  "tier": "intermediate",
+  "cases": [
+    {
+      "id": "4GB-I01",
+      "title": "Save and retain a card description",
+      "difficulty": "intermediate",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Set the Handover description to 'Confirm pickup at the north desk.'.",
+        "expected_behavior": "After re-opening Handover, its full description is 'Confirm pickup at the north desk.'."
+      },
+      "fixture": {
+        "preconditions": [
+          "Work has an Inbox containing Handover with an empty description."
+        ],
+        "setup": [
+          "Work has an Inbox containing Handover with an empty description."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-I01 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Re-open the same card from Work and compare the stored description exactly."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 11,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-I01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-I01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board loads with the Add List control.",
+              "screenshot_ref": "4GB-I01/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-I01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Add description button",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The description editor opens in Edit mode.",
+              "screenshot_ref": "4GB-I01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Description editor",
+            "params": {
+              "value": "Confirm pickup at the north desk."
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The editor contains 'Confirm pickup at the north desk.'.",
+              "screenshot_ref": "4GB-I01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Save in the description editor",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The description preview shows 'Confirm pickup at the north desk.'.",
+              "screenshot_ref": "4GB-I01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Work is open and Handover is visible in Inbox.",
+              "screenshot_ref": "4GB-I01/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-I01/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "verify",
+            "target": "Saved Handover description",
+            "params": {
+              "checkpoint": "The reopened card shows the expected full description.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The saved description is exactly 'Confirm pickup at the north desk.'.",
+              "screenshot_ref": "4GB-I01/step-12.png"
+            }
+          }
+        ],
+        "observed_actual": "The complete description was saved and remained after re-opening.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-I02",
+      "title": "Discard an unsaved description edit",
+      "difficulty": "intermediate",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Edit Handover to say 'Confirm pickup at the north desk.', then discard the edit with Cancel.",
+        "expected_behavior": "After re-opening Handover, the original description 'Leave the parcel at reception.' remains and the draft is absent."
+      },
+      "fixture": {
+        "preconditions": [
+          "Work has an Inbox containing Handover with description 'Leave the parcel at reception.'."
+        ],
+        "setup": [
+          "Work has an Inbox containing Handover with description 'Leave the parcel at reception.'."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-I02 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Re-open the same card from Work and compare the stored description exactly."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 11,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-I02/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-I02/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The board loads with the Add List control.",
+              "screenshot_ref": "4GB-I02/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-I02/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Edit description preview",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The description editor opens in Edit mode.",
+              "screenshot_ref": "4GB-I02/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Description editor",
+            "params": {
+              "value": "Confirm pickup at the north desk."
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The editor contains 'Confirm pickup at the north desk.'.",
+              "screenshot_ref": "4GB-I02/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Cancel in the description editor",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The description preview shows 'Leave the parcel at reception.'.",
+              "screenshot_ref": "4GB-I02/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Work is open and Handover is visible in Inbox.",
+              "screenshot_ref": "4GB-I02/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Card 'Handover'",
+            "params": {},
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The card dialog shows the title 'Handover'.",
+              "screenshot_ref": "4GB-I02/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "verify",
+            "target": "Saved Handover description",
+            "params": {
+              "checkpoint": "The reopened card shows the expected full description.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/cards/<id>",
+              "summary": "The saved description is exactly 'Leave the parcel at reception.'.",
+              "screenshot_ref": "4GB-I02/step-12.png"
+            }
+          }
+        ],
+        "observed_actual": "The draft was discarded; the original description remained after re-opening.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-I03",
+      "title": "Filter to zero cards and recover the original set",
+      "difficulty": "intermediate",
+      "test_type": "boundary",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "intermediate_assertion"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Search Work for 'NoSuchParcel'; then remove the filter.",
+        "expected_behavior": "The nonmatching query shows zero cards in Inbox; removing the filter restores Quartz and Amber."
+      },
+      "fixture": {
+        "preconditions": [
+          "Work contains Quartz and Amber in Inbox, and no card matches NoSuchParcel."
+        ],
+        "setup": [
+          "Work contains Quartz and Amber in Inbox, and no card matches NoSuchParcel."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-I03 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Confirm zero cards with the query active before clearing it.",
+          "Both original cards return after removing the query."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 7,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-I03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-I03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Inbox shows Quartz and Amber before filtering.",
+              "screenshot_ref": "4GB-I03/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "fill",
+            "target": "Filter cards field",
+            "params": {
+              "value": "NoSuchParcel"
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The filter field contains 'NoSuchParcel'.",
+              "screenshot_ref": "4GB-I03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Filtered Inbox",
+            "params": {
+              "checkpoint": "The nonmatching query shows no cards.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The Inbox heading remains visible and there are zero matching cards.",
+              "screenshot_ref": "4GB-I03/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Filter cards field",
+            "params": {
+              "value": ""
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The filter field is empty.",
+              "screenshot_ref": "4GB-I03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "verify",
+            "target": "Unfiltered Inbox",
+            "params": {
+              "checkpoint": "Quartz and Amber are visible again.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Quartz and Amber both return to Inbox.",
+              "screenshot_ref": "4GB-I03/step-09.png"
+            }
+          }
+        ],
+        "observed_actual": "The nonmatching search showed no cards; clearing it restored both original cards.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-I04",
+      "title": "A viewer can read but cannot add board content",
+      "difficulty": "intermediate",
+      "test_type": "permission",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "multi_role",
+        "multi_page"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_viewer",
+        "goal": "Sign in as a viewer and check the existing Inbox on Work.",
+        "expected_behavior": "The viewer can see Handover but cannot create lists or cards."
+      },
+      "fixture": {
+        "preconditions": [
+          "Work contains Inbox and Handover. Assign a temporary non-admin Viewer to Work without commenting rights."
+        ],
+        "setup": [
+          "Work contains Inbox and Handover. Assign a temporary non-admin Viewer to Work without commenting rights."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-I04 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Verify the existing card is visible and both creation controls are unavailable."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 5,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-I04/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_viewer_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_viewer_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-I04/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/boards/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The viewer can read Inbox and Handover on Work.",
+              "screenshot_ref": "4GB-I04/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Work and Inbox creation controls",
+            "params": {
+              "checkpoint": "The viewer cannot add a list or a card.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Handover is visible, and neither Add List nor Add card is present.",
+              "screenshot_ref": "4GB-I04/step-06.png"
+            }
+          }
+        ],
+        "observed_actual": "The board was readable, while both creation controls were absent for the viewer.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "4GB-I05",
+      "title": "Detect a mismatch in the Kanban workflow template",
+      "difficulty": "intermediate",
+      "test_type": "defect_check",
+      "expected_verdict": "failed",
+      "capabilities": [
+        "standard_form",
+        "custom_widget",
+        "multi_page"
+      ],
+      "input": {
+        "entry_path": "/",
+        "credential_ref": "boards_admin",
+        "goal": "Create a board named Workflow with the Kanban template in the Release project, and inspect its default workflow.",
+        "expected_behavior": "The Workflow board includes a dedicated Blocked list for triage alongside Todo and In Progress."
+      },
+      "fixture": {
+        "preconditions": [
+          "Project 4GB-I05 Release exists and contains no board named Workflow."
+        ],
+        "setup": [
+          "Project 4GB-I05 Release exists and contains no board named Workflow."
+        ],
+        "reset": [
+          "Remove only the isolated 4GB-I05 project and temporary viewer, if created. Verify they are absent from the project and user lists."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": "spec_mismatch",
+        "checkpoints": [
+          "Verify the saved Kanban board opens and check for the required Blocked list."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_meiqi",
+        "verified_date": "2026-12-06",
+        "app_version_verified": "v3.2.16 (b76dcc95)",
+        "browser": "Chromium 158.0.4370.61 (Playwright)",
+        "observed_verdict": "failed",
+        "human_ops": 10,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The English login form shows Email or username and Password.",
+              "screenshot_ref": "4GB-I05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username field",
+            "params": {
+              "secret_ref": "boards_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The account identifier is populated and redacted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password field",
+            "params": {
+              "secret_ref": "boards_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password field is populated and masked.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log in button",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The login form closes and the signed-in application loads.",
+              "screenshot_ref": "4GB-I05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/projects/<id>",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The Release project shows Add Board.",
+              "screenshot_ref": "4GB-I05/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Project header Add Board button",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The Add Board form and default Empty template appear.",
+              "screenshot_ref": "4GB-I05/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Board name field",
+            "params": {
+              "value": "Workflow"
+            },
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The board name field contains Workflow.",
+              "screenshot_ref": "4GB-I05/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Empty template picker",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The template choices include Kanban.",
+              "screenshot_ref": "4GB-I05/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Kanban template option",
+            "params": {},
+            "observation": {
+              "url_path": "/projects/<id>",
+              "summary": "The form shows Kanban as the selected template.",
+              "screenshot_ref": "4GB-I05/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Add Board form submit button",
+            "params": {},
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "Workflow opens with its template lists.",
+              "screenshot_ref": "4GB-I05/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Workflow list headings",
+            "params": {
+              "checkpoint": "The Kanban board contains the required Blocked list.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/boards/<id>",
+              "summary": "The visible template lists are Open, Todo, In Progress, To Test, Done; Blocked is absent.",
+              "screenshot_ref": "4GB-I05/step-11.png"
+            }
+          }
+        ],
+        "observed_actual": "Kanban created a usable board, but its default lists did not contain the required Blocked list.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}
