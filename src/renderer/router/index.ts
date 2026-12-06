@@ -8,12 +8,12 @@ import RunListView from '../features/test-runs/RunListView.vue';
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
-    { path: '/', redirect: '/scenarios' },
+    { path: '/', redirect: '/runs/new' },
     {
       path: '/scenarios',
       name: 'scenario-workspace',
       component: ScenarioWorkspaceView,
-      meta: { title: '场景与应用' },
+      meta: { title: '项目与场景库' },
     },
     {
       path: '/runs',
@@ -25,13 +25,13 @@ export const router = createRouter({
       path: '/runs/new',
       name: 'run-create',
       component: CreateRunView,
-      meta: { title: '创建测试' },
+      meta: { title: '新建测试' },
     },
     {
       path: '/runs/:runId',
       name: 'run-detail',
       component: RunDetailView,
-      meta: { title: '运行详情' },
+      meta: { title: '测试对话' },
     },
     { path: '/reviews', redirect: '/runs' },
     {

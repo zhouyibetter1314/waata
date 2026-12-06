@@ -35,22 +35,22 @@ function newId(prefix: string): string {
 export const useCatalogStore = defineStore('catalog', {
   state: () => ({ ...emptyCatalog(), storageError: '' }),
   actions: {
-    persist(): void {
+    async persist(applications?: CatalogApplication[]): Promise<boolean> {
       const snapshot = JSON.parse(
         JSON.stringify({
-          applications: this.applications,
+          applications: applications ?? this.applications,
           scenarios: this.scenarios,
           maxSteps: this.maxSteps,
         }),
       ) as CatalogState;
-      void window.waata
-        .saveCatalog(snapshot)
-        .then((reply) => {
-          this.storageError = reply.ok ? '' : reply.message;
-        })
-        .catch(() => {
-          this.storageError = '无法保存场景库';
-        });
+      try {
+        const reply = await window.waata.saveCatalog(snapshot);
+        this.storageError = reply.ok ? '' : reply.message;
+        return reply.ok;
+      } catch {
+        this.storageError = '无法保存场景库';
+        return false;
+      }
     },
     async restore(): Promise<void> {
       try {
@@ -61,15 +61,17 @@ export const useCatalogStore = defineStore('catalog', {
         this.storageError = '无法读取场景库';
       }
     },
-    saveApplication(
+    async saveApplication(
       value: Omit<CatalogApplication, 'id'> & { id?: string },
-    ): string {
+    ): Promise<string | undefined> {
       const id = value.id || newId('app');
       const next: CatalogApplication = { ...value, id };
-      const index = this.applications.findIndex((item) => item.id === id);
-      if (index >= 0) this.applications[index] = next;
-      else this.applications.push(next);
-      this.persist();
+      const applications = [...this.applications];
+      const index = applications.findIndex((item) => item.id === id);
+      if (index >= 0) applications[index] = next;
+      else applications.push(next);
+      if (!(await this.persist(applications))) return;
+      this.applications = applications;
       return id;
     },
     removeApplication(id: string): void {

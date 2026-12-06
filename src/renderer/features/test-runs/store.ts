@@ -14,7 +14,7 @@ export const useTestRunsStore = defineStore('test-runs', {
     error: '',
   }),
   actions: {
-    async load(page?: number): Promise<void> {
+    async load(page?: number, applicationId?: string): Promise<void> {
       const targetPage = page ?? this.page;
       const current = ++requestSequence;
       this.loading = true;
@@ -23,6 +23,7 @@ export const useTestRunsStore = defineStore('test-runs', {
         const result = await listRuns({
           page: targetPage,
           pageSize: this.pageSize,
+          applicationId,
         });
         if (current !== requestSequence) return;
         this.items = result.items;

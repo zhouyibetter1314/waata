@@ -114,7 +114,18 @@ it('runs a model-driven browser test through IPC and retains transient proof aft
   const app = await launch();
   try {
     const page = await app.firstWindow();
-    await page.getByRole('heading', { name: '场景与应用' }).waitFor();
+    await page.getByRole('heading', { name: '发起浏览器测试' }).waitFor();
+    if (process.platform !== 'darwin') {
+      expect(
+        await app.evaluate(({ Menu }) => Menu.getApplicationMenu() === null),
+      ).toBe(true);
+      expect(
+        await page.evaluate(() => {
+          const overlay = Reflect.get(navigator, 'windowControlsOverlay');
+          return overlay.visible && overlay.getTitlebarAreaRect().height > 0;
+        }),
+      ).toBe(true);
+    }
     await page.getByRole('link', { name: /环境与设置/ }).click();
     await page.getByLabel('OpenAI 兼容 API 地址').fill(model.url);
     await page.getByLabel('模型名称').fill('fixture-model');
@@ -127,14 +138,24 @@ it('runs a model-driven browser test through IPC and retains transient proof aft
       const seen: PublishedEvent[] = [];
       window.waata.onEvent((event) => seen.push(event));
       Object.defineProperty(window, 'seenEvents', { value: seen });
-      window.location.hash = '#/runs/new';
     });
-    await page.locator('[name=target_url]').fill(site.url);
+    await page.getByRole('link', { name: '添加项目' }).click();
+    await page.getByLabel('项目名称').fill('Form demo');
+    await page.getByLabel('应用地址').fill(site.url);
+    await page.getByRole('button', { name: '保存项目' }).click();
+    await page.getByRole('heading', { name: '发起浏览器测试' }).waitFor();
+    const projectId = new URLSearchParams(
+      new URL(page.url()).hash.split('?')[1],
+    ).get('project')!;
+    expect(projectId).toBeTruthy();
+    expect(await page.locator('[name=target_url]').inputValue()).toBe(site.url);
     await page.locator('[name=goal]').fill('Save then continue');
     await page.locator('[name=expected_behavior]').fill('Saved and completed');
-    await page.locator('button[type=submit]').click();
-    await page.waitForURL(/#\/runs\/[\w-]+$/u);
-    const run = { run_id: new URL(page.url()).hash.split('/').at(-1)! };
+    await page.getByRole('button', { name: '运行测试' }).click();
+    await page.waitForURL(/#\/runs\/[0-9a-f-]{36}\?project=/u);
+    const run = {
+      run_id: new URL(page.url()).hash.split('?')[0].split('/').at(-1)!,
+    };
     await expect
       .poll(
         async () =>
@@ -171,6 +192,21 @@ it('runs a model-driven browser test through IPC and retains transient proof aft
         ),
       ),
     ).toBe(true);
+    await page.getByRole('heading', { name: 'Save then continue' }).waitFor();
+    const trace = page.locator('details.execution-trace');
+    const traceSummary = trace.locator(':scope > summary');
+    expect(await trace.getAttribute('open')).toBeNull();
+    await traceSummary.click();
+    const clickStep = trace
+      .locator('.trace-entry')
+      .filter({ hasText: '点击控件' })
+      .first();
+    expect(await clickStep.getAttribute('open')).toBeNull();
+    await clickStep.locator(':scope > summary').click();
+    await clickStep.getByText('操作页面上的控件。').waitFor();
+    await clickStep.getByRole('button', { name: /查看证据/ }).waitFor();
+    await traceSummary.click();
+    expect(await trace.getAttribute('open')).toBeNull();
     await page.getByText('查看测试报告').click();
     await page.getByRole('img', { name: /截图/ }).first().waitFor();
 
@@ -178,7 +214,7 @@ it('runs a model-driven browser test through IPC and retains transient proof aft
     const reopened = await launch();
     try {
       const page = await reopened.firstWindow();
-      await page.getByRole('heading', { name: '场景与应用' }).waitFor();
+      await page.getByRole('heading', { name: '发起浏览器测试' }).waitFor();
       const events = unwrap(
         await page.evaluate((id) => window.waata.events(id, 0), run.run_id),
       );
@@ -186,9 +222,9 @@ it('runs a model-driven browser test through IPC and retains transient proof aft
       expect(events.map((event) => event.sequence)).toEqual(
         events.map((_, index) => index + 1),
       );
-      await page.evaluate((id) => {
-        window.location.hash = `#/runs/${id}`;
-      }, run.run_id);
+      await page.getByRole('link', { name: 'Form demo' }).click();
+      const history = page.getByRole('navigation', { name: '最近的测试' });
+      await history.getByRole('link', { name: /Save then continue/ }).click();
       await page.getByRole('heading', { name: 'Save then continue' }).waitFor();
       await page.getByText('查看测试报告').waitFor();
       const create = (goal: string) =>
@@ -226,6 +262,53 @@ it('runs a model-driven browser test through IPC and retains transient proof aft
         status: 'cancelled',
         verdict: null,
       });
+      const projectHistory = unwrap(
+        await page.evaluate(
+          (id) => window.waata.listRuns(1, 20, id),
+          projectId,
+        ),
+      );
+      expect(projectHistory.items.map((item) => item.run_id)).toEqual([
+        run.run_id,
+      ]);
+      expect(projectHistory.total).toBe(1);
+      const allHistory = unwrap(
+        await page.evaluate(() => window.waata.listRuns(1, 20)),
+      );
+      expect(allHistory.items.map((item) => item.run_id)).toEqual([
+        queued,
+        active,
+        run.run_id,
+      ]);
+      const differentOrigin = await page.evaluate(
+        ({ id, url }) =>
+          window.waata.createRun({
+            application_id: id,
+            target_url: url,
+            goal: 'Check the form',
+            expected_behavior: 'Form is visible',
+          }),
+        { id: projectId, url: model.url },
+      );
+      expect(differentOrigin).toMatchObject({
+        ok: false,
+        code: 'INVALID_APPLICATION',
+      });
+
+      await reopened.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0]!.setContentSize(560, 700),
+      );
+      await page.reload();
+      await page.getByRole('button', { name: '展开侧栏' }).click();
+      const projectLink = page.getByRole('link', {
+        name: 'Form demo',
+        exact: true,
+      });
+      await projectLink.waitFor();
+      await page.getByRole('button', { name: '收起侧栏' }).click();
+      await page
+        .getByRole('navigation', { name: '项目' })
+        .waitFor({ state: 'hidden' });
     } finally {
       await reopened.close();
     }

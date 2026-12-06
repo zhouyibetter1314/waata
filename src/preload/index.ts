@@ -3,7 +3,8 @@ import type { DesktopApi, PublishedEvent } from '../shared/contracts';
 
 const bridge: DesktopApi = {
   createRun: (request) => ipcRenderer.invoke('run:create', request),
-  listRuns: (page, size) => ipcRenderer.invoke('run:list', page, size),
+  listRuns: (page, size, applicationId) =>
+    ipcRenderer.invoke('run:list', page, size, applicationId),
   getRun: (id) => ipcRenderer.invoke('run:get', id),
   cancelRun: (id) => ipcRenderer.invoke('run:cancel', id),
   deleteRun: (id) => ipcRenderer.invoke('run:delete', id),

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type {
   CancelRunResponse,
+  Catalog,
   CreateRunRequest,
   CreateRunResponse,
   PublishedEvent,
@@ -57,6 +58,23 @@ export class Runs {
     if (this.closing)
       throw new DesktopError('APP_CLOSING', '应用正在关闭', 409);
     const request = requestSchema.parse(value);
+    const applicationId = request.application_id;
+    if (
+      applicationId &&
+      !this.store
+        .preference<Catalog>('catalog')
+        ?.applications.some(
+          (application) =>
+            application.id === applicationId &&
+            new URL(application.base_url).origin ===
+              new URL(request.target_url).origin,
+        )
+    ) {
+      throw new DesktopError(
+        'INVALID_APPLICATION',
+        '项目不存在或目标地址与项目站点不同',
+      );
+    }
     const model = this.settings.snapshot();
     if (!model.baseUrl || !model.model)
       throw new DesktopError('MODEL_NOT_CONFIGURED', '请先在设置中配置模型');
@@ -89,6 +107,7 @@ export class Runs {
     ]);
     const detail: RunDetail = {
       run_id: randomUUID(),
+      ...(applicationId ? { application_id: applicationId } : {}),
       status: 'queued',
       verdict: null,
       error: null,

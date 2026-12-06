@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { unwrap } from '../../api';
+import AppIcon from '../../components/AppIcon.vue';
 import type { DesktopSettings, SettingsInput } from '../../../shared/contracts';
 import { actions, settingsSchema } from '../../../shared/validation';
 
@@ -53,132 +54,236 @@ async function save(value: DesktopSettings) {
 </script>
 
 <template>
-  <section class="page">
-    <div class="page-heading"><h1>环境与设置</h1></div>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="message" role="status">{{ message }}</p>
-    <form v-if="state" class="panel run-form" @submit.prevent="save(state)">
-      <fieldset :disabled="busy">
-        <legend>模型服务</legend>
-        <label
-          >OpenAI 兼容 API 地址
-          <input
-            v-model.trim="state.baseUrl"
-            placeholder="https://example.test/v1"
-          />
-        </label>
-        <label>模型名称 <input v-model.trim="state.model" /></label>
-        <label
-          >API 密钥
-          <input
-            v-model="state.apiKey"
-            autocomplete="new-password"
-            type="password"
-            :placeholder="state.hasApiKey ? '已设置' : '按服务要求填写'"
-          />
-        </label>
-        <button
-          v-if="state.hasApiKey"
-          class="text-button"
-          type="button"
-          @click="
-            state.apiKey = '';
-            state.hasApiKey = false;
-          "
-        >
-          清除密钥
-        </button>
-        <p v-if="state.keyStorage === 'session'">
-          系统密钥环不可用，密钥和测试凭据仅在当前会话有效。
+  <section class="page page-narrow">
+    <div class="page-heading">
+      <div>
+        <h1>环境与设置</h1>
+        <p class="lead">
+          配置 OpenAI 兼容模型服务、被测站点动作边界、截图脱敏策略与测试凭据。
         </p>
+      </div>
+    </div>
+
+    <div v-if="error" class="alert alert-error" role="alert">
+      <span>{{ error }}</span>
+    </div>
+    <div v-if="message" class="alert alert-success" role="status">
+      <span>{{ message }}</span>
+    </div>
+
+    <form v-if="state" class="settings-form" @submit.prevent="save(state)">
+      <fieldset class="settings-section" :disabled="busy">
+        <legend class="sr-only">模型服务</legend>
+        <div class="settings-section-header">
+          <div>
+            <div class="settings-section-title">
+              <AppIcon name="cpu" :size="15" />
+              <h2>模型服务</h2>
+            </div>
+            <p class="settings-section-desc">
+              Agent 规划和步骤决策将使用此接口与模型。
+            </p>
+          </div>
+          <button
+            v-if="state.hasApiKey"
+            class="text-button text-danger"
+            type="button"
+            @click="
+              state.apiKey = '';
+              state.hasApiKey = false;
+            "
+          >
+            清除密钥
+          </button>
+        </div>
+
+        <div class="settings-grid">
+          <label class="settings-field settings-field-full">
+            <span>OpenAI 兼容 API 地址</span>
+            <input
+              v-model.trim="state.baseUrl"
+              class="mono-input"
+              placeholder="https://example.test/v1"
+            />
+          </label>
+          <label class="settings-field">
+            <span>模型名称</span>
+            <input
+              v-model.trim="state.model"
+              class="mono-input"
+              placeholder="gpt-5"
+            />
+          </label>
+          <label class="settings-field">
+            <span>API 密钥</span>
+            <input
+              v-model="state.apiKey"
+              autocomplete="new-password"
+              type="password"
+              :placeholder="state.hasApiKey ? '已设置' : '按服务要求填写'"
+            />
+          </label>
+        </div>
+
+        <div
+          v-if="state.keyStorage === 'session'"
+          class="alert alert-warning"
+          role="status"
+        >
+          <span>系统密钥环不可用，密钥和测试凭据仅在当前会话有效。</span>
+        </div>
       </fieldset>
 
       <fieldset
         v-for="(site, index) in state.sites"
         :key="index"
+        class="settings-section"
         :disabled="busy"
       >
-        <legend>授权站点 {{ index + 1 }}</legend>
-        <label
-          >站点地址
-          <input
-            v-model.trim="site.origin"
-            required
-            placeholder="http://localhost:3000"
-        /></label>
-        <label v-for="action in actions" :key="action">
-          <input v-model="site.actions" type="checkbox" :value="action" />
-          {{ actionLabels[action] }}
-        </label>
-        <label
-          ><input v-model="site.screenshots" type="checkbox" /> 允许截图</label
-        >
-        <label v-if="site.screenshots"
-          >截图遮罩（每行一个 CSS 选择器）
-          <textarea
-            :value="site.masks.join('\n')"
-            @change="
-              site.masks = ($event.target as HTMLTextAreaElement).value
-                .split('\n')
-                .map((line) => line.trim())
-                .filter(Boolean)
-            "
-          />
-        </label>
-        <label
-          >允许的同源 WebSocket 路径（每行一个）
-          <textarea
-            :value="site.websocketPaths.join('\n')"
-            @change="
-              site.websocketPaths = ($event.target as HTMLTextAreaElement).value
-                .split('\n')
-                .map((line) => line.trim())
-                .filter(Boolean)
-            "
-          />
-        </label>
-        <fieldset v-for="(entry, position) in site.credentials" :key="position">
-          <legend>测试凭据 {{ position + 1 }}</legend>
-          <label
-            >凭据组（填入测试请求） <input v-model.trim="entry.group" required
-          /></label>
-          <label>凭据引用 <input v-model.trim="entry.ref" required /></label>
-          <label
-            >表单字段的可访问标签 <input v-model.trim="entry.label" required
-          /></label>
-          <label
-            >字段值
-            <input
-              v-model="entry.secret"
-              autocomplete="new-password"
-              type="password"
-              placeholder="留空沿用已保存的值"
-          /></label>
+        <legend class="sr-only">授权站点 {{ index + 1 }}</legend>
+        <div class="settings-section-header">
+          <div>
+            <div class="settings-section-title">
+              <AppIcon name="globe" :size="15" />
+              <h2>授权站点 {{ index + 1 }}</h2>
+            </div>
+            <p class="settings-section-desc">
+              仅允许浏览器在授权源内执行勾选的交互动作。
+            </p>
+          </div>
           <button
-            class="text-button"
+            class="text-button text-danger"
             type="button"
-            @click="site.credentials.splice(position, 1)"
+            @click="state.sites.splice(index, 1)"
           >
-            移除此凭据
+            移除此站点
           </button>
-        </fieldset>
-        <button
-          class="text-button"
-          type="button"
-          @click="site.credentials.push({ group: '', ref: '', label: '' })"
-        >
-          添加测试凭据
-        </button>
-        <button
-          class="text-button"
-          type="button"
-          @click="state.sites.splice(index, 1)"
-        >
-          移除此站点
-        </button>
+        </div>
+
+        <div class="settings-grid">
+          <label class="settings-field settings-field-full">
+            <span>站点地址</span>
+            <input
+              v-model.trim="site.origin"
+              class="mono-input"
+              required
+              placeholder="http://localhost:3000"
+            />
+          </label>
+
+          <div class="settings-field settings-field-full">
+            <span>允许的浏览器动作与截图策略</span>
+            <div class="settings-inline-group">
+              <label v-for="action in actions" :key="action" class="check-pill">
+                <input v-model="site.actions" type="checkbox" :value="action" />
+                <span>{{ actionLabels[action] }}</span>
+              </label>
+              <label class="check-pill">
+                <input v-model="site.screenshots" type="checkbox" />
+                <span>允许截图</span>
+              </label>
+            </div>
+          </div>
+
+          <label v-if="site.screenshots" class="settings-field">
+            <span>截图遮罩（每行一个 CSS 选择器）</span>
+            <textarea
+              class="mono-input"
+              rows="3"
+              placeholder="[data-sensitive]"
+              :value="site.masks.join('\n')"
+              @change="
+                site.masks = ($event.target as HTMLTextAreaElement).value
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+              "
+            />
+          </label>
+
+          <label
+            class="settings-field"
+            :class="{ 'settings-field-full': !site.screenshots }"
+          >
+            <span>允许的同源 WebSocket 路径（每行一个）</span>
+            <textarea
+              class="mono-input"
+              rows="3"
+              placeholder="/ws/events"
+              :value="site.websocketPaths.join('\n')"
+              @change="
+                site.websocketPaths = (
+                  $event.target as HTMLTextAreaElement
+                ).value
+                  .split('\n')
+                  .map((line) => line.trim())
+                  .filter(Boolean)
+              "
+            />
+          </label>
+        </div>
+
+        <div class="settings-subsection">
+          <div class="settings-subsection-header">
+            <h3>测试凭据</h3>
+            <button
+              class="button button-secondary"
+              type="button"
+              @click="site.credentials.push({ group: '', ref: '', label: '' })"
+            >
+              <AppIcon name="key" :size="13" />
+              <span>添加测试凭据</span>
+            </button>
+          </div>
+
+          <p v-if="!site.credentials.length" class="field-hint">
+            未配置测试凭据。需要自动登录时可添加受保护的表单字段映射。
+          </p>
+
+          <fieldset
+            v-for="(entry, position) in site.credentials"
+            :key="position"
+            class="credential-card"
+          >
+            <legend class="sr-only">测试凭据 {{ position + 1 }}</legend>
+            <div class="credential-card-header">
+              <strong>测试凭据 {{ position + 1 }}</strong>
+              <button
+                class="text-button text-danger"
+                type="button"
+                @click="site.credentials.splice(position, 1)"
+              >
+                移除此凭据
+              </button>
+            </div>
+            <div class="settings-grid">
+              <label class="settings-field">
+                <span>凭据组（填入测试请求）</span>
+                <input v-model.trim="entry.group" class="mono-input" required />
+              </label>
+              <label class="settings-field">
+                <span>凭据引用</span>
+                <input v-model.trim="entry.ref" class="mono-input" required />
+              </label>
+              <label class="settings-field">
+                <span>表单字段的可访问标签</span>
+                <input v-model.trim="entry.label" required />
+              </label>
+              <label class="settings-field">
+                <span>字段值</span>
+                <input
+                  v-model="entry.secret"
+                  autocomplete="new-password"
+                  type="password"
+                  placeholder="留空沿用已保存的值"
+                />
+              </label>
+            </div>
+          </fieldset>
+        </div>
       </fieldset>
 
-      <div class="hero-actions">
+      <div class="settings-actions">
         <button
           class="button button-secondary"
           type="button"
@@ -194,36 +299,14 @@ async function save(value: DesktopSettings) {
             })
           "
         >
-          添加授权站点
+          <AppIcon name="plus" :size="14" />
+          <span>添加授权站点</span>
         </button>
         <button class="button button-primary" :disabled="busy" type="submit">
-          保存设置
+          <span v-if="busy" class="spinner" aria-hidden="true"></span>
+          <span>保存设置</span>
         </button>
       </div>
     </form>
   </section>
 </template>
-
-<style scoped>
-form,
-fieldset {
-  display: grid;
-  gap: 0.75rem;
-}
-form {
-  padding: 1.25rem;
-}
-fieldset {
-  padding: 0.85rem;
-  border: 1px solid #d2d8e3;
-  border-radius: 0.5rem;
-  min-width: 0;
-}
-label {
-  display: block;
-}
-label :is(input, textarea):not([type='checkbox']) {
-  display: block;
-  width: 100%;
-}
-</style>

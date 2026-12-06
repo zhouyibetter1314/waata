@@ -16,6 +16,7 @@ export interface RunOptions {
 }
 
 export interface CreateRunRequest {
+  application_id?: string;
   target_url: string;
   goal: string;
   expected_behavior: string;
@@ -36,6 +37,7 @@ export interface RunError {
 
 export interface RunSummary {
   run_id: string;
+  application_id?: string;
   status: RunStatus;
   verdict: Verdict | null;
   target_url: string;
@@ -168,7 +170,11 @@ export type Reply<T> =
 
 export interface DesktopApi {
   createRun(request: CreateRunRequest): Promise<Reply<CreateRunResponse>>;
-  listRuns(page: number, size: number): Promise<Reply<RunListResponse>>;
+  listRuns(
+    page: number,
+    size: number,
+    applicationId?: string,
+  ): Promise<Reply<RunListResponse>>;
   getRun(id: string): Promise<Reply<RunDetail>>;
   cancelRun(id: string): Promise<Reply<CancelRunResponse>>;
   deleteRun(id: string): Promise<Reply<void>>;

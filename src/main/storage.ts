@@ -89,16 +89,23 @@ export class Storage {
     return JSON.parse(String(row.report));
   }
 
-  list(page: number, size: number) {
+  list(page: number, size: number, applicationId?: string) {
+    const where =
+      applicationId === undefined
+        ? ''
+        : "WHERE json_extract(detail, '$.application_id') = ?";
+    const params = applicationId === undefined ? [] : [applicationId];
     const rows = this.db
       .prepare(
-        'SELECT detail FROM runs ORDER BY created DESC, rowid DESC LIMIT ? OFFSET ?',
+        `SELECT detail FROM runs ${where} ORDER BY created DESC, rowid DESC LIMIT ? OFFSET ?`,
       )
-      .all(size, (page - 1) * size);
+      .all(...params, size, (page - 1) * size);
     return {
       items: rows.map((row) => JSON.parse(String(row.detail)) as RunDetail),
       total: Number(
-        this.db.prepare('SELECT count(*) AS total FROM runs').get()?.total,
+        this.db
+          .prepare(`SELECT count(*) AS total FROM runs ${where}`)
+          .get(...params)?.total,
       ),
       page,
       page_size: size,

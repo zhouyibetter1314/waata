@@ -46,46 +46,42 @@ describe('F04 C4 event ordering', () => {
 });
 
 describe('Run timeline', () => {
-  it('summarizes progress and repeated failures and can show the original stream', async () => {
+  it('keeps a pending tool call in place when its result arrives and keeps separate attempts', async () => {
     const failed = {
       tool: 'browser.inspect',
+      tool_call_id: 'call_1',
       success: false,
       error_code: 'ELEMENT_NOT_FOUND',
     };
+    const called = {
+      ...event(2),
+      type: 'tool.called',
+      payload: { tool: failed.tool, tool_call_id: failed.tool_call_id },
+    };
+    const events = [{ ...event(1), type: 'run.started' }, called];
     const wrapper = mount(RunEventTimeline, {
-      props: {
-        connectionMessage: '运行事件已同步',
-        events: [
-          { ...event(1), type: 'run.started' },
-          { ...event(2), type: 'agent.step.started' },
-          { ...event(3), type: 'tool.called' },
-          { ...event(4), payload: failed },
-          { ...event(5), payload: failed },
-          { ...event(6), payload: { tool: 'browser.observe', success: true } },
-          { ...event(7), type: 'report.generated' },
-          {
-            ...event(8),
-            type: 'run.completed',
-            payload: { verdict: 'inconclusive' },
-          },
-        ],
-      },
+      props: { connectionMessage: '实时事件已连接', finished: false, events },
     });
-    expect(wrapper.findAll('li')).toHaveLength(3);
-    expect(wrapper.text()).toContain('ELEMENT_NOT_FOUND · 2 次');
-    expect(wrapper.text()).toContain('任务正常完成');
-    expect(wrapper.find('details').exists()).toBe(false);
+    const execution = wrapper.get('details.execution-trace');
+    expect(execution.attributes('open')).toBeUndefined();
+    const call = wrapper.findAll('li')[1]!.get('details.trace-entry');
+    expect(call.text()).toContain('调用中');
+    call.element.setAttribute('open', '');
 
-    const toggle = wrapper.get('button');
-    await toggle.trigger('click');
-    expect(toggle.attributes('aria-expanded')).toBe('true');
-    expect(wrapper.findAll('li')).toHaveLength(8);
-    expect(
-      wrapper.findAll('li').map((row) => row.get('.event-index').text()),
-    ).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
-    expect(wrapper.findAll('details')).toHaveLength(8);
-    await toggle.trigger('click');
-    expect(wrapper.findAll('li')).toHaveLength(3);
+    await wrapper.setProps({
+      events: [
+        ...events,
+        { ...event(3), payload: failed },
+        { ...event(4), payload: { ...failed, tool_call_id: 'call_2' } },
+      ],
+    });
+    const rows = wrapper.findAll('li');
+    expect(rows).toHaveLength(3);
+    expect(rows[1]!.get('details.trace-entry').element).toBe(call.element);
+    expect(call.attributes('open')).toBe('');
+    expect(call.text()).toContain('检查页面失败');
+    expect(call.findAll('pre')).toHaveLength(2);
+    expect(rows[2]!.text()).toContain('检查页面失败');
   });
 
   it('explains a link recovery in order and connects the final check to its screenshot', () => {
@@ -93,6 +89,7 @@ describe('Run timeline', () => {
     const wrapper = mount(RunEventTimeline, {
       props: {
         connectionMessage: '运行事件已同步',
+        finished: true,
         events: [
           {
             ...event(1),
@@ -138,13 +135,13 @@ describe('Run timeline', () => {
       },
     });
     const rows = wrapper.findAll('li');
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
     expect(rows[0]?.text()).toContain('匹配到多个元素');
     expect(rows[0]?.text()).toContain('随后直接打开了链接对应的页面');
-    expect(rows[1]?.text()).toContain('打开「WAATA Lab」');
-    expect(rows[2]?.text()).toContain('核对显示的文字是否完全一致');
-    expect(rows[2]?.text()).toContain('符合预期');
-    expect(rows[3]?.text()).toContain('保存结果截图');
-    expect(rows[3]?.get('button').text()).toBe('查看本步截图');
+    expect(rows[2]?.text()).toContain('打开「WAATA Lab」');
+    expect(rows[3]?.text()).toContain('核对显示的文字是否完全一致');
+    expect(rows[3]?.text()).toContain('符合预期');
+    expect(rows[4]?.text()).toContain('保存结果截图');
+    expect(rows[4]?.get('button').text()).toBe('查看本步截图');
   });
 });

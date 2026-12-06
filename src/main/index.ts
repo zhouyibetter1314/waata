@@ -2,6 +2,7 @@ import {
   app,
   BrowserWindow,
   ipcMain,
+  Menu,
   safeStorage,
   type IpcMainInvokeEvent,
 } from 'electron';
@@ -9,7 +10,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { Reply } from '../shared/contracts';
 import type { Catalog } from '../shared/contracts';
-import { catalogSchema } from '../shared/validation';
+import { applicationIdSchema, catalogSchema } from '../shared/validation';
 import { DesktopError } from './errors';
 import { Runs } from './runs';
 import { Settings } from './settings';
@@ -23,8 +24,15 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else void app.whenReady().then(start);
 
 function start() {
+  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
   const window = new BrowserWindow({
     title: 'waata',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#f4f5f7', symbolColor: '#4c5460', height: 40 },
+    ...(process.platform === 'darwin'
+      ? { trafficLightPosition: { x: 14, y: 13 } }
+      : {}),
+    backgroundColor: '#f4f5f7',
     width: 1240,
     height: 850,
     webPreferences: {
@@ -100,10 +108,11 @@ function start() {
   }
 
   handle('run:create', (value) => runs.create(value));
-  handle('run:list', (page, size) =>
+  handle('run:list', (page, size, applicationId) =>
     store.list(
       z.number().int().min(1).max(1_000_000).parse(page),
       z.number().int().min(1).max(100).parse(size),
+      applicationIdSchema.optional().parse(applicationId),
     ),
   );
   handle('run:get', (value) => store.run(id.parse(value)));

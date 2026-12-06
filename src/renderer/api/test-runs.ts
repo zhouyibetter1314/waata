@@ -18,13 +18,15 @@ export const createRun = (value: CreateRunRequest, signal?: AbortSignal) =>
 export function listRuns({
   page = 1,
   pageSize = 20,
+  applicationId,
   signal,
 }: {
   page?: number;
   pageSize?: number;
+  applicationId?: string;
   signal?: AbortSignal;
 } = {}) {
-  return unwrap(window.waata.listRuns(page, pageSize), signal);
+  return unwrap(window.waata.listRuns(page, pageSize, applicationId), signal);
 }
 
 export const getRun = (id: string, signal?: AbortSignal) =>

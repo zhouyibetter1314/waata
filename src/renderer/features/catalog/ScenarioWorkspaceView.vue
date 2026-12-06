@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, reactive, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { createRun } from '../../api';
+import AppIcon from '../../components/AppIcon.vue';
 import {
   useCatalogStore,
   type CatalogApplication,
@@ -10,11 +11,14 @@ import {
 
 const catalog = useCatalogStore();
 const router = useRouter();
+const route = useRoute();
 const busy = ref(false);
 const error = ref('');
 const notice = ref('');
 const selected = ref<string[]>([]);
 const applicationDialog = ref(false);
+const savingApplication = ref(false);
+const applicationError = ref('');
 const scenarioDialog = ref(false);
 const importDialog = ref(false);
 const importedJson = ref('');
@@ -63,30 +67,56 @@ function openApplication(value?: CatalogApplication): void {
     credential_ref: value?.credential_ref ?? '',
     version: value?.version ?? '',
   });
-  error.value = '';
+  applicationError.value = '';
   applicationDialog.value = true;
 }
 
-function saveApplication(): void {
-  error.value = '';
+watch(
+  () => route.query.newProject,
+  (value) => {
+    if (value === '1') openApplication();
+  },
+  { immediate: true },
+);
+
+function closeApplication(): void {
+  if (savingApplication.value) return;
+  applicationDialog.value = false;
+  if (route.query.newProject === '1')
+    void router.replace({ name: 'scenario-workspace' });
+}
+
+async function saveApplication(): Promise<void> {
+  if (savingApplication.value) return;
+  applicationError.value = '';
   if (!applicationForm.name.trim()) {
-    error.value = '请输入应用名称';
+    applicationError.value = '请输入项目名称';
     return;
   }
   const urlError = validateUrl(applicationForm.base_url.trim());
   if (urlError) {
-    error.value = urlError;
+    applicationError.value = urlError;
     return;
   }
-  catalog.saveApplication({
+  savingApplication.value = true;
+  const id = await catalog.saveApplication({
     id: applicationForm.id || undefined,
     name: applicationForm.name.trim(),
     base_url: applicationForm.base_url.trim(),
     credential_ref: applicationForm.credential_ref.trim() || null,
     version: applicationForm.version.trim(),
   });
+  savingApplication.value = false;
+  if (!id) {
+    applicationError.value = catalog.storageError;
+    return;
+  }
   applicationDialog.value = false;
-  notice.value = '应用配置已保存在当前浏览器';
+  if (route.name === 'scenario-workspace' && route.query.newProject === '1') {
+    await router.replace({ name: 'run-create', query: { project: id } });
+  } else {
+    notice.value = '项目已保存';
+  }
 }
 
 function removeApplication(id: string): void {
@@ -164,6 +194,7 @@ async function launch(ids: string[]): Promise<void> {
   notice.value = '';
   try {
     let lastRunId = '';
+    let lastProjectId = '';
     for (const id of ids) {
       const scenario = catalog.scenarios.find((item) => item.id === id);
       const application = catalog.applications.find(
@@ -171,6 +202,7 @@ async function launch(ids: string[]): Promise<void> {
       );
       if (!scenario || !application) throw new Error('场景关联的应用不存在');
       const created = await createRun({
+        application_id: application.id,
         target_url: application.base_url,
         goal: scenario.goal,
         expected_behavior: scenario.expected_behavior,
@@ -178,10 +210,15 @@ async function launch(ids: string[]): Promise<void> {
         options: { headless: true, max_steps_per_case: catalog.maxSteps },
       });
       lastRunId = created.run_id;
+      lastProjectId = application.id;
     }
     selected.value = [];
     if (ids.length === 1)
-      await router.push(`/runs/${encodeURIComponent(lastRunId)}`);
+      await router.push({
+        name: 'run-detail',
+        params: { runId: lastRunId },
+        query: { project: lastProjectId },
+      });
     else await router.push('/runs');
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '运行场景失败';
@@ -233,13 +270,15 @@ function importScenarios(): void {
 
 <template>
   <section class="page">
-    <p v-if="catalog.storageError" role="alert">{{ catalog.storageError }}</p>
+    <div v-if="catalog.storageError" class="alert alert-error" role="alert">
+      <span>{{ catalog.storageError }}</span>
+    </div>
+
     <div class="page-heading">
       <div>
-        <div class="eyebrow">TEST DESIGN</div>
-        <h1>场景与应用</h1>
+        <h1>项目与场景库</h1>
         <p class="lead">
-          在当前浏览器保存和复用测试场景，选中多个场景可以一次提交。
+          管理被测应用和可复用的测试场景。可选中多个场景一次提交。
         </p>
       </div>
       <button
@@ -248,59 +287,65 @@ function importScenarios(): void {
         :disabled="!catalog.applications.length"
         @click="openScenario()"
       >
-        ＋ 新建场景
+        <AppIcon name="plus" :size="14" />
+        <span>新建场景</span>
       </button>
     </div>
 
     <div v-if="error" class="alert alert-error" role="alert">
-      <strong>{{ error }}</strong
-      ><button class="text-button" type="button" @click="error = ''">
+      <strong>{{ error }}</strong>
+      <button class="text-button" type="button" @click="error = ''">
         关闭
       </button>
     </div>
-    <div v-if="notice" class="alert alert-success">
-      <strong>{{ notice }}</strong
-      ><button class="text-button" type="button" @click="notice = ''">
+    <div v-if="notice" class="alert alert-success" role="status">
+      <strong>{{ notice }}</strong>
+      <button class="text-button" type="button" @click="notice = ''">
         关闭
       </button>
     </div>
 
-    <div class="catalog-summary">
-      <div>
-        <strong>{{ catalog.scenarios.length }}</strong
-        ><span>测试场景</span>
+    <div class="metric-strip metric-strip-3">
+      <div class="metric-cell">
+        <span class="metric-label">测试场景</span>
+        <strong class="metric-value">{{ catalog.scenarios.length }}</strong>
       </div>
-      <div>
-        <strong>{{ catalog.applications.length }}</strong
-        ><span>被测应用</span>
+      <div class="metric-cell">
+        <span class="metric-label">被测应用</span>
+        <strong class="metric-value">{{ catalog.applications.length }}</strong>
       </div>
-      <label
-        ><input
+      <label class="metric-cell metric-control">
+        <span class="metric-control-copy">
+          <strong>每用例 Agent 步骤上限</strong>
+          <span>新建和批量运行场景的默认步数</span>
+        </span>
+        <input
           :value="catalog.maxSteps"
           type="number"
           min="1"
-          max="100"
+          max="50"
           @change="
             catalog.setMaxSteps(
               Number(($event.target as HTMLInputElement).value),
             )
           "
-        /><span>每用例 Agent 步骤上限</span></label
-      >
+        />
+      </label>
     </div>
 
     <div class="panel catalog-panel">
       <div class="panel-toolbar">
         <div>
-          <h2>应用配置</h2>
-          <p>应用保存目标地址和测试凭据名称。</p>
+          <h2>项目配置</h2>
+          <p>项目保存被测应用的目标地址和测试凭据名称。</p>
         </div>
         <button
           class="button button-secondary"
           type="button"
           @click="openApplication()"
         >
-          添加应用
+          <AppIcon name="plus" :size="14" />
+          <span>添加项目</span>
         </button>
       </div>
       <div v-if="!catalog.applications.length" class="catalog-empty">
@@ -312,22 +357,25 @@ function importScenarios(): void {
         class="application-row"
       >
         <div>
-          <strong>{{ application.name }}</strong
-          ><small>{{ application.base_url }}</small>
+          <strong>{{ application.name }}</strong>
+          <small>{{ application.base_url }}</small>
           <small>应用 ID {{ application.id }}</small>
         </div>
-        <span class="catalog-chip">{{
+        <span class="catalog-chip catalog-chip-mono">{{
           application.version || '版本未记录'
         }}</span>
-        <span>{{ application.credential_ref || '无凭据引用' }}</span>
+        <span class="application-cred">{{
+          application.credential_ref || '无凭据引用'
+        }}</span>
         <div>
           <button
             class="text-button"
             type="button"
             @click="openApplication(application)"
           >
-            编辑</button
-          ><button
+            编辑
+          </button>
+          <button
             class="text-button text-danger"
             type="button"
             @click="removeApplication(application.id)"
@@ -351,14 +399,17 @@ function importScenarios(): void {
             :disabled="!catalog.applications.length"
             @click="importDialog = true"
           >
-            导入 JSON</button
-          ><button
+            <AppIcon name="upload" :size="14" />
+            <span>导入 JSON</span>
+          </button>
+          <button
             class="button button-secondary"
             type="button"
             :disabled="!selectedCount || busy"
             @click="launch(selected)"
           >
-            批量运行（{{ selectedCount }}）
+            <AppIcon name="play" :size="12" />
+            <span>批量运行（{{ selectedCount }}）</span>
           </button>
         </div>
       </div>
@@ -373,7 +424,7 @@ function importScenarios(): void {
         <table>
           <thead>
             <tr>
-              <th></th>
+              <th><span class="sr-only">选择</span></th>
               <th>场景</th>
               <th>测试目标</th>
               <th>被测应用</th>
@@ -396,11 +447,13 @@ function importScenarios(): void {
                   "
                 />
               </td>
-              <td>
+              <td class="scenario-name-cell">
                 <strong>{{ scenario.name }}</strong>
               </td>
               <td class="scenario-goal">{{ scenario.goal }}</td>
-              <td>{{ applicationName(scenario.application_id) }}</td>
+              <td class="scenario-app-cell">
+                {{ applicationName(scenario.application_id) }}
+              </td>
               <td>
                 <span class="catalog-chip">{{ scenario.source }}</span>
               </td>
@@ -410,15 +463,17 @@ function importScenarios(): void {
                   type="button"
                   @click="openScenario(scenario)"
                 >
-                  编辑</button
-                ><button
-                  class="text-button"
+                  编辑
+                </button>
+                <button
+                  class="text-button text-button-accent"
                   type="button"
                   :disabled="busy"
                   @click="launch([scenario.id])"
                 >
-                  运行</button
-                ><button
+                  运行
+                </button>
+                <button
                   class="text-button text-danger"
                   type="button"
                   @click="removeScenario(scenario.id)"
@@ -435,29 +490,70 @@ function importScenarios(): void {
     <div
       v-if="applicationDialog"
       class="dialog-backdrop"
-      @click.self="applicationDialog = false"
+      @click.self="closeApplication"
     >
       <form class="dialog" @submit.prevent="saveApplication">
         <div class="dialog-heading">
-          <h2>{{ applicationForm.id ? '编辑被测应用' : '添加被测应用' }}</h2>
-          <button type="button" @click="applicationDialog = false">×</button>
+          <h2>{{ applicationForm.id ? '编辑项目' : '添加项目' }}</h2>
+          <button
+            class="dialog-close"
+            type="button"
+            aria-label="关闭"
+            @click="closeApplication"
+          >
+            <AppIcon name="x" :size="15" />
+          </button>
         </div>
-        <label>应用名称 <b>*</b><input v-model="applicationForm.name" /></label
-        ><label
-          >应用地址 <b>*</b><input v-model="applicationForm.base_url" /></label
-        ><label>版本<input v-model="applicationForm.version" /></label
-        ><label
-          >测试凭据名称<input v-model="applicationForm.credential_ref"
-        /></label>
-        <p>这里只填写服务端授权的引用名称，不输入真实凭据。</p>
+        <label>
+          <span>项目名称 <b>*</b></span>
+          <input v-model="applicationForm.name" maxlength="8000" />
+        </label>
+        <label>
+          <span>应用地址 <b>*</b></span>
+          <input
+            v-model="applicationForm.base_url"
+            class="mono-input"
+            maxlength="2048"
+            placeholder="https://app.example.test/"
+          />
+        </label>
+        <label>
+          <span>版本</span>
+          <input
+            v-model="applicationForm.version"
+            class="mono-input"
+            maxlength="200"
+            placeholder="v1.0.0"
+          />
+        </label>
+        <label>
+          <span>测试凭据名称</span>
+          <input
+            v-model="applicationForm.credential_ref"
+            class="mono-input"
+            maxlength="100"
+          />
+        </label>
+        <p>需要登录时，填写在设置中配置的凭据组名称。</p>
+        <p v-if="applicationError" class="field-error" role="alert">
+          {{ applicationError }}
+        </p>
         <div class="form-actions">
           <button
             class="button button-secondary"
             type="button"
-            @click="applicationDialog = false"
+            :disabled="savingApplication"
+            @click="closeApplication"
           >
-            取消</button
-          ><button class="button button-primary" type="submit">保存应用</button>
+            取消
+          </button>
+          <button
+            class="button button-primary"
+            type="submit"
+            :disabled="savingApplication"
+          >
+            保存项目
+          </button>
         </div>
       </form>
     </div>
@@ -470,11 +566,18 @@ function importScenarios(): void {
       <form class="dialog dialog-wide" @submit.prevent="saveScenario">
         <div class="dialog-heading">
           <h2>{{ scenarioForm.id ? '编辑测试场景' : '新建测试场景' }}</h2>
-          <button type="button" @click="scenarioDialog = false">×</button>
+          <button
+            class="dialog-close"
+            type="button"
+            aria-label="关闭"
+            @click="scenarioDialog = false"
+          >
+            <AppIcon name="x" :size="15" />
+          </button>
         </div>
-        <label
-          >被测应用 <b>*</b
-          ><select v-model="scenarioForm.application_id">
+        <label>
+          <span>被测应用 <b>*</b></span>
+          <select v-model="scenarioForm.application_id">
             <option
               v-for="application in catalog.applications"
               :key="application.id"
@@ -482,23 +585,33 @@ function importScenarios(): void {
             >
               {{ application.name }}
             </option>
-          </select></label
-        ><label>场景名称 <b>*</b><input v-model="scenarioForm.name" /></label
-        ><label
-          >自然语言测试目标 <b>*</b
-          ><textarea v-model="scenarioForm.goal" rows="4" /></label
-        ><label
-          >预期行为 <b>*</b
-          ><textarea v-model="scenarioForm.expected_behavior" rows="4" /></label
-        ><label>场景来源<input v-model="scenarioForm.source" /></label>
+          </select>
+        </label>
+        <label>
+          <span>场景名称 <b>*</b></span>
+          <input v-model="scenarioForm.name" />
+        </label>
+        <label>
+          <span>自然语言测试目标 <b>*</b></span>
+          <textarea v-model="scenarioForm.goal" rows="4" />
+        </label>
+        <label>
+          <span>预期行为 <b>*</b></span>
+          <textarea v-model="scenarioForm.expected_behavior" rows="4" />
+        </label>
+        <label>
+          <span>场景来源</span>
+          <input v-model="scenarioForm.source" />
+        </label>
         <div class="form-actions">
           <button
             class="button button-secondary"
             type="button"
             @click="scenarioDialog = false"
           >
-            取消</button
-          ><button class="button button-primary" type="submit">保存场景</button>
+            取消
+          </button>
+          <button class="button button-primary" type="submit">保存场景</button>
         </div>
       </form>
     </div>
@@ -511,7 +624,14 @@ function importScenarios(): void {
       <form class="dialog dialog-wide" @submit.prevent="importScenarios">
         <div class="dialog-heading">
           <h2>导入场景 JSON</h2>
-          <button type="button" @click="importDialog = false">×</button>
+          <button
+            class="dialog-close"
+            type="button"
+            aria-label="关闭"
+            @click="importDialog = false"
+          >
+            <AppIcon name="x" :size="15" />
+          </button>
         </div>
         <p>
           输入场景数组，每项包含 application_id、name、goal、expected_behavior
@@ -519,6 +639,7 @@ function importScenarios(): void {
         </p>
         <textarea
           v-model="importedJson"
+          class="mono-input"
           rows="14"
           :placeholder="
             JSON.stringify([
@@ -537,8 +658,9 @@ function importScenarios(): void {
             type="button"
             @click="importDialog = false"
           >
-            取消</button
-          ><button class="button button-primary" type="submit">导入场景</button>
+            取消
+          </button>
+          <button class="button button-primary" type="submit">导入场景</button>
         </div>
       </form>
     </div>

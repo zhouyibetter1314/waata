@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { getArtifact } from '../../api';
+import AppIcon from '../../components/AppIcon.vue';
 import { formatError } from './presentation';
 
 const dialog = ref<HTMLDialogElement | null>(null);
@@ -101,8 +102,8 @@ function display(value: unknown): string {
         </option>
       </select>
     </label>
-    <p v-if="loading" role="status">正在读取证据…</p>
-    <p v-else-if="error" role="alert">{{ error }}</p>
+    <p v-if="loading" class="empty-copy" role="status">正在读取证据…</p>
+    <p v-else-if="error" class="alert alert-error" role="alert">{{ error }}</p>
     <template v-else>
       <img
         v-if="image"
@@ -118,7 +119,9 @@ function display(value: unknown): string {
           </template>
           <template v-if="data.url">
             <dt>页面地址</dt>
-            <dd>{{ data.url }}</dd>
+            <dd>
+              <code>{{ data.url }}</code>
+            </dd>
           </template>
           <template v-if="data.matched !== undefined">
             <dt>符合预期</dt>
@@ -142,14 +145,17 @@ function display(value: unknown): string {
           <pre>{{ JSON.stringify(data, null, 2) }}</pre>
         </details>
       </template>
-      <p v-else-if="download">此证据可下载查看。</p>
-      <a
-        v-if="selected && download"
-        :href="downloadUrl"
-        :download="download"
-        class="text-button"
-        >下载证据</a
-      >
+      <p v-else-if="download" class="empty-copy">此证据可下载查看。</p>
+      <div v-if="selected && download" class="evidence-download">
+        <a
+          :href="downloadUrl"
+          :download="download"
+          class="button button-secondary"
+        >
+          <AppIcon name="download" :size="14" />
+          <span>下载证据</span>
+        </a>
+      </div>
     </template>
   </dialog>
 </template>

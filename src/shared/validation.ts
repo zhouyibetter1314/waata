@@ -18,9 +18,11 @@ export const httpUrl = z
   }, '请输入不含用户名和密码的 HTTP(S) 地址');
 
 const text = z.string().trim().min(1).max(8000);
+export const applicationIdSchema = z.string().min(1).max(100);
 export const actions = ['navigate', 'click', 'fill', 'select_option'] as const;
 
 export const requestSchema = z.strictObject({
+  application_id: applicationIdSchema.optional(),
   target_url: httpUrl,
   goal: text,
   expected_behavior: text,
@@ -75,7 +77,7 @@ export const settingsSchema = z.strictObject({
 export const catalogSchema = z.strictObject({
   applications: z.array(
     z.strictObject({
-      id: z.string().min(1).max(100),
+      id: applicationIdSchema,
       name: text,
       base_url: httpUrl,
       credential_ref: z.string().max(100).nullable(),

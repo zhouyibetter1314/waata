@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import AppIcon from '../../components/AppIcon.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import StateBadge from '../../components/StateBadge.vue';
 import {
@@ -13,11 +15,20 @@ import {
   formatDate,
   formatError,
   statusLabels,
+  terminalStatuses,
   verdictLabels,
 } from './presentation';
-import { terminalStatuses } from './presentation';
+import { useCatalogStore } from '../catalog/store';
 
 const store = useTestRunsStore();
+const route = useRoute();
+const catalog = useCatalogStore();
+const project = computed(() =>
+  catalog.applications.find((item) => item.id === route.query.project),
+);
+const projectQuery = computed(() =>
+  project.value ? { project: project.value.id } : {},
+);
 const search = ref('');
 const statusFilter = ref<RunStatus | ''>('');
 const deleting = ref('');
@@ -53,7 +64,21 @@ const currentPageIssues = computed(
       .length,
 );
 
-onMounted(() => store.load(1));
+function load(page: number) {
+  return store.load(page, project.value?.id);
+}
+
+function runLocation(run: RunSummary) {
+  return {
+    name: 'run-detail',
+    params: { runId: run.run_id },
+    query: catalog.applications.some((item) => item.id === run.application_id)
+      ? { project: run.application_id }
+      : {},
+  };
+}
+
+watch(project, () => load(1), { immediate: true });
 
 async function remove(run: RunSummary): Promise<void> {
   if (
@@ -73,9 +98,9 @@ async function remove(run: RunSummary): Promise<void> {
       if (!isApiError(error) || error.code !== 'RUN_NOT_FOUND') throw error;
     }
     store.items = store.items.filter((item) => item.run_id !== run.run_id);
-    await store.load(store.page);
+    await load(store.page);
     if (!store.error && !store.items.length && store.page > totalPages.value)
-      await store.load(totalPages.value);
+      await load(totalPages.value);
     deletionNotice.value = '测试任务已删除。';
   } catch (error) {
     deletionError.value = formatError(error);
@@ -89,61 +114,66 @@ async function remove(run: RunSummary): Promise<void> {
   <section class="page">
     <div class="page-heading">
       <div>
-        <div class="eyebrow">EXECUTION ARCHIVE</div>
         <h1>运行与报告</h1>
         <p class="lead">
           查看所有测试任务的生命周期状态和业务判定，按 Run ID 追踪执行结果。
         </p>
       </div>
-      <RouterLink class="button button-primary" to="/runs/new">
-        <span aria-hidden="true">＋</span> 创建测试
+      <RouterLink
+        class="button button-primary"
+        :to="{ name: 'run-create', query: projectQuery }"
+      >
+        <AppIcon name="plus" :size="14" />
+        <span>创建测试</span>
       </RouterLink>
     </div>
 
-    <div class="overview-grid" aria-label="当前页运行概览">
-      <div class="overview-card">
-        <span class="overview-icon icon-neutral">▦</span>
-        <div>
-          <strong>{{ store.total }}</strong
-          ><span>全部任务</span>
-        </div>
+    <div class="metric-strip" aria-label="当前页运行概览">
+      <div class="metric-cell">
+        <span class="metric-label">
+          <span class="metric-dot" aria-hidden="true"></span>
+          全部任务
+        </span>
+        <strong class="metric-value">{{ store.total }}</strong>
       </div>
-      <div class="overview-card">
-        <span class="overview-icon icon-active">↻</span>
-        <div>
-          <strong>{{ currentPageActive }}</strong
-          ><span>排队或运行中</span>
-        </div>
+      <div class="metric-cell">
+        <span class="metric-label">
+          <span class="metric-dot metric-dot-active" aria-hidden="true"></span>
+          排队或运行中
+        </span>
+        <strong class="metric-value">{{ currentPageActive }}</strong>
       </div>
-      <div class="overview-card">
-        <span class="overview-icon icon-success">✓</span>
-        <div>
-          <strong>{{ currentPageCompleted }}</strong
-          ><span>正常完成</span>
-        </div>
+      <div class="metric-cell">
+        <span class="metric-label">
+          <span class="metric-dot metric-dot-success" aria-hidden="true"></span>
+          正常完成
+        </span>
+        <strong class="metric-value">{{ currentPageCompleted }}</strong>
       </div>
-      <div class="overview-card">
-        <span class="overview-icon icon-danger">!</span>
-        <div>
-          <strong>{{ currentPageIssues }}</strong
-          ><span>错误或取消</span>
-        </div>
+      <div class="metric-cell">
+        <span class="metric-label">
+          <span class="metric-dot metric-dot-danger" aria-hidden="true"></span>
+          错误或取消
+        </span>
+        <strong class="metric-value">{{ currentPageIssues }}</strong>
       </div>
     </div>
 
-    <p v-if="deletionError" class="alert alert-error" role="alert">
-      {{ deletionError }}
-    </p>
-    <p v-if="deletionNotice" role="status">{{ deletionNotice }}</p>
+    <div v-if="deletionError" class="alert alert-error" role="alert">
+      <span>{{ deletionError }}</span>
+    </div>
+    <div v-if="deletionNotice" class="alert alert-success" role="status">
+      <span>{{ deletionNotice }}</span>
+    </div>
     <div v-if="store.error" class="alert alert-error" role="alert">
       <div>
-        <strong>{{ store.error }}</strong
-        ><small>任务列表未能更新，请稍后重试。</small>
+        <strong>{{ store.error }}</strong>
+        <small>任务列表未能更新，请稍后重试。</small>
       </div>
       <button
         class="button button-quiet"
         type="button"
-        @click="store.load(store.page)"
+        @click="load(store.page)"
       >
         重试
       </button>
@@ -152,12 +182,21 @@ async function remove(run: RunSummary): Promise<void> {
     <div class="panel table-panel" :aria-busy="store.loading">
       <div class="panel-toolbar">
         <div>
-          <h2>运行历史</h2>
+          <h2>{{ project ? `${project.name} 的运行历史` : '运行历史' }}</h2>
           <p>状态表示执行生命周期，判定表示测试结果，二者相互独立。</p>
+          <RouterLink
+            v-if="project"
+            class="text-button text-button-accent toolbar-filter-reset"
+            :to="{ name: 'run-list' }"
+          >
+            查看所有项目的记录
+          </RouterLink>
         </div>
         <div class="toolbar-actions">
           <label class="search-field">
-            <span aria-hidden="true">⌕</span>
+            <span class="search-field-icon" aria-hidden="true">
+              <AppIcon name="search" :size="14" />
+            </span>
             <span class="sr-only">搜索任务</span>
             <input
               v-model="search"
@@ -184,31 +223,35 @@ async function remove(run: RunSummary): Promise<void> {
             title="刷新记录"
             aria-label="刷新记录"
             :disabled="store.loading"
-            @click="store.load(store.page)"
+            @click="load(store.page)"
           >
-            ↻
+            <AppIcon name="refresh" :size="15" />
           </button>
         </div>
       </div>
 
       <div v-if="store.loading" class="loading-state">
-        <span class="spinner spinner-dark"></span>正在加载任务…
+        <span class="spinner spinner-dark" aria-hidden="true"></span>
+        <span>正在加载任务…</span>
       </div>
       <EmptyState
         v-else-if="!store.error && !store.items.length"
         title="还没有测试任务"
         description="创建第一个自然语言 Web 测试任务，运行记录会显示在这里。"
-        icon="＋"
+        icon="inbox"
       >
-        <RouterLink class="button button-primary" to="/runs/new"
-          >创建任务</RouterLink
+        <RouterLink
+          class="button button-primary"
+          :to="{ name: 'run-create', query: projectQuery }"
         >
+          创建任务
+        </RouterLink>
       </EmptyState>
       <EmptyState
         v-else-if="!store.error && !visibleItems.length"
         title="没有匹配的任务"
         description="请调整搜索内容或状态筛选。"
-        icon="⌕"
+        icon="search"
       >
         <button
           class="button button-secondary"
@@ -235,11 +278,11 @@ async function remove(run: RunSummary): Promise<void> {
           <tbody>
             <tr v-for="run in visibleItems" :key="run.run_id">
               <td class="run-title-cell">
-                <RouterLink :to="`/runs/${encodeURIComponent(run.run_id)}`">{{
-                  run.goal
-                }}</RouterLink>
-                <span>{{ run.target_url }}</span>
-                <small>{{ run.run_id }}</small>
+                <RouterLink :to="runLocation(run)">{{ run.goal }}</RouterLink>
+                <div class="run-meta-line">
+                  <span>{{ run.target_url }}</span>
+                  <small>{{ run.run_id }}</small>
+                </div>
               </td>
               <td>
                 <StateBadge
@@ -257,20 +300,25 @@ async function remove(run: RunSummary): Promise<void> {
               </td>
               <td class="date-cell">{{ formatDate(run.created_at) }}</td>
               <td class="row-action">
-                <button
-                  v-if="terminalStatuses.has(run.status)"
-                  class="text-button text-failed"
-                  type="button"
-                  :disabled="Boolean(deleting)"
-                  @click="remove(run)"
-                >
-                  {{ deleting === run.run_id ? '正在删除…' : '删除' }}
-                </button>
-                <RouterLink
-                  :to="`/runs/${encodeURIComponent(run.run_id)}`"
-                  aria-label="查看任务详情"
-                  >→</RouterLink
-                >
+                <div class="row-action-inner">
+                  <button
+                    v-if="terminalStatuses.has(run.status)"
+                    class="text-button text-failed"
+                    type="button"
+                    :disabled="Boolean(deleting)"
+                    @click="remove(run)"
+                  >
+                    {{ deleting === run.run_id ? '正在删除…' : '删除' }}
+                  </button>
+                  <RouterLink
+                    class="row-open-link"
+                    :to="runLocation(run)"
+                    aria-label="查看任务详情"
+                    title="查看任务详情"
+                  >
+                    <AppIcon name="arrow-right" :size="14" />
+                  </RouterLink>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -279,24 +327,27 @@ async function remove(run: RunSummary): Promise<void> {
     </div>
 
     <nav v-if="store.total" class="pagination" aria-label="任务分页">
-      <button
-        class="button button-secondary"
-        :disabled="store.page <= 1"
-        @click="store.load(store.page - 1)"
-      >
-        上一页
-      </button>
-      <span
-        >第 {{ store.page }} / {{ totalPages }} 页，共
-        {{ store.total }} 条</span
-      >
-      <button
-        class="button button-secondary"
-        :disabled="store.page >= totalPages"
-        @click="store.load(store.page + 1)"
-      >
-        下一页
-      </button>
+      <span>
+        第 {{ store.page }} / {{ totalPages }} 页，共 {{ store.total }} 条
+      </span>
+      <div class="pagination-controls">
+        <button
+          class="button button-secondary"
+          type="button"
+          :disabled="store.page <= 1"
+          @click="load(store.page - 1)"
+        >
+          上一页
+        </button>
+        <button
+          class="button button-secondary"
+          type="button"
+          :disabled="store.page >= totalPages"
+          @click="load(store.page + 1)"
+        >
+          下一页
+        </button>
+      </div>
     </nav>
   </section>
 </template>
