@@ -1,45 +1,39 @@
-# WAATA 项目概览
-
-WAATA 在授权站点执行 Web 功能测试。用户提供目标 URL、自然语言目标和预期行为。系统生成用例，驱动 Chromium 操作页面，用确定性检查判断结果，并保存报告与证据。
-
-## 三个模块如何协作
+# waata 项目概览
 
 ```mermaid
 flowchart LR
-    Web["前端 · Vue"] <-->|"HTTP JSON、SSE、证据文件"| API["后端 · FastAPI"]
-    API <-->|"任务、事件、报告"| DB[("PostgreSQL")]
-    Worker["后端 · Worker"] <-->|"领取、续租、写入结果"| DB
-    Worker <-->|"TestRequest、TestEvent、TestResult"| Engine["waata Python 包"]
-    Engine --> Model["OpenAI 兼容模型"]
-    Engine --> Browser["Playwright / Chromium"]
+    Vue["Vue 渲染进程"] <-->|"请求、事件、证据"| Bridge["Electron preload"]
+    Bridge <--> Main["Electron 主进程"]
+    Main --> Store[("本地 SQLite 与证据文件")]
+    Main --> Agent["TypeScript agent"]
+    Agent --> Model["OpenAI 兼容模型"]
+    Agent --> Browser["Playwright / Chromium"]
 ```
 
-1. 前端提交目标、目标描述、预期行为和可选配置。API 校验授权，保存排队任务并返回 `run_id`。
-2. Worker 从 PostgreSQL 领取任务，将请求转换为 `TestRequest`，调用 `TestEngine.run()`。引擎生成计划，为每个用例创建独立浏览器会话，执行动作并检查结果。
-3. 引擎回调 `TestEvent`，Worker 校验、编号并保存。前端通过 SSE 读取进度，结束后按 `run_id` 查询报告，用 `artifact_id` 获取证据。API 和 Worker 共用证据目录。
+用户提交运行后立即取得 Run ID。主进程顺序执行队列、编号并保存事件，将事件推送给 Vue。Vue 可以通过 Run ID 查询报告、补读事件和查看证据。桌面设置及非敏感场景信息由 SQLite 保存。模型密钥和站点凭据通过系统密钥环加密保存，缺少可用密钥环时仅存于会话。
 
-[字段、接口及示例](../contracts/README.md)
+主进程为发现阶段和每条用例创建独立浏览器上下文。Agent 先读取首屏 DOM/ARIA，再规划并按当前页面逐步行动。Playwright 负责元素就绪等待，断言用具体条件检查页面。中间检查点一旦获得匹配证据即可供报告引用，最终检查点在结束时复核。模型输入合并当前页面、目标、检查点结果和有限的近期步骤，完整脱敏事件及证据留在本地。
 
-## 模块内部构成
+## 后续优化
 
-| 模块 | 主要目录与职责 | 内部交换的数据 |
-| --- | --- | --- |
-| [前端](../apps/web/README.md) | `features/catalog` 管理场景，`features/test-runs` 处理提交、列表、详情和时间线，`api` 封装 HTTP 请求 | 场景库在浏览器保存应用和场景，提交时生成 `CreateRunRequest`。列表、详情和时间线使用 API 响应及 SSE 事件 |
-| [后端](../apps/api/README.md) | `api` 和 `schemas` 校验请求，`services` 生成公开视图，`workers` 调度执行，`repositories` 和 `infrastructure` 管理持久化 | API 和 Worker 以 PostgreSQL 记录交换任务、租约、事件和报告。证据内容保存在共享目录，数据库保存引用 |
-| [waata Python 包](../packages/waata/README.md) | `orchestrator` 负责计划、执行和判定，`core` 管理模型消息和工具分发，`llm` 与 `browser` 实现适配器，`artifacts` 与 `observability` 定义注入接口 | 计划使用 `CasePlan` 与检查点，模型和运行时交换 `ChatMessage`、`ToolCall`、`ToolResult`。引擎输出事件、报告和证据引用 |
-
-前端经 FastAPI 使用平台，Worker 通过公共 Python 接口调用 `waata`（ADR 0001）。Python 包可独立调用，排队、认证和持久化由平台负责。通用 Agent runtime 依赖模型和工具接口，测试编排及具体适配器由上层组装。
+- **视觉理解**。DOM/ARIA 操作受阻时，使用通过站点策略授权并脱敏的图像观察。以 DOM 文本无法定位的画布控件验证视觉补充路径。
+- **更多动作**。按 [标准测试集](../benchmarks/README.md) 的动作词表扩充浏览器工具。每新增一项都验证动作授权、失败语义、预算计数和证据归属。
+- **人工接管**。DOM 与视觉路径均受阻时，允许用户在原测试上下文中介入。验证暂停、继续、取消及人工操作标记，并确保接管后重新观察页面。
 
 ## 验收要点
 
-使用自行部署或已有的授权站点、专用账号和可重置数据。记录项目修订、站点版本、模型、运行配置、`run_id` 和实际判定。[本地启动](../apps/api/README.md#本地启动与目标配置) · [标准测试集](../benchmarks/README.md)
+使用可重置且有权测试的站点、专用账号和脱敏记录。手动验收记录站点版本、应用修订、模型、运行配置、Run ID 和业务判定。
 
 | 验收 | 检查内容 |
 | --- | --- |
-| AC-01 · 提交与规划（FR-001、FR-002） | 提交有效任务应返回 `202` 和 `run_id`。核对计划事件和用例检查点 |
-| AC-02 · 受控执行（FR-003、NFR-004） | 核对实际动作和页面观察，验证不同用例的浏览器会话隔离 |
-| AC-03 · 判定（FR-004） | 核对断言的预期值、实际值及证据。用 `status` 判断流程结果，用 `verdict` 判断业务结果 |
-| AC-04 · 报告与证据（FR-005、FR-007、NFR-002） | 按 Run ID 查到报告，验证断言引用同一用例的观察，并按策略读取截图 |
-| AC-05 · 平台端到端（FR-006、FR-007、NFR-001） | 验证分页、场景批量提交、SSE 补读、取消、终态删除以及重启后历史可读 |
-| AC-06 · 错误和资源（NFR-001、NFR-004、NFR-006） | 验证目标与动作授权、脱敏、预算、超时和租约到期后的资源清理 |
-| AC-07 · 独立调用（NFR-003、NFR-005） | 直接调用 `TestEngine`，重置夹具后复跑，核对有效配置和证据 |
+| AC-01（FR-001、FR-002） | 桌面提交返回 Run ID，规划输入包含首屏观察。 |
+| AC-02（FR-003、NFR-004） | 实际操作受限目标，控件重绘和延迟时能重新定位，每用例使用隔离上下文。 |
+| AC-03（FR-004） | 验证瞬时状态的证据可以在跳转后复查。独立检查执行状态与业务判定。 |
+| AC-04（FR-005、FR-007、NFR-002） | 按 Run ID 读取报告和截图，检查引用归属及截图策略。 |
+| AC-05（FR-006、FR-007、NFR-001） | 验证分页、批量排队、事件补读、取消、终态删除、重启后的历史。 |
+| AC-06（NFR-001、NFR-004、NFR-006） | 验证授权、脱敏、预算、超时、关闭和异常退出恢复。 |
+| AC-07（NFR-003、NFR-005） | 用授权夹具独立调用 TS 引擎，核对执行结果及证据。 |
+
+## 架构决策
+
+Electron 桌面端负责本地应用生命周期，Vue 通过主进程提供的专用 IPC 执行操作。TS 引擎与 Electron、Vue 和 SQLite 解耦，调用方注入模型、浏览器会话和证据存储。旧平台的 PostgreSQL 迁移可从 Git 历史查阅。
