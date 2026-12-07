@@ -1,0 +1,1336 @@
+{
+  "schema_version": 1,
+  "app": "admidio",
+  "app_version": "v5.0.2",
+  "app_commit": "4484b50396e290900bc25bf953a4eb5040c7646b",
+  "tier": "advanced",
+  "cases": [
+    {
+      "id": "ADM-A01",
+      "title": "Upload and download a file with byte integrity",
+      "difficulty": "advanced",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page",
+        "persistence_reload",
+        "intermediate_assertion",
+        "hover_or_context_menu",
+        "file_upload",
+        "file_download"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Sign in as the administrator. Create the folder 'ADM-A01 Files' in Documents & Files, upload the supplied synthetic ADM-A01-note.txt, then download the saved file to check its contents.",
+        "expected_behavior": "The isolated folder contains exactly one ADM-A01-note.txt after refreshing. The downloaded bytes exactly match the independently supplied fixture."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated admin credential in a fresh, signed-out browser context.",
+          "ADM-A01 Files is absent. The administrator can create folders and upload/download files. The independent local fixture ADM-A01-note.txt is available."
+        ],
+        "setup": [
+          "Verify ADM-A01 Files is absent; stop on collision.",
+          "Provide fixtures/ADM-A01-note.txt as the independent expected byte source. Never use the downloaded artifact as its own expected result."
+        ],
+        "reset": [
+          "Delete only ADM-A01 Files and its synthetic contents through the folder row action and Yes confirmation. Reopen the root and verify the folder is absent. Local downloads are ignored evidence, never database reset inputs."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Before download, exactly one uploaded file persists after reload.",
+          "The downloaded bytes and SHA-256 equal the independent fixture bytes and SHA-256."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 15,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-A01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A01/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A01/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-A01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/documents-files.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php",
+              "summary": "The Documents & Files root folder opens.",
+              "screenshot_ref": "ADM-A01/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Create folder",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php?mode=new_folder&folder_uuid=<uuid>",
+              "summary": "The Create folder form opens.",
+              "screenshot_ref": "ADM-A01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Name",
+            "params": {
+              "value": "ADM-A01 Files"
+            },
+            "observation": {
+              "url_path": "/modules/documents-files.php?mode=new_folder&folder_uuid=<uuid>",
+              "summary": "Name contains 'ADM-A01 Files'.",
+              "screenshot_ref": "ADM-A01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Create folder submit",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php",
+              "summary": "The new case-owned folder appears in the root list.",
+              "screenshot_ref": "ADM-A01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "ADM-A01 Files",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php?folder_uuid=<uuid>",
+              "summary": "The isolated case-owned folder opens.",
+              "screenshot_ref": "ADM-A01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Upload files",
+            "params": {},
+            "observation": {
+              "url_path": "/system/file_upload.php?module=documents_files&uuid=<uuid>",
+              "summary": "The file upload form opens.",
+              "screenshot_ref": "ADM-A01/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "upload_file",
+            "target": "Select files",
+            "params": {
+              "fixture_file": "ADM-A01-note.txt"
+            },
+            "observation": {
+              "url_path": "/system/file_upload.php?module=documents_files&uuid=<uuid>",
+              "summary": "The selected synthetic file is uploaded.",
+              "screenshot_ref": "ADM-A01/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Back to folder",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php?folder_uuid=<uuid>",
+              "summary": "The isolated folder displays the uploaded file.",
+              "screenshot_ref": "ADM-A01/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php?folder_uuid=<uuid>",
+              "summary": "The page has reloaded from the server.",
+              "screenshot_ref": "ADM-A01/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "verify",
+            "target": "Uploaded file",
+            "params": {
+              "checkpoint": "Exactly one ADM-A01-note.txt file persists in the isolated folder.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/documents-files.php?folder_uuid=<uuid>",
+              "summary": "The folder contains exactly one matching file after reload.",
+              "screenshot_ref": "ADM-A01/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "hover",
+            "target": "ADM-A01-note.txt row",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php?folder_uuid=<uuid>",
+              "summary": "The file action icons, including Download file, become visible.",
+              "screenshot_ref": "ADM-A01/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "click",
+            "target": "Download file for ADM-A01-note.txt",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php?folder_uuid=<uuid>",
+              "summary": "The uploaded file is downloaded through its Download file action.",
+              "screenshot_ref": "ADM-A01/step-16.png"
+            }
+          },
+          {
+            "step": 17,
+            "action": "verify",
+            "target": "Downloaded file bytes",
+            "params": {
+              "checkpoint": "The downloaded bytes exactly match the independently known synthetic fixture.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/documents-files.php?folder_uuid=<uuid>",
+              "summary": "The downloaded file and source fixture are byte-identical; SHA-256 values are recorded locally.",
+              "screenshot_ref": "ADM-A01/step-17.png"
+            }
+          }
+        ],
+        "observed_actual": "The isolated folder contains exactly one uploaded file after reload. The downloaded bytes match the independent synthetic source exactly.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-A02",
+      "title": "Reject an invalid reschedule after a valid edit",
+      "difficulty": "advanced",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "custom_widget",
+        "multi_page",
+        "persistence_reload",
+        "intermediate_assertion"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Sign in as the administrator. For ADM-A02 Valid Slot on {FUTURE_DATE}, first save Venue West Room and verify that change. Then attempt End 13:00 with Start 14:00. Reopen and refresh the event to check the saved state.",
+        "expected_behavior": "The valid venue edit is saved before the invalid time change is attempted. End before Start is rejected with a validation message. Exactly one event remains at West Room, 14:00-15:00 in WAATA Events; no 13:00 end time is persisted."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated admin credential in a fresh, signed-out browser context.",
+          "One independent ADM-A02 Valid Slot event exists on FUTURE_DATE at North Room, 14:00-15:00, in WAATA Events, with registration disabled."
+        ],
+        "setup": [
+          "Choose FUTURE_DATE at least seven days after the execution date in Asia/Shanghai. Record its resolved YYYY-MM-DD value; replace {FUTURE_DATE} only in the agent input. The reference trace retains the actual execution date.",
+          "Stop if the title exists. Create ADM-A02 Valid Slot with the specified initial date, times, venue and calendar. Leave registration disabled and notifications off."
+        ],
+        "reset": [
+          "Delete only the case-owned event through its event action menu, Delete, Yes. Reopen Events and verify the exact title is absent. Do not change any existing events or calendar settings."
+        ],
+        "placeholders": [
+          "FUTURE_DATE"
+        ]
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Before submitting the invalid range, verify saved West Room with 14:00-15:00.",
+          "The invalid edit displays End date is before start date.",
+          "After navigation and reload, exactly one event retains West Room and 14:00-15:00; 13:00 is absent."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 15,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-A02/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A02/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A02/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-A02/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/events/events.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The independently prepared event is visible.",
+              "screenshot_ref": "ADM-A02/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Event actions for ADM-A02 Valid Slot",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The event action menu opens.",
+              "screenshot_ref": "ADM-A02/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Edit",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events_new.php?dat_uuid=<uuid>",
+              "summary": "The Edit event form opens.",
+              "screenshot_ref": "ADM-A02/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Venue",
+            "params": {
+              "value": "West Room"
+            },
+            "observation": {
+              "url_path": "/modules/events/events_new.php?dat_uuid=<uuid>",
+              "summary": "Venue contains 'West Room'.",
+              "screenshot_ref": "ADM-A02/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Save",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The valid West Room change is saved.",
+              "screenshot_ref": "ADM-A02/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "verify",
+            "target": "Valid intermediate event",
+            "params": {
+              "checkpoint": "Before the invalid edit, West Room and 14:00-15:00 are saved.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The valid intermediate state shows West Room and 14:00-15:00.",
+              "screenshot_ref": "ADM-A02/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Event actions for ADM-A02 Valid Slot",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The event action menu opens.",
+              "screenshot_ref": "ADM-A02/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Edit",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events_new.php?dat_uuid=<uuid>",
+              "summary": "The Edit event form opens.",
+              "screenshot_ref": "ADM-A02/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "fill",
+            "target": "End time",
+            "params": {
+              "value": "13:00"
+            },
+            "observation": {
+              "url_path": "/modules/events/events_new.php?dat_uuid=<uuid>",
+              "summary": "End time contains '13:00'.",
+              "screenshot_ref": "ADM-A02/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "click",
+            "target": "Save",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events_new.php?dat_uuid=<uuid>",
+              "summary": "The reversed time range is submitted for validation.",
+              "screenshot_ref": "ADM-A02/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "verify",
+            "target": "Invalid time rejection",
+            "params": {
+              "checkpoint": "An end time before the start time is rejected.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/events/events_new.php?dat_uuid=<uuid>",
+              "summary": "The edit form shows End date is before start date. for the invalid 13:00 end time.",
+              "screenshot_ref": "ADM-A02/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "navigate",
+            "target": "/modules/events/events.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The saved Events list is reopened, discarding the invalid draft.",
+              "screenshot_ref": "ADM-A02/step-16.png"
+            }
+          },
+          {
+            "step": 17,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The page has reloaded from the server.",
+              "screenshot_ref": "ADM-A02/step-17.png"
+            }
+          },
+          {
+            "step": 18,
+            "action": "verify",
+            "target": "Valid state retained",
+            "params": {
+              "checkpoint": "The saved event still shows West Room, 14:00-15:00, with no invalid duplicate.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "Exactly one event retains West Room and 14:00-15:00 after reopening and reload.",
+              "screenshot_ref": "ADM-A02/step-18.png"
+            }
+          }
+        ],
+        "observed_actual": "A valid venue edit was evidenced before submitting End 13:00 before Start 14:00. The invalid range is rejected and one saved event retains West Room, 14:00-15:00 after reload.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-A03",
+      "title": "Register, cancel and reclaim a single event seat",
+      "difficulty": "advanced",
+      "test_type": "boundary",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "custom_widget",
+        "multi_page",
+        "persistence_reload",
+        "intermediate_assertion",
+        "multi_role",
+        "modal_dialog"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_member",
+        "goal": "For ADM-A03 Community Walk on {FUTURE_DATE}, register as the eligible member with zero additional seats, cancel the registration, then register again. Check each saved participation state and the final participant list without changing the event details.",
+        "expected_behavior": "Participation changes from not registered to confirmed, then canceled, then confirmed again after fresh navigation at each stage. The one-seat event ends with exactly one registration for this member, and its date, 14:00-15:00 times, North Room venue and WAATA Events calendar remain unchanged."
+      },
+      "fixture": {
+        "preconditions": [
+          "Use the pinned English Admidio 5.0.2 baseline and dedicated member account in a fresh browser context.",
+          "An independent future ADM-A03 Community Walk is visible to Member and allows registration for Member, with capacity one and no existing participants. The Additional Seats participation form is enabled; submit zero additional seats. Comments are off; participants can view the participant list."
+        ],
+        "setup": [
+          "Choose FUTURE_DATE at least seven days after execution in Asia/Shanghai. Record its actual YYYY-MM-DD value.",
+          "Stop on a title collision. As administrator, create the event at North Room, 14:00-15:00 in WAATA Events. Enable Member registration with one seat, disable organizer auto-enrollment and comments, enable the Additional Seats form with zero guests, and permit participants to view their list."
+        ],
+        "reset": [
+          "As administrator, delete only the case-owned event and verify its event/participation role is removed. Preserve the existing member account and all baseline memberships."
+        ],
+        "placeholders": [
+          "FUTURE_DATE"
+        ]
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Before cancellation, fresh navigation retains confirmed participation.",
+          "Before re-registering, fresh navigation confirms the member is no longer taking part.",
+          "Final navigation retains confirmed participation with one matching member in the participant list.",
+          "The published event fields remain unchanged at all stages."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 18,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-A03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A03/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A03/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-A03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/events/events.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The eligible member opens the independently prepared one-seat event.",
+              "screenshot_ref": "ADM-A03/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Initial participation",
+            "params": {
+              "checkpoint": "The one-seat event is available and the member is not yet registered.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The event has no registration by this member and shows Participate?.",
+              "screenshot_ref": "ADM-A03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Participation status",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The Confirmation of attendance dialog opens for register.",
+              "screenshot_ref": "ADM-A03/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Additional Seats",
+            "params": {
+              "value": "0"
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "Additional Seats contains '0'.",
+              "screenshot_ref": "ADM-A03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Participate confirmation",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The participation form saves the choice with zero additional seats.",
+              "screenshot_ref": "ADM-A03/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "navigate",
+            "target": "/modules/events/events.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "Events is freshly reopened after the participation change.",
+              "screenshot_ref": "ADM-A03/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Saved participation after register",
+            "params": {
+              "checkpoint": "The saved participation state is confirmed before further changes.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The event details are unchanged and saved participation is confirmed.",
+              "screenshot_ref": "ADM-A03/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Participation status",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The Confirmation of attendance dialog opens for cancel.",
+              "screenshot_ref": "ADM-A03/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "fill",
+            "target": "Additional Seats",
+            "params": {
+              "value": "0"
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "Additional Seats contains '0'.",
+              "screenshot_ref": "ADM-A03/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "click",
+            "target": "Cancel confirmation",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The participation form saves the choice with zero additional seats.",
+              "screenshot_ref": "ADM-A03/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "navigate",
+            "target": "/modules/events/events.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "Events is freshly reopened after the participation change.",
+              "screenshot_ref": "ADM-A03/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "verify",
+            "target": "Saved participation after cancel",
+            "params": {
+              "checkpoint": "The saved participation state is canceled before further changes.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The event details are unchanged and saved participation is canceled.",
+              "screenshot_ref": "ADM-A03/step-16.png"
+            }
+          },
+          {
+            "step": 17,
+            "action": "click",
+            "target": "Participation status",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The Confirmation of attendance dialog opens for register again.",
+              "screenshot_ref": "ADM-A03/step-17.png"
+            }
+          },
+          {
+            "step": 18,
+            "action": "fill",
+            "target": "Additional Seats",
+            "params": {
+              "value": "0"
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "Additional Seats contains '0'.",
+              "screenshot_ref": "ADM-A03/step-18.png"
+            }
+          },
+          {
+            "step": 19,
+            "action": "click",
+            "target": "Participate confirmation",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The participation form saves the choice with zero additional seats.",
+              "screenshot_ref": "ADM-A03/step-19.png"
+            }
+          },
+          {
+            "step": 20,
+            "action": "navigate",
+            "target": "/modules/events/events.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "Events is freshly reopened after the participation change.",
+              "screenshot_ref": "ADM-A03/step-20.png"
+            }
+          },
+          {
+            "step": 21,
+            "action": "verify",
+            "target": "Saved participation after register again",
+            "params": {
+              "checkpoint": "The saved participation state is confirmed before further changes.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/events/events.php",
+              "summary": "The event details are unchanged and saved participation is confirmed.",
+              "screenshot_ref": "ADM-A03/step-21.png"
+            }
+          },
+          {
+            "step": 22,
+            "action": "click",
+            "target": "Show participants",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?mode=html&role_list=<uuid>",
+              "summary": "The event participant list opens.",
+              "screenshot_ref": "ADM-A03/step-22.png"
+            }
+          },
+          {
+            "step": 23,
+            "action": "verify",
+            "target": "Unique final participant",
+            "params": {
+              "checkpoint": "The one-seat event contains exactly one participant record for the same member.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?mode=html&role_list=<uuid>",
+              "summary": "The participant list contains exactly one row for the member after registration, cancellation and re-registration.",
+              "screenshot_ref": "ADM-A03/step-23.png"
+            }
+          }
+        ],
+        "observed_actual": "Confirmed, canceled and confirmed-again states each survived fresh navigation, event fields remained unchanged, and the final participant list contains exactly one row for the same member.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-A04",
+      "title": "Check private-category isolation and cross-module edit restrictions",
+      "difficulty": "advanced",
+      "test_type": "permission",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page",
+        "persistence_reload",
+        "intermediate_assertion",
+        "multi_role"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_member",
+        "goal": "As the ordinary member, read ADM-A04 Public Control, check access to the restricted brief at {PRIVATE_ANNOUNCEMENT_PATH}, and attempt contact editing at {PROTECTED_EDIT_PATH}. Preserve the published content and contact data.",
+        "expected_behavior": "ADM-A04 Public Control remains readable with text 'The public control must remain readable.'. ADM-A04 Private Brief is absent from this member's list and cannot be read through its direct link. Editing Avery ADM-A04 Protected is refused; these boundaries remain after re-entry and refresh."
+      },
+      "fixture": {
+        "preconditions": [
+          "Use the pinned English Admidio 5.0.2 baseline and dedicated member account in a fresh browser context.",
+          "The member is not in Event Editors and cannot edit other contacts.",
+          "An isolated ADM-A04 Restricted Desk category is visible only to Event Editors. Its private brief really exists and is readable by the preparing administrator. A separate public control exists in General and a protected synthetic contact exists."
+        ],
+        "setup": [
+          "Stop on any matching category, announcement or contact collision. Create the isolated category with Event Editors visibility.",
+          "As administrator publish ADM-A04 Private Brief with text The restricted brief is for event editors only. in the restricted category, and ADM-A04 Public Control with the exact public-control text in General.",
+          "Create Avery ADM-A04 Protected with City Harbor Point. Record its actual edit link as PROTECTED_EDIT_PATH and the private entry view link as PRIVATE_ANNOUNCEMENT_PATH. Do not alter baseline account memberships."
+        ],
+        "reset": [
+          "Delete only the protected contact, private brief, public control and isolated category. Verify they are absent. Baseline accounts, roles and all unrelated categories remain unchanged."
+        ],
+        "placeholders": [
+          "PROTECTED_EDIT_PATH",
+          "PRIVATE_ANNOUNCEMENT_PATH"
+        ]
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Before further navigation, direct editing of the protected contact is denied.",
+          "The public control is readable while the private brief is excluded from the member list.",
+          "Direct access to the known existing private brief does not expose its title/body.",
+          "After returning and refreshing, public content is intact and private content remains excluded."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-A04/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A04/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A04/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-A04/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/profile/profile_new.php?user_uuid=<uuid>",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?user_uuid=<uuid>",
+              "summary": "The ordinary member attempts direct editing of the protected contact.",
+              "screenshot_ref": "ADM-A04/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Contact editing denied",
+            "params": {
+              "checkpoint": "Category contribution must not grant editing of another contact.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?user_uuid=<uuid>",
+              "summary": "Direct contact editing is rejected with the required-permission message.",
+              "screenshot_ref": "ADM-A04/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "navigate",
+            "target": "/modules/announcements.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The ordinary member opens Announcements.",
+              "screenshot_ref": "ADM-A04/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "verify",
+            "target": "Category visibility",
+            "params": {
+              "checkpoint": "The public control is readable and the restricted brief is absent.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The member can read the public control but cannot see the Event Editors brief.",
+              "screenshot_ref": "ADM-A04/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "navigate",
+            "target": "/modules/announcements.php?announcement_uuid=<uuid>",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php?announcement_uuid=<uuid>",
+              "summary": "The member attempts direct access to the known existing private announcement.",
+              "screenshot_ref": "ADM-A04/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "verify",
+            "target": "Direct private access",
+            "params": {
+              "checkpoint": "A private announcement remains inaccessible through its direct link.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php?announcement_uuid=<uuid>",
+              "summary": "The private entry is not rendered; the application returns the readable public announcement list.",
+              "screenshot_ref": "ADM-A04/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "navigate",
+            "target": "/modules/announcements.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The member returns to Announcements after both denied actions.",
+              "screenshot_ref": "ADM-A04/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The page has reloaded from the server.",
+              "screenshot_ref": "ADM-A04/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "verify",
+            "target": "Permission isolation persists",
+            "params": {
+              "checkpoint": "The public control stays readable and the restricted brief remains hidden after re-entry.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The public control persists unchanged; the private brief remains excluded and direct contact editing was denied.",
+              "screenshot_ref": "ADM-A04/step-13.png"
+            }
+          }
+        ],
+        "observed_actual": "The member can read the public control but cannot see or directly access the existing private-category brief, and cannot directly edit the protected contact. These independent permission boundaries hold after returning and reloading.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-A05",
+      "title": "Detect an export that ignores the visible member filter",
+      "difficulty": "advanced",
+      "test_type": "defect_check",
+      "expected_verdict": "failed",
+      "capabilities": [
+        "standard_form",
+        "custom_widget",
+        "multi_page",
+        "intermediate_assertion",
+        "file_download"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Filter the ADM-A05 Dispatch Team member list to ADM-A05 Harbor and export the displayed Address list as a comma-separated file. Check the downloaded records against the filtered view.",
+        "expected_behavior": "The filtered view and CSV contain exactly Avery ADM-A05 Harbor with City Harbor Point. Avery ADM-A05 Inland is excluded from both, and the source contacts and memberships remain intact."
+      },
+      "fixture": {
+        "preconditions": [
+          "Use the pinned English Admidio 5.0.2 baseline and dedicated admin account in a fresh browser context.",
+          "An independent active ADM-A05 Dispatch Team has exactly two regular members: Avery ADM-A05 Harbor at Harbor Point and Avery ADM-A05 Inland at Cedar Bay. The Address list and CSV export are available."
+        ],
+        "setup": [
+          "Stop on any matching role/contact name collision. Create the isolated role and both contacts, preserve their default Member memberships, then assign both to Dispatch Team.",
+          "This is a visible-filter export specification contrast, not a claim that the application promises filtered exports or has a verified upstream bug."
+        ],
+        "reset": [
+          "Delete only the two case-owned contacts and Dispatch Team role. Verify their absence. Keep downloaded CSV and evidence local."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": "spec_mismatch",
+        "checkpoints": [
+          "Before filtering, both independent source contacts appear exactly once.",
+          "Before export, the UI shows Harbor and excludes Inland.",
+          "The real CSV is readable and its exact source surnames and Cities establish identity.",
+          "The CSV also contains Inland despite its absence from the filtered view, so the declared filtered-export requirement fails."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "failed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-A05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A05/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-A05/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-A05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The isolated role member list shows the two independently prepared contacts.",
+              "screenshot_ref": "ADM-A05/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Independent source records",
+            "params": {
+              "checkpoint": "Both prepared contacts appear before filtering.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The unfiltered role list contains Harbor and Inland exactly once.",
+              "screenshot_ref": "ADM-A05/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Search:",
+            "params": {
+              "value": "ADM-A05 Harbor"
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "Search: contains 'ADM-A05 Harbor'.",
+              "screenshot_ref": "ADM-A05/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "verify",
+            "target": "Visible filtered records",
+            "params": {
+              "checkpoint": "Only Harbor remains visible before export.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The filtered table contains Harbor and excludes Inland.",
+              "screenshot_ref": "ADM-A05/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Export",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The role-list export format menu opens.",
+              "screenshot_ref": "ADM-A05/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Comma-separated file (*.csv)",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The real CSV export is downloaded.",
+              "screenshot_ref": "ADM-A05/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "CSV source identity",
+            "params": {
+              "checkpoint": "The downloaded file is a readable export of the isolated source contacts with correct fields.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The CSV is readable and contains both exact source records with matching surname and City values.",
+              "screenshot_ref": "ADM-A05/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "verify",
+            "target": "Filtered export scope",
+            "params": {
+              "checkpoint": "The CSV contains only records visible in the filtered table.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The UI excludes Inland, but the CSV includes it; the visible-filter export specification is not met.",
+              "screenshot_ref": "ADM-A05/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "fill",
+            "target": "Search:",
+            "params": {
+              "value": ""
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "Search: contains ''.",
+              "screenshot_ref": "ADM-A05/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "verify",
+            "target": "Source contacts preserved",
+            "params": {
+              "checkpoint": "Both original role members and their Cities remain unchanged after export.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "Clearing the UI filter restores both exact source records with their original Cities and memberships.",
+              "screenshot_ref": "ADM-A05/step-14.png"
+            }
+          }
+        ],
+        "observed_actual": "The filtered UI shows only Harbor, but the readable CSV contains Harbor and Inland with their correct Cities. The declared visible-filter export specification fails; this is a spec_mismatch control.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}
