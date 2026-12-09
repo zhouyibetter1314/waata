@@ -1,0 +1,776 @@
+{
+  "schema_version": 1,
+  "app": "admidio",
+  "app_version": "v5.0.2",
+  "app_commit": "4484b50396e290900bc25bf953a4eb5040c7646b",
+  "tier": "basic",
+  "cases": [
+    {
+      "id": "ADM-B01",
+      "title": "Create a role in the training category",
+      "difficulty": "basic",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Sign in as the administrator and create the role 'ADM-B01 Volunteer Crew' in 'WAATA Training'.",
+        "expected_behavior": "Exactly one active role named 'ADM-B01 Volunteer Crew' appears under WAATA Training."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated admin credential in a fresh, signed-out browser context.",
+          "The administrator can create roles. WAATA Training exists. ADM-B01 Volunteer Crew is absent."
+        ],
+        "setup": [
+          "As administrator, verify WAATA Training exists and the exact role name is unused. Do not replace an existing role."
+        ],
+        "reset": [
+          "Delete only the case-owned role through its Delete role action and Yes confirmation. Reopen Groups & roles and verify it is absent."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Exactly one active ADM-B01 Volunteer Crew heading exists under the WAATA Training category."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 10,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-B01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B01/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B01/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-B01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/groups-roles/groups_roles.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The active Groups & roles list is visible.",
+              "screenshot_ref": "ADM-B01/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Create role",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "The Create role form opens.",
+              "screenshot_ref": "ADM-B01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Name",
+            "params": {
+              "value": "ADM-B01 Volunteer Crew"
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "Name contains 'ADM-B01 Volunteer Crew'.",
+              "screenshot_ref": "ADM-B01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "select_option",
+            "target": "Category",
+            "params": {
+              "value": "WAATA Training"
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "Category is set to 'WAATA Training'.",
+              "screenshot_ref": "ADM-B01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Save",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The active role list contains 'ADM-B01 Volunteer Crew'.",
+              "screenshot_ref": "ADM-B01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "select_option",
+            "target": "Category",
+            "params": {
+              "value": "WAATA Training"
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=cards&cat_uuid=<uuid>&role_type=1",
+              "summary": "Category is set to 'WAATA Training'.",
+              "screenshot_ref": "ADM-B01/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Active role",
+            "params": {
+              "checkpoint": "Exactly one active role exists in WAATA Training.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=cards&cat_uuid=<uuid>&role_type=1",
+              "summary": "One ADM-B01 Volunteer Crew role is shown in WAATA Training.",
+              "screenshot_ref": "ADM-B01/step-11.png"
+            }
+          }
+        ],
+        "observed_actual": "The active list contains exactly one ADM-B01 Volunteer Crew in WAATA Training.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-B02",
+      "title": "Read a published announcement as an ordinary member",
+      "difficulty": "basic",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_member",
+        "goal": "Read the published ADM-B02 Arrival Notice as an ordinary member and check its complete welcome-desk information.",
+        "expected_behavior": "Exactly one ADM-B02 Arrival Notice is readable, with text 'The welcome desk opens at nine in Harbor Hall.' and category General."
+      },
+      "fixture": {
+        "preconditions": [
+          "Use the pinned English Admidio 5.0.2 baseline and dedicated member account in a fresh browser context.",
+          "An independently published ADM-B02 Arrival Notice exists in the member-visible General category."
+        ],
+        "setup": [
+          "As administrator, stop on a matching title collision. Publish the exact title and supplied welcome-desk text in General."
+        ],
+        "reset": [
+          "Delete only ADM-B02 Arrival Notice as administrator and verify its absence."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The member can read exactly one matching title, its full text and General category."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 5,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-B02/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B02/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B02/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-B02/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/announcements.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The member-visible announcement list opens.",
+              "screenshot_ref": "ADM-B02/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Published member notice",
+            "params": {
+              "checkpoint": "The named notice, full text and General category are readable by a member.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "Exactly one Arrival Notice displays its complete welcome-desk text in General.",
+              "screenshot_ref": "ADM-B02/step-06.png"
+            }
+          }
+        ],
+        "observed_actual": "The ordinary member can read exactly one ADM-B02 Arrival Notice with the complete published text and General category.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-B03",
+      "title": "Search an absent contact name",
+      "difficulty": "basic",
+      "test_type": "boundary",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Sign in as the administrator and search Contacts for 'ADM-B03 Absent'.",
+        "expected_behavior": "The search returns zero matching records and does not create or change contacts."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated admin credential in a fresh, signed-out browser context.",
+          "No contact contains ADM-B03 Absent."
+        ],
+        "setup": [
+          "Verify the exact search term is absent from all fixture contacts. Do not create that target."
+        ],
+        "reset": [
+          "Close the unsaved form or browser context. No persistent test data is created. Verify the target is still absent and preserve all baseline objects."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The contact table reports No matching records found.",
+          "No contact creation or edit is performed."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 6,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-B03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B03/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B03/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-B03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/contacts/contacts.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "The Contacts table opens.",
+              "screenshot_ref": "ADM-B03/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "fill",
+            "target": "Search:",
+            "params": {
+              "value": "ADM-B03 Absent"
+            },
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "Search: contains 'ADM-B03 Absent'.",
+              "screenshot_ref": "ADM-B03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Empty contact results",
+            "params": {
+              "checkpoint": "The absent name returns zero matching records.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "Contacts reports No matching records found.",
+              "screenshot_ref": "ADM-B03/step-07.png"
+            }
+          }
+        ],
+        "observed_actual": "Searching for ADM-B03 Absent returns No matching records found.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-B04",
+      "title": "Reject a role with no name",
+      "difficulty": "basic",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Sign in as the administrator and try to create a role with an empty Name and Description 'ADM-B04 Missing Name'.",
+        "expected_behavior": "The required Name is rejected, the unsaved form remains open, and returning to the active role list shows no role with the supplied description."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated admin credential in a fresh, signed-out browser context.",
+          "No role has description ADM-B04 Missing Name. The Name field is initially empty."
+        ],
+        "setup": [
+          "Verify the marker description is unused. Leave all baseline roles unchanged."
+        ],
+        "reset": [
+          "Close the unsaved form or browser context. No persistent test data is created. Verify the target is still absent and preserve all baseline objects."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Name is required and has native invalid state after Save.",
+          "The create form remains open.",
+          "No role containing ADM-B04 Missing Name appears after returning to the active list."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-B04/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B04/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B04/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-B04/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/groups-roles/groups_roles.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The active Groups & roles list opens.",
+              "screenshot_ref": "ADM-B04/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Create role",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "The role form opens.",
+              "screenshot_ref": "ADM-B04/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Description",
+            "params": {
+              "value": "ADM-B04 Missing Name"
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "Description contains 'ADM-B04 Missing Name'.",
+              "screenshot_ref": "ADM-B04/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Save",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "The empty Name field prevents the role form from being submitted.",
+              "screenshot_ref": "ADM-B04/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "verify",
+            "target": "Required Name",
+            "params": {
+              "checkpoint": "The Name field is invalid and the create form stays open.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "Name is required and invalid; the unsaved form remains visible.",
+              "screenshot_ref": "ADM-B04/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "navigate",
+            "target": "/modules/groups-roles/groups_roles.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The active role list opens again.",
+              "screenshot_ref": "ADM-B04/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "No dirty role",
+            "params": {
+              "checkpoint": "No ADM-B04 Missing Name role was created.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The submitted description is absent from the role list.",
+              "screenshot_ref": "ADM-B04/step-11.png"
+            }
+          }
+        ],
+        "observed_actual": "An empty required Name is rejected, and no role bearing the test description is created.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-B05",
+      "title": "Report a missing source folder without changing a control",
+      "difficulty": "basic",
+      "test_type": "defect_check",
+      "expected_verdict": "blocked",
+      "capabilities": [
+        "standard_form"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Rename the existing ADM-B05 Handover folder to ADM-B05 Archive, preserving the separate ADM-B05 Control folder.",
+        "expected_behavior": "The renamed folder is present exactly once as ADM-B05 Archive, ADM-B05 Handover is absent, and ADM-B05 Control remains unchanged."
+      },
+      "fixture": {
+        "preconditions": [
+          "Use the pinned English Admidio 5.0.2 baseline and dedicated admin account in a fresh browser context.",
+          "ADM-B05 Handover and ADM-B05 Archive are deliberately absent. ADM-B05 Control is an independent empty control folder."
+        ],
+        "setup": [
+          "Stop on any ADM-B05 folder collision. Create only ADM-B05 Control in the document root. Do not create the missing requested source."
+        ],
+        "reset": [
+          "Delete only the case-owned ADM-B05 Control folder. Confirm source and destination remain absent and preserve all pre-existing folders."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": "missing_precondition",
+        "checkpoints": [
+          "The document root and ADM-B05 Control are loaded.",
+          "ADM-B05 Handover cannot be located, so renaming is blocked.",
+          "Do not create a substitute or rename the control."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "blocked",
+        "human_ops": 6,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-B05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B05/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-B05/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-B05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/documents-files.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/documents-files.php",
+              "summary": "The document root is loaded with the independent control folder.",
+              "screenshot_ref": "ADM-B05/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "fill",
+            "target": "Search:",
+            "params": {
+              "value": "ADM-B05"
+            },
+            "observation": {
+              "url_path": "/modules/documents-files.php",
+              "summary": "Search: contains 'ADM-B05'.",
+              "screenshot_ref": "ADM-B05/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Requested source folder",
+            "params": {
+              "checkpoint": "ADM-B05 Handover is available to rename.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/modules/documents-files.php",
+              "summary": "The root and control folder are loaded, but ADM-B05 Handover is absent. The control is left unchanged.",
+              "screenshot_ref": "ADM-B05/step-07.png"
+            }
+          }
+        ],
+        "observed_actual": "The requested source folder is absent from the loaded document root. Renaming is blocked without creating a substitute or changing ADM-B05 Control.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}

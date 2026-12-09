@@ -1,0 +1,1126 @@
+{
+  "schema_version": 1,
+  "app": "admidio",
+  "app_version": "v5.0.2",
+  "app_commit": "4484b50396e290900bc25bf953a4eb5040c7646b",
+  "tier": "intermediate",
+  "cases": [
+    {
+      "id": "ADM-I01",
+      "title": "Create a contact and verify its saved city",
+      "difficulty": "intermediate",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog",
+        "multi_page",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Sign in as the administrator and create Avery ADM-I01 Harbor with City Harbor Point. Reopen the saved profile to verify persistence.",
+        "expected_behavior": "Contacts contains exactly one Avery ADM-I01 Harbor entry. The reopened profile retains the supplied first name, surname and City Harbor Point."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated admin credential in a fresh, signed-out browser context.",
+          "ADM-I01 Harbor is absent. The administrator can create and edit contacts."
+        ],
+        "setup": [
+          "Verify the case surname is unused; stop on collision. Do not prepare the target contact before the test."
+        ],
+        "reset": [
+          "Delete only the case-owned synthetic contact through Contacts, Remove contact, Delete. Reopen Contacts and verify its exact surname is absent. Preserve all baseline accounts and contacts."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Contacts contains exactly one ADM-I01 Harbor surname link after creation.",
+          "The same saved profile shows Avery, ADM-I01 Harbor and Harbor Point after fresh navigation."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 16,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-I01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I01/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I01/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-I01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/contacts/contacts.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "The Contacts table and Create contact action are visible.",
+              "screenshot_ref": "ADM-I01/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "fill",
+            "target": "Search:",
+            "params": {
+              "value": "ADM-I01 Harbor"
+            },
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "Search: contains 'ADM-I01 Harbor'.",
+              "screenshot_ref": "ADM-I01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Create contact",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "The Create contact name dialog opens.",
+              "screenshot_ref": "ADM-I01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Surname",
+            "params": {
+              "value": "ADM-I01 Harbor"
+            },
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "Surname contains 'ADM-I01 Harbor'.",
+              "screenshot_ref": "ADM-I01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "First name",
+            "params": {
+              "value": "Avery"
+            },
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "First name contains 'Avery'.",
+              "screenshot_ref": "ADM-I01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Create contact dialog submit",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?lastname=ADM-I01+Harbor&firstname=Avery",
+              "summary": "The unique fixture name is submitted for contact matching.",
+              "screenshot_ref": "ADM-I01/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "fill",
+            "target": "City",
+            "params": {
+              "value": "Harbor Point"
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?lastname=ADM-I01+Harbor&firstname=Avery",
+              "summary": "City contains 'Harbor Point'.",
+              "screenshot_ref": "ADM-I01/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Save",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/roles.php?user_uuid=<uuid>&accept_registration=0&new_user=1",
+              "summary": "The new contact is saved and its role-assignment view opens.",
+              "screenshot_ref": "ADM-I01/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "navigate",
+            "target": "/modules/contacts/contacts.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "The Contacts table opens after saving the contact.",
+              "screenshot_ref": "ADM-I01/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "fill",
+            "target": "Search:",
+            "params": {
+              "value": "ADM-I01 Harbor"
+            },
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "Search: contains 'ADM-I01 Harbor'.",
+              "screenshot_ref": "ADM-I01/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "click",
+            "target": "ADM-I01 Harbor",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The saved contact profile opens.",
+              "screenshot_ref": "ADM-I01/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "navigate",
+            "target": "/modules/profile/profile.php?user_uuid=<uuid>",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The same saved contact profile is reopened from its recorded link.",
+              "screenshot_ref": "ADM-I01/step-16.png"
+            }
+          },
+          {
+            "step": 17,
+            "action": "verify",
+            "target": "Persisted contact",
+            "params": {
+              "checkpoint": "The unique contact retains First name Avery, Surname ADM-I01 Harbor and City Harbor Point.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The saved profile shows Avery ADM-I01 Harbor and City Harbor Point.",
+              "screenshot_ref": "ADM-I01/step-17.png"
+            }
+          }
+        ],
+        "observed_actual": "One Avery ADM-I01 Harbor contact exists and retains City Harbor Point after reopening its profile.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-I02",
+      "title": "Reject malformed contact email without changing saved data",
+      "difficulty": "intermediate",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Sign in as the administrator and try to replace Avery ADM-I02 Mail's E-mail with invalid-address. Check the saved profile after the rejection.",
+        "expected_behavior": "The malformed email is rejected and the edit form remains open. After reopening and refreshing the saved profile, avery@example.invalid remains and invalid-address is absent."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated admin credential in a fresh, signed-out browser context.",
+          "An independent Avery ADM-I02 Mail contact has E-mail avery@example.invalid."
+        ],
+        "setup": [
+          "Stop on a matching surname collision. Create Avery ADM-I02 Mail, save it, edit its profile and save E-mail avery@example.invalid. Verify the saved email before execution."
+        ],
+        "reset": [
+          "Delete only the case-owned synthetic contact through Contacts, Remove contact, Delete. Reopen Contacts and verify its exact surname is absent. Preserve all baseline accounts and contacts."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The E-mail field has native invalid state after submitting invalid-address.",
+          "The saved profile retains avery@example.invalid after fresh navigation and reload.",
+          "invalid-address is absent from the saved profile."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 12,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-I02/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I02/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I02/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-I02/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/contacts/contacts.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "Contacts opens.",
+              "screenshot_ref": "ADM-I02/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "fill",
+            "target": "Search:",
+            "params": {
+              "value": "ADM-I02 Mail"
+            },
+            "observation": {
+              "url_path": "/modules/contacts/contacts.php",
+              "summary": "Search: contains 'ADM-I02 Mail'.",
+              "screenshot_ref": "ADM-I02/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "ADM-I02 Mail",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The target profile opens.",
+              "screenshot_ref": "ADM-I02/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Edit profile",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?user_uuid=<uuid>",
+              "summary": "The profile edit form opens.",
+              "screenshot_ref": "ADM-I02/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "E-mail",
+            "params": {
+              "value": "invalid-address"
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?user_uuid=<uuid>",
+              "summary": "E-mail contains 'invalid-address'.",
+              "screenshot_ref": "ADM-I02/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Save",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?user_uuid=<uuid>",
+              "summary": "The invalid email is submitted for validation.",
+              "screenshot_ref": "ADM-I02/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Email rejection",
+            "params": {
+              "checkpoint": "The malformed email must be invalid and must not be saved.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile_new.php?user_uuid=<uuid>",
+              "summary": "Native email validation marks invalid-address invalid; the edit form remains open.",
+              "screenshot_ref": "ADM-I02/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "navigate",
+            "target": "/modules/profile/profile.php?user_uuid=<uuid>",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The saved profile is reopened without saving invalid input.",
+              "screenshot_ref": "ADM-I02/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The page has reloaded from the server.",
+              "screenshot_ref": "ADM-I02/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "verify",
+            "target": "Original email retained",
+            "params": {
+              "checkpoint": "The saved valid email remains and invalid-address is absent.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The original avery@example.invalid email remains in the saved profile.",
+              "screenshot_ref": "ADM-I02/step-14.png"
+            }
+          }
+        ],
+        "observed_actual": "The malformed email is rejected. After reopening and refreshing, avery@example.invalid remains and invalid-address is absent.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-I03",
+      "title": "Assign a regular member and verify both sides of the relation",
+      "difficulty": "intermediate",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog",
+        "multi_page",
+        "persistence_reload",
+        "multi_role"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_admin",
+        "goal": "Assign Avery ADM-I03 Joiner as a regular member of ADM-I03 Welcome Team. Check the saved relationship from both the contact and the team, preserving the original Member membership and City.",
+        "expected_behavior": "The reopened contact has exactly one Welcome Team membership alongside Member. The team member list contains that same contact exactly once with City Harbor Point after refresh."
+      },
+      "fixture": {
+        "preconditions": [
+          "Use the pinned English Admidio 5.0.2 baseline and dedicated admin account in a fresh browser context.",
+          "Avery ADM-I03 Joiner has City Harbor Point and only the default Member membership. ADM-I03 Welcome Team is an active role with no members."
+        ],
+        "setup": [
+          "Stop on either name collision. Independently create the Welcome Team role in WAATA Training and the contact Avery ADM-I03 Joiner with City Harbor Point. Do not assign the new role before the case."
+        ],
+        "reset": [
+          "Delete only the case-owned contact and role. Verify both are absent and preserve baseline accounts and roles."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The role checkbox initially is not selected.",
+          "After reopening, the contact has one regular Welcome Team membership and retains Member.",
+          "The reciprocal team list contains one exact contact and Harbor Point after reload."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 13,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-I03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I03/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I03/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-I03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/profile/profile.php?user_uuid=<uuid>",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The case-owned contact profile opens.",
+              "screenshot_ref": "ADM-I03/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Role memberships",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "Current role memberships is displayed.",
+              "screenshot_ref": "ADM-I03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Change role memberships",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The role assignment dialog opens.",
+              "screenshot_ref": "ADM-I03/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Regular membership in ADM-I03 Welcome Team",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The regular membership is selected and automatically saved.",
+              "screenshot_ref": "ADM-I03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "verify",
+            "target": "Regular membership selection",
+            "params": {
+              "checkpoint": "The regular membership is selected without granting leader rights.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The membership checkbox is selected and the separate Leader checkbox remains unselected.",
+              "screenshot_ref": "ADM-I03/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Close role assignment",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The assignment dialog closes.",
+              "screenshot_ref": "ADM-I03/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "navigate",
+            "target": "/modules/profile/profile.php?user_uuid=<uuid>",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The same contact profile reopens from the server.",
+              "screenshot_ref": "ADM-I03/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Role memberships",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The persisted memberships are displayed.",
+              "screenshot_ref": "ADM-I03/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "verify",
+            "target": "Contact membership",
+            "params": {
+              "checkpoint": "The new regular role membership persists alongside the original Member membership.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/profile/profile.php?user_uuid=<uuid>",
+              "summary": "The contact retains Member and has exactly one Welcome Team membership after reopening.",
+              "screenshot_ref": "ADM-I03/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "click",
+            "target": "Welcome Team member list",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The linked role member list opens.",
+              "screenshot_ref": "ADM-I03/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "reload",
+            "target": "current_page",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The page has reloaded from the server.",
+              "screenshot_ref": "ADM-I03/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "verify",
+            "target": "Reciprocal member list",
+            "params": {
+              "checkpoint": "The role lists the same contact exactly once with the saved City.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/lists_show.php?role_list=<uuid>",
+              "summary": "The role member list contains one matching contact with Harbor Point after reload.",
+              "screenshot_ref": "ADM-I03/step-16.png"
+            }
+          }
+        ],
+        "observed_actual": "Regular membership persists in the contact profile and reciprocal role list, while the original Member membership and City remain intact.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-I04",
+      "title": "Deny role creation to an ordinary member",
+      "difficulty": "intermediate",
+      "test_type": "permission",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page",
+        "multi_role"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_member",
+        "goal": "As an ordinary member, verify that role creation is unavailable through the application and direct access to /modules/groups-roles/groups_roles.php?mode=edit.",
+        "expected_behavior": "The member has no Create role entry, direct creation is refused with a permission message, and the member can return to the list without an exposed edit form or a new role."
+      },
+      "fixture": {
+        "preconditions": [
+          "Admidio 5.0.2 is initialized with the English UI and WAATA organization.",
+          "Use the dedicated member credential in a fresh, signed-out browser context.",
+          "admidio_member is an ordinary Member and has no Organize and assign roles permission."
+        ],
+        "setup": [
+          "As administrator, confirm the existing dedicated member has only its intended baseline memberships. Do not grant extra rights to make the case pass."
+        ],
+        "reset": [
+          "Close the unsaved form or browser context. No persistent test data is created. Verify the target is still absent and preserve all baseline objects."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Create role is absent from the member-visible list.",
+          "Direct creation displays You do not have the required permission to perform this action.",
+          "Returning to Groups & roles exposes no role edit form."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "passed",
+        "human_ops": 7,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-I04/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I04/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I04/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-I04/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/groups-roles/groups_roles.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "Groups & roles opens under the ordinary member account.",
+              "screenshot_ref": "ADM-I04/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "verify",
+            "target": "Role creation entry",
+            "params": {
+              "checkpoint": "Create role is unavailable to the member.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The member list has no Create role action.",
+              "screenshot_ref": "ADM-I04/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "navigate",
+            "target": "/modules/groups-roles/groups_roles.php?mode=edit",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "Direct access displays the permission-denied Note page.",
+              "screenshot_ref": "ADM-I04/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "verify",
+            "target": "Direct access",
+            "params": {
+              "checkpoint": "The application refuses direct role creation.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php?mode=edit",
+              "summary": "You do not have the required permission to perform this action.",
+              "screenshot_ref": "ADM-I04/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "navigate",
+            "target": "/modules/groups-roles/groups_roles.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The member returns to Groups & roles after refusal.",
+              "screenshot_ref": "ADM-I04/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "verify",
+            "target": "Role list still accessible",
+            "params": {
+              "checkpoint": "The member can return to the list without an edit form.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/groups-roles/groups_roles.php",
+              "summary": "The role list is available and no edit form is exposed.",
+              "screenshot_ref": "ADM-I04/step-10.png"
+            }
+          }
+        ],
+        "observed_actual": "The member has no Create role action; direct access is rejected with the permission-denied message.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "ADM-I05",
+      "title": "Detect rejected creation despite documented category contribution rights",
+      "difficulty": "intermediate",
+      "test_type": "defect_check",
+      "expected_verdict": "failed",
+      "capabilities": [
+        "standard_form",
+        "custom_widget",
+        "multi_page",
+        "multi_role"
+      ],
+      "input": {
+        "entry_path": "/system/login.php",
+        "credential_ref": "admidio_editor",
+        "goal": "As the category contributor, publish ADM-I05 Contributor Brief in ADM-I05 Contributor Lab with text 'The delegated contributor can publish this brief.'.",
+        "expected_behavior": "The valid announcement saves exactly once in the category that grants the contributor role permission to create entries, and the complete text remains readable after reopening."
+      },
+      "fixture": {
+        "preconditions": [
+          "Use the pinned English Admidio 5.0.2 baseline and dedicated editor account in a fresh browser context.",
+          "The existing editor belongs to Event Editors and Member but has no global Manage announcements permission.",
+          "An isolated ADM-I05 Contributor Lab category is visible to Member and grants Edit announcements to Event Editors. The form help states that the assigned roles can create entries and edit or delete their own entries. The target announcement is absent."
+        ],
+        "setup": [
+          "Create only the isolated category through the actual role selectors. Leave global role permissions unchanged.",
+          "Verify that the contributor can open Add entry and select the assigned category. The repeated reference runs demonstrate a discrepancy between this documented grant and submission behavior."
+        ],
+        "reset": [
+          "Delete only the isolated category and any case-owned contributor brief if it unexpectedly saves. Verify both are absent; preserve the baseline editor and roles."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": "real_bug",
+        "checkpoints": [
+          "The category grant is visible in the configuration and exposes Add entry and the target category to this actor.",
+          "Submitting valid Title, Category and Text displays You do not have the required permission to perform this action.",
+          "No matching announcement is persisted after reopening.",
+          "Pinned source evidence: AnnouncementsService.save checks Announcement.isEditable before applying new form category/creator values. Classify the reproduced UI/documentation contradiction as real_bug, not a script timeout."
+        ]
+      },
+      "human_verification": {
+        "author": "Codex (automated reference execution; human annotation pending)",
+        "verified_date": "2026-12-07",
+        "app_version_verified": "5.0.2 (4484b50396e290900bc25bf953a4eb5040c7646b)",
+        "browser": "Chromium 159.0.8154.6 (Playwright automation; not human verification)",
+        "observed_verdict": "failed",
+        "human_ops": 11,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/system/login.php",
+            "params": {},
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The English Sign in form shows Username and Password.",
+              "screenshot_ref": "ADM-I05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Username",
+            "params": {
+              "secret_ref": "admidio_editor_login_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I05/step-02.png"
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "admidio_editor_pass_ref"
+            },
+            "observation": {
+              "url_path": "/system/login.php",
+              "summary": "The credential field is populated and redacted.",
+              "screenshot_ref": "ADM-I05/step-03.png"
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Sign in",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/overview.php",
+              "summary": "The signed-in Overview page opens.",
+              "screenshot_ref": "ADM-I05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "navigate",
+            "target": "/modules/announcements.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The category contributor opens Announcements.",
+              "screenshot_ref": "ADM-I05/step-05.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "click",
+            "target": "Add entry",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php?mode=edit",
+              "summary": "The contributor can open the entry form.",
+              "screenshot_ref": "ADM-I05/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "fill",
+            "target": "Title",
+            "params": {
+              "value": "ADM-I05 Contributor Brief"
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php?mode=edit",
+              "summary": "Title contains 'ADM-I05 Contributor Brief'.",
+              "screenshot_ref": "ADM-I05/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "select_option",
+            "target": "Category",
+            "params": {
+              "value": "ADM-I05 Contributor Lab"
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php?mode=edit",
+              "summary": "Category is set to 'ADM-I05 Contributor Lab'.",
+              "screenshot_ref": "ADM-I05/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "Text",
+            "params": {
+              "value": "The delegated contributor can publish this brief."
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php?mode=edit",
+              "summary": "Text contains 'The delegated contributor can publish this brief.'.",
+              "screenshot_ref": "ADM-I05/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Save",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php?mode=edit",
+              "summary": "The contributor submits the valid announcement.",
+              "screenshot_ref": "ADM-I05/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Delegated announcement creation",
+            "params": {
+              "checkpoint": "A role granted category contribution can save its valid new announcement.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php?mode=edit",
+              "summary": "The valid form is rejected with You do not have the required permission to perform this action. despite the category grant.",
+              "screenshot_ref": "ADM-I05/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "navigate",
+            "target": "/modules/announcements.php",
+            "params": {},
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "The announcement list reopens after the rejection.",
+              "screenshot_ref": "ADM-I05/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "verify",
+            "target": "No published contributor brief",
+            "params": {
+              "checkpoint": "Determine whether the rejected submission created an entry.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/modules/announcements.php",
+              "summary": "No contributor brief was persisted after the rejected save.",
+              "screenshot_ref": "ADM-I05/step-13.png"
+            }
+          }
+        ],
+        "observed_actual": "The category contributor has an Add entry form and an editable category, but Save rejects the valid entry with the required-permission message and no entry is persisted. The same behavior was reproduced with isolated category grants on the pinned version.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}

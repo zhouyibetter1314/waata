@@ -1,0 +1,2 @@
+ADM-A01 byte integrity fixture.
+Only synthetic benchmark data.
