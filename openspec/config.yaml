@@ -1,0 +1,17 @@
+schema: spec-driven
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  waata 是 Electron + Vue 桌面浏览器功能测试工具，agent 使用 TypeScript 和 Playwright。
+  Vue 仅通过 preload IPC 访问主进程。引擎独立于 Electron、Vue 和 SQLite。
+  阅读 openspec/README.md、product.md、相关能力 spec 和 interfaces.md，并遵循 CONTRIBUTING.md。
+  status 表示执行生命周期，verdict 表示业务判定。
+  先按产品目标与验收场景定义能力，再核对实现与测试。待决设计见 architecture.md。
+rules:
+  specs:
+    - 每项需求使用稳定的能力前缀编号，并给出具体 WHEN/THEN 验收场景。
+    - 说明变更后的验证依据，区分自动覆盖、人工核验和待验证项。
+    - 授权限制必须在浏览器执行边界落实，证据和模型输入须脱敏。
+  tasks:
+    - 包含相关测试、接口参考与验证记录更新任务。
