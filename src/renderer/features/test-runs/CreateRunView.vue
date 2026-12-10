@@ -20,7 +20,6 @@ const form = reactive({
   target_url: '',
   goal: '',
   expected_behavior: '',
-  credential_ref: '',
   headless: true,
   max_steps_per_case: catalog.maxSteps,
 });
@@ -29,7 +28,6 @@ watch(
   project,
   (value) => {
     form.target_url = value?.base_url ?? '';
-    form.credential_ref = value?.credential_ref ?? '';
     errors.value = {};
     requestError.value = '';
   },
@@ -55,7 +53,6 @@ async function submit(): Promise<void> {
     target_url: form.target_url.trim(),
     goal: form.goal.trim(),
     expected_behavior: form.expected_behavior.trim(),
-    credential_ref: form.credential_ref.trim() || null,
     options: {
       headless: form.headless,
       max_steps_per_case: form.max_steps_per_case,
@@ -101,7 +98,7 @@ async function submit(): Promise<void> {
               name="goal"
               rows="3"
               maxlength="8000"
-              placeholder="打开登录页，使用测试账号登录"
+              placeholder="打开登录页，使用账号 qa_user 和密码 qa_password 登录"
               :aria-invalid="Boolean(errors.goal)"
             ></textarea>
             <small v-if="errors.goal" class="field-error">{{
@@ -161,17 +158,6 @@ async function submit(): Promise<void> {
         >
           <summary>运行选项</summary>
           <div class="composer-option-fields">
-            <label class="composer-field">
-              <span>凭据组（可选）</span>
-              <input
-                v-model="form.credential_ref"
-                class="mono-input"
-                name="credential_ref"
-                maxlength="100"
-                autocomplete="off"
-                placeholder="例如 qa_admin"
-              />
-            </label>
             <label class="composer-field">
               <span>每用例步骤上限</span>
               <input

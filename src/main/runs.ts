@@ -12,7 +12,7 @@ import type {
   SiteSettings,
 } from '../shared/contracts';
 import { requestSchema } from '../shared/validation';
-import { openBrowser, redact, safeUrl } from './agent/browser';
+import { openBrowser } from './agent/browser';
 import { limits, runEngine } from './agent/engine';
 import { openAiModel } from './agent/model';
 import { DesktopError } from './errors';
@@ -23,7 +23,6 @@ interface Job {
   request: CreateRunRequest;
   model: SettingsInput;
   site: SiteSettings;
-  clean: (text: string) => string;
   detail: RunDetail;
 }
 
@@ -87,24 +86,6 @@ export class Runs {
         '请在设置中授权该站点和导航操作',
         403,
       );
-    const credentials = site.credentials.filter(
-      (item) => item.group === request.credential_ref,
-    );
-    if (
-      request.credential_ref &&
-      (!credentials.length || credentials.some((item) => !item.secret))
-    ) {
-      throw new DesktopError(
-        'CREDENTIAL_UNAVAILABLE',
-        '所选凭据组缺失或需要重新输入密钥',
-      );
-    }
-    const clean = redact([
-      model.apiKey,
-      ...model.sites.flatMap((site) =>
-        site.credentials.map((item) => item.secret),
-      ),
-    ]);
     const detail: RunDetail = {
       run_id: randomUUID(),
       ...(applicationId ? { application_id: applicationId } : {}),
@@ -112,9 +93,9 @@ export class Runs {
       verdict: null,
       error: null,
       summary: null,
-      target_url: clean(safeUrl(request.target_url)),
-      goal: clean(request.goal),
-      expected_behavior: clean(request.expected_behavior),
+      target_url: request.target_url,
+      goal: request.goal,
+      expected_behavior: request.expected_behavior,
       created_at: new Date().toISOString(),
       started_at: null,
       finished_at: null,
@@ -125,8 +106,7 @@ export class Runs {
     this.queue.push({
       request,
       model,
-      site: { ...site, credentials },
-      clean,
+      site,
       detail,
     });
     queueMicrotask(() => this.schedule());
@@ -249,7 +229,7 @@ export class Runs {
   }
 
   private async execute(
-    { request, site, model, detail, clean }: Job,
+    { request, site, model, detail }: Job,
     stop: AbortController,
   ) {
     const deadline = AbortSignal.timeout(limits.seconds * 1000);
@@ -297,9 +277,8 @@ export class Runs {
           request,
           site,
           signal,
-          clean,
           model: openAiModel(model, signal),
-          session: () => browser.session(site, clean),
+          session: () => browser.session(site),
           cases: report.cases,
           emit: publish,
           save: (scope, kind, bytes) => {

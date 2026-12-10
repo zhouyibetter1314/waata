@@ -27,7 +27,6 @@ const applicationForm = reactive({
   id: '',
   name: '',
   base_url: '',
-  credential_ref: '',
   version: '',
 });
 const scenarioForm = reactive({
@@ -64,7 +63,6 @@ function openApplication(value?: CatalogApplication): void {
     id: value?.id ?? '',
     name: value?.name ?? '',
     base_url: value?.base_url ?? '',
-    credential_ref: value?.credential_ref ?? '',
     version: value?.version ?? '',
   });
   applicationError.value = '';
@@ -103,7 +101,6 @@ async function saveApplication(): Promise<void> {
     id: applicationForm.id || undefined,
     name: applicationForm.name.trim(),
     base_url: applicationForm.base_url.trim(),
-    credential_ref: applicationForm.credential_ref.trim() || null,
     version: applicationForm.version.trim(),
   });
   savingApplication.value = false;
@@ -206,7 +203,6 @@ async function launch(ids: string[]): Promise<void> {
         target_url: application.base_url,
         goal: scenario.goal,
         expected_behavior: scenario.expected_behavior,
-        credential_ref: application.credential_ref,
         options: { headless: true, max_steps_per_case: catalog.maxSteps },
       });
       lastRunId = created.run_id;
@@ -337,7 +333,7 @@ function importScenarios(): void {
       <div class="panel-toolbar">
         <div>
           <h2>项目配置</h2>
-          <p>项目保存被测应用的目标地址和测试凭据名称。</p>
+          <p>项目保存被测应用的目标地址和版本。</p>
         </div>
         <button
           class="button button-secondary"
@@ -363,9 +359,6 @@ function importScenarios(): void {
         </div>
         <span class="catalog-chip catalog-chip-mono">{{
           application.version || '版本未记录'
-        }}</span>
-        <span class="application-cred">{{
-          application.credential_ref || '无凭据引用'
         }}</span>
         <div>
           <button
@@ -526,15 +519,6 @@ function importScenarios(): void {
             placeholder="v1.0.0"
           />
         </label>
-        <label>
-          <span>测试凭据名称</span>
-          <input
-            v-model="applicationForm.credential_ref"
-            class="mono-input"
-            maxlength="100"
-          />
-        </label>
-        <p>需要登录时，填写在设置中配置的凭据组名称。</p>
         <p v-if="applicationError" class="field-error" role="alert">
           {{ applicationError }}
         </p>

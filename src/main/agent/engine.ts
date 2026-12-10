@@ -10,7 +10,7 @@ import type {
 } from '../../shared/contracts';
 import { DesktopError } from '../errors';
 import { matches, type Observation, type Session } from './browser';
-import { decisionSchema, planSchema, type Action, type Plan } from './protocol';
+import { decisionSchema, planSchema, type Plan } from './protocol';
 import type { Model } from './model';
 
 export const limits = { steps: 16, actions: 35, cases: 8, seconds: 120 };
@@ -33,7 +33,6 @@ const navigationActions = new Set([
   'navigate',
   'click',
   'fill',
-  'fill_secret',
   'select_option',
 ]);
 
@@ -43,7 +42,6 @@ export interface EngineInput {
   model: Model;
   session: () => Promise<Session>;
   signal: AbortSignal;
-  clean: (value: string) => string;
   emit: Emit;
   save: Save;
   cases: ReportCase[];
@@ -83,8 +81,7 @@ function errorCode(error: unknown) {
 
 /** Execute cases from fresh browser contexts and retain evidence as each check is made. */
 export async function runEngine(input: EngineInput) {
-  const { model, session, request, site, signal, clean, emit, save, cases } =
-    input;
+  const { model, session, request, site, signal, emit, save, cases } = input;
   const scope = (
     caseId: string | null,
     stepId: string | null,
@@ -111,8 +108,8 @@ export async function runEngine(input: EngineInput) {
   } finally {
     await discovery.close();
   }
-  const goal = clean(request.goal);
-  const expected = clean(request.expected_behavior);
+  const goal = request.goal;
+  const expected = request.expected_behavior;
   const plan = await model.generate(
     'Plan web functional test cases from the first screen and user request. Do not invent UI facts. Use during checkpoints for transient evidence and final checkpoints for outcomes. Only plan cases needed to cover the request.',
     memory({ goal, expected }, first),
@@ -124,9 +121,9 @@ export async function runEngine(input: EngineInput) {
     signal.throwIfAborted();
     const result: ReportCase = {
       case_id: randomUUID(),
-      name: clean(planned.name),
-      expected_behavior: clean(planned.expected),
-      preconditions: planned.preconditions.map(clean),
+      name: planned.name,
+      expected_behavior: planned.expected,
+      preconditions: [...planned.preconditions],
       reason: null,
       steps: [],
       assertions: [],
@@ -145,10 +142,7 @@ export async function runEngine(input: EngineInput) {
       (checkpoint, index) =>
         ({
           assertion_id: `check-${index + 1}`,
-          expected:
-            typeof checkpoint.condition.expected === 'string'
-              ? clean(checkpoint.condition.expected)
-              : checkpoint.condition.expected,
+          expected: checkpoint.condition.expected,
           actual: null,
           passed: null,
           evidence_ids: [],
@@ -220,10 +214,10 @@ export async function runEngine(input: EngineInput) {
           const proof = evidence(where, {
             condition: checkpoint.condition.kind,
             expected: current.expected,
-            actual: typeof actual === 'string' ? clean(actual) : actual,
+            actual,
             matched,
           });
-          current.actual = typeof actual === 'string' ? clean(actual) : actual;
+          current.actual = actual;
           current.passed = matched;
           current.evidence_ids = [proof];
           return [proof];
@@ -270,9 +264,6 @@ export async function runEngine(input: EngineInput) {
                 'blocked',
                 ...(site.screenshots ? ['screenshot'] : []),
               ],
-              credentials: site.credentials
-                .filter((item) => Boolean(item.secret))
-                .map(({ ref, label }) => ({ ref, label })),
               checks: checks.map(({ passed, actual, evidence_ids }) => ({
                 passed,
                 actual,
@@ -285,7 +276,7 @@ export async function runEngine(input: EngineInput) {
           decisionSchema,
         );
         const { action } = next;
-        const step = newStep(clean(next.summary));
+        const step = newStep(next.summary);
         if (action.kind === 'finish' || action.kind === 'blocked') {
           stopReason = action.kind === 'finish' ? 'finished' : 'blocked';
           if (stopReason === 'blocked')
@@ -306,16 +297,11 @@ export async function runEngine(input: EngineInput) {
             result.reason = '已达到浏览器操作预算';
             break;
           }
-          const toolName = action.kind === 'fill_secret' ? 'fill' : action.kind;
-          error = await tool(step, `browser.${toolName}`, async (where) => {
+          error = await tool(step, `browser.${action.kind}`, async (where) => {
             if (action.kind === 'screenshot')
               return [save(where, 'screenshot', await browser.screenshot())];
             if (navigationActions.has(action.kind)) {
-              const cleaned: Action =
-                action.kind === 'fill'
-                  ? { ...action, value: clean(action.value) }
-                  : action;
-              await browser.act(cleaned);
+              await browser.act(action);
             }
             observation = await browser.observe();
             return [evidence(where, observation)];
@@ -328,7 +314,7 @@ export async function runEngine(input: EngineInput) {
         recent.push({
           action: action.kind,
           error,
-          summary: clean(next.summary),
+          summary: next.summary,
         });
         if (recent.length > 4) recent.shift();
         for (const [index, checkpoint] of planned.checkpoints.entries()) {

@@ -3,7 +3,6 @@ import {
   BrowserWindow,
   ipcMain,
   Menu,
-  safeStorage,
   type IpcMainInvokeEvent,
 } from 'electron';
 import { join } from 'node:path';
@@ -55,7 +54,7 @@ function start() {
   window.webContents.session.setPermissionCheckHandler(() => false);
 
   const store = new Storage(app.getPath('userData'));
-  const settings = new Settings(store, safeStorage);
+  const settings = new Settings(store);
   const runs = new Runs(store, settings, (event) => {
     if (!window.isDestroyed()) window.webContents.send('run:event', event);
   });

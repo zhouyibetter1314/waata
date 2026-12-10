@@ -71,11 +71,6 @@ export const actionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('navigate'), url: httpUrl }),
   z.object({ kind: z.literal('click'), locator }),
   z.object({ kind: z.literal('fill'), locator, value: z.string().max(4096) }),
-  z.object({
-    kind: z.literal('fill_secret'),
-    label: shortText,
-    ref: shortText,
-  }),
   z.object({ kind: z.literal('select_option'), locator, label: shortText }),
   z.object({ kind: z.enum(['observe', 'screenshot', 'finish', 'blocked']) }),
   z.object({

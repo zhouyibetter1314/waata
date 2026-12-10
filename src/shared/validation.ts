@@ -26,7 +26,6 @@ export const requestSchema = z.strictObject({
   target_url: httpUrl,
   goal: text,
   expected_behavior: text,
-  credential_ref: z.string().trim().max(100).nullish(),
   options: z
     .strictObject({
       headless: z.boolean().optional(),
@@ -51,21 +50,7 @@ export const settingsSchema = z.strictObject({
         origin: httpUrl.transform((value) => new URL(value).origin),
         actions: z.array(z.enum(actions)).max(actions.length),
         screenshots: z.boolean(),
-        masks: z.array(z.string().trim().min(1).max(500)).max(30),
         websocketPaths: z.array(z.string().max(500).startsWith('/')).max(30),
-        credentials: z
-          .array(
-            z.strictObject({
-              ref: z.string().trim().min(1).max(100),
-              group: z.string().trim().min(1).max(100),
-              label: z.string().trim().min(1).max(200),
-              secret: z.string().max(4096).optional(),
-            }),
-          )
-          .max(30)
-          .refine(
-            (rows) => new Set(rows.map((row) => row.ref)).size === rows.length,
-          ),
       }),
     )
     .max(50)
@@ -80,7 +65,6 @@ export const catalogSchema = z.strictObject({
       id: applicationIdSchema,
       name: text,
       base_url: httpUrl,
-      credential_ref: z.string().max(100).nullable(),
       version: z.string().max(200),
     }),
   ),

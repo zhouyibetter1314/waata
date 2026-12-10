@@ -2,10 +2,10 @@
 import { onMounted, ref } from 'vue';
 import { unwrap } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
-import type { DesktopSettings, SettingsInput } from '../../../shared/contracts';
+import type { SettingsInput } from '../../../shared/contracts';
 import { actions, settingsSchema } from '../../../shared/validation';
 
-const state = ref<DesktopSettings>();
+const state = ref<SettingsInput>();
 const busy = ref(false);
 const message = ref('');
 const error = ref('');
@@ -24,7 +24,7 @@ onMounted(async () => {
   }
 });
 
-async function save(value: DesktopSettings) {
+async function save(value: SettingsInput) {
   busy.value = true;
   message.value = '';
   error.value = '';
@@ -40,7 +40,7 @@ async function save(value: DesktopSettings) {
     );
     if (!parsed.success) {
       const field = parsed.error.issues[0]?.path.join('.') ?? '';
-      error.value = `请检查设置字段 ${field}，并确认站点和凭据引用没有重复。`;
+      error.value = `请检查设置字段 ${field}，并确认站点没有重复。`;
       return;
     }
     state.value = await unwrap(window.waata.saveSettings(parsed.data));
@@ -59,7 +59,7 @@ async function save(value: DesktopSettings) {
       <div>
         <h1>环境与设置</h1>
         <p class="lead">
-          配置 OpenAI 兼容模型服务、被测站点动作边界、截图脱敏策略与测试凭据。
+          配置 OpenAI 兼容模型服务、被测站点动作边界、截图开关。
         </p>
       </div>
     </div>
@@ -85,13 +85,10 @@ async function save(value: DesktopSettings) {
             </p>
           </div>
           <button
-            v-if="state.hasApiKey"
+            v-if="state.apiKey"
             class="text-button text-danger"
             type="button"
-            @click="
-              state.apiKey = '';
-              state.hasApiKey = false;
-            "
+            @click="state.apiKey = ''"
           >
             清除密钥
           </button>
@@ -118,19 +115,11 @@ async function save(value: DesktopSettings) {
             <span>API 密钥</span>
             <input
               v-model="state.apiKey"
-              autocomplete="new-password"
-              type="password"
-              :placeholder="state.hasApiKey ? '已设置' : '按服务要求填写'"
+              autocomplete="off"
+              type="text"
+              placeholder="按服务要求填写"
             />
           </label>
-        </div>
-
-        <div
-          v-if="state.keyStorage === 'session'"
-          class="alert alert-warning"
-          role="status"
-        >
-          <span>系统密钥环不可用，密钥和测试凭据仅在当前会话有效。</span>
         </div>
       </fieldset>
 
@@ -185,26 +174,7 @@ async function save(value: DesktopSettings) {
             </div>
           </div>
 
-          <label v-if="site.screenshots" class="settings-field">
-            <span>截图遮罩（每行一个 CSS 选择器）</span>
-            <textarea
-              class="mono-input"
-              rows="3"
-              placeholder="[data-sensitive]"
-              :value="site.masks.join('\n')"
-              @change="
-                site.masks = ($event.target as HTMLTextAreaElement).value
-                  .split('\n')
-                  .map((line) => line.trim())
-                  .filter(Boolean)
-              "
-            />
-          </label>
-
-          <label
-            class="settings-field"
-            :class="{ 'settings-field-full': !site.screenshots }"
-          >
+          <label class="settings-field settings-field-full">
             <span>允许的同源 WebSocket 路径（每行一个）</span>
             <textarea
               class="mono-input"
@@ -222,65 +192,6 @@ async function save(value: DesktopSettings) {
             />
           </label>
         </div>
-
-        <div class="settings-subsection">
-          <div class="settings-subsection-header">
-            <h3>测试凭据</h3>
-            <button
-              class="button button-secondary"
-              type="button"
-              @click="site.credentials.push({ group: '', ref: '', label: '' })"
-            >
-              <AppIcon name="key" :size="13" />
-              <span>添加测试凭据</span>
-            </button>
-          </div>
-
-          <p v-if="!site.credentials.length" class="field-hint">
-            未配置测试凭据。需要自动登录时可添加受保护的表单字段映射。
-          </p>
-
-          <fieldset
-            v-for="(entry, position) in site.credentials"
-            :key="position"
-            class="credential-card"
-          >
-            <legend class="sr-only">测试凭据 {{ position + 1 }}</legend>
-            <div class="credential-card-header">
-              <strong>测试凭据 {{ position + 1 }}</strong>
-              <button
-                class="text-button text-danger"
-                type="button"
-                @click="site.credentials.splice(position, 1)"
-              >
-                移除此凭据
-              </button>
-            </div>
-            <div class="settings-grid">
-              <label class="settings-field">
-                <span>凭据组（填入测试请求）</span>
-                <input v-model.trim="entry.group" class="mono-input" required />
-              </label>
-              <label class="settings-field">
-                <span>凭据引用</span>
-                <input v-model.trim="entry.ref" class="mono-input" required />
-              </label>
-              <label class="settings-field">
-                <span>表单字段的可访问标签</span>
-                <input v-model.trim="entry.label" required />
-              </label>
-              <label class="settings-field">
-                <span>字段值</span>
-                <input
-                  v-model="entry.secret"
-                  autocomplete="new-password"
-                  type="password"
-                  placeholder="留空沿用已保存的值"
-                />
-              </label>
-            </div>
-          </fieldset>
-        </div>
       </fieldset>
 
       <div class="settings-actions">
@@ -293,9 +204,7 @@ async function save(value: DesktopSettings) {
               origin: '',
               actions: [...actions],
               screenshots: false,
-              masks: [],
               websocketPaths: [],
-              credentials: [],
             })
           "
         >

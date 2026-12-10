@@ -5,7 +5,6 @@ export interface CatalogApplication {
   id: string;
   name: string;
   base_url: string;
-  credential_ref: string | null;
   version: string;
 }
 

@@ -20,7 +20,6 @@ export interface CreateRunRequest {
   target_url: string;
   goal: string;
   expected_behavior: string;
-  credential_ref?: string | null;
   options?: RunOptions;
 }
 
@@ -147,9 +146,7 @@ export interface SiteSettings {
   origin: string;
   actions: ('navigate' | 'click' | 'fill' | 'select_option')[];
   screenshots: boolean;
-  masks: string[];
   websocketPaths: string[];
-  credentials: { ref: string; group: string; label: string; secret?: string }[];
 }
 
 export interface SettingsInput {
@@ -157,11 +154,6 @@ export interface SettingsInput {
   model: string;
   apiKey?: string;
   sites: SiteSettings[];
-}
-
-export interface DesktopSettings extends SettingsInput {
-  keyStorage: 'encrypted' | 'session';
-  hasApiKey: boolean;
 }
 
 export type Reply<T> =
@@ -184,6 +176,6 @@ export interface DesktopApi {
   artifact(id: string): Promise<Reply<{ mime: string; bytes: Uint8Array }>>;
   getCatalog(): Promise<Reply<Catalog | null>>;
   saveCatalog(value: Catalog): Promise<Reply<void>>;
-  getSettings(): Promise<Reply<DesktopSettings>>;
-  saveSettings(settings: SettingsInput): Promise<Reply<DesktopSettings>>;
+  getSettings(): Promise<Reply<SettingsInput>>;
+  saveSettings(settings: SettingsInput): Promise<Reply<SettingsInput>>;
 }

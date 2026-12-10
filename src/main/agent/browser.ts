@@ -29,30 +29,6 @@ export interface Session {
   close(): Promise<void>;
 }
 
-export function safeUrl(value: string): string {
-  const url = new URL(value);
-  return url.origin + url.pathname;
-}
-
-export function redact(values: (string | undefined)[]) {
-  const tokens = [
-    ...new Set(
-      values
-        .filter((value): value is string => !!value)
-        .flatMap((value) => [
-          value,
-          encodeURIComponent(value),
-          JSON.stringify(value).slice(1, -1),
-        ]),
-    ),
-  ].sort((a, b) => b.length - a.length);
-  return (text: string) =>
-    tokens.reduce(
-      (result, token) => result.split(token).join('[redacted]'),
-      text,
-    );
-}
-
 /** A run shares a browser and uses a fresh context for discovery and each case. */
 export async function openBrowser(headless: boolean, signal: AbortSignal) {
   signal.throwIfAborted();
@@ -64,17 +40,14 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
   const stop = () => void browser.close().catch(() => {});
   signal.addEventListener('abort', stop, { once: true });
   return {
-    async session(
-      site: SiteSettings,
-      clean: (value: string) => string,
-    ): Promise<Session> {
+    async session(site: SiteSettings): Promise<Session> {
       signal.throwIfAborted();
       const context = await browser.newContext({
         acceptDownloads: false,
         serviceWorkers: 'block',
       });
       try {
-        return await createSession(context, site, clean);
+        return await createSession(context, site);
       } catch (error) {
         await context.close();
         throw error;
@@ -90,7 +63,6 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
 async function createSession(
   context: BrowserContext,
   site: SiteSettings,
-  clean: (text: string) => string,
 ): Promise<Session> {
   const allowed = (value: string) => {
     const url = new URL(value);
@@ -176,15 +148,12 @@ async function createSession(
     async observe() {
       if (!allowed(page.url()))
         throw new DesktopError('ACTION_NOT_ALLOWED', '页面不在授权范围内');
-      const snapshot = await page
+      const aria = await page
         .locator('body')
         .ariaSnapshot({ timeout: TOOL_TIMEOUT });
-      const aria = clean(
-        snapshot.replace(/(^\s*- \/url:\s*[^?#\r\n]*)[?#][^\r\n]*/gm, '$1'),
-      );
       return {
-        url: clean(safeUrl(page.url())),
-        title: clean(await page.title()),
+        url: page.url(),
+        title: await page.title(),
         aria: aria.slice(0, 20_000),
         truncated: aria.length > 20_000,
       };
@@ -199,20 +168,6 @@ async function createSession(
         case 'fill':
           allowAction('fill');
           return locator(action.locator).fill(action.value);
-        case 'fill_secret': {
-          allowAction('fill');
-          const entry = site.credentials.find(
-            (value) => value.ref === action.ref && value.label === action.label,
-          );
-          if (!entry?.secret)
-            throw new DesktopError(
-              'CREDENTIAL_UNAVAILABLE',
-              '凭据不可用或与目标输入字段不匹配',
-            );
-          return page
-            .getByLabel(entry.label, { exact: true })
-            .fill(entry.secret);
-        }
         case 'select_option':
           allowAction('select_option');
           await locator(action.locator).selectOption({ label: action.label });
@@ -242,25 +197,7 @@ async function createSession(
     async screenshot() {
       if (!site.screenshots || !allowed(page.url()))
         throw new DesktopError('ACTION_NOT_ALLOWED', '当前站点未授权截图');
-      // Text locators mask reflected secrets as well as credential fields.
-      return page.screenshot({
-        timeout: TOOL_TIMEOUT,
-        mask: [
-          page.locator('input, textarea, [contenteditable]'),
-          ...site.masks.map((selector) => page.locator(`css=${selector}`)),
-          ...site.credentials.flatMap((entry) =>
-            entry.secret
-              ? [
-                  page.getByText(
-                    new RegExp(
-                      entry.secret.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-                    ),
-                  ),
-                ]
-              : [],
-          ),
-        ],
-      });
+      return page.screenshot({ timeout: TOOL_TIMEOUT });
     },
     close: () => context.close(),
   };
@@ -272,7 +209,7 @@ async function readCondition(
   locate: (spec: LocatorSpec) => Locator,
 ) {
   if (condition.kind === 'title_equals') return page.title();
-  if (condition.kind === 'url_equals') return safeUrl(page.url());
+  if (condition.kind === 'url_equals') return page.url();
   if (condition.kind === 'url_path_starts_with')
     return new URL(page.url()).pathname;
   if (!('locator' in condition)) return null;
