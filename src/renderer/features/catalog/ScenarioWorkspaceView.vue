@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { createRun } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
+import ModelPicker from '../../components/ModelPicker.vue';
 import {
   useCatalogStore,
   type CatalogApplication,
@@ -13,6 +14,7 @@ const catalog = useCatalogStore();
 const router = useRouter();
 const route = useRoute();
 const busy = ref(false);
+const selectedModelId = ref('');
 const error = ref('');
 const notice = ref('');
 const selected = ref<string[]>([]);
@@ -190,6 +192,7 @@ async function launch(ids: string[]): Promise<void> {
   error.value = '';
   notice.value = '';
   try {
+    const modelId = selectedModelId.value;
     let lastRunId = '';
     let lastProjectId = '';
     for (const id of ids) {
@@ -199,6 +202,7 @@ async function launch(ids: string[]): Promise<void> {
       );
       if (!scenario || !application) throw new Error('场景关联的应用不存在');
       const created = await createRun({
+        ...(modelId ? { model_id: modelId } : {}),
         application_id: application.id,
         target_url: application.base_url,
         goal: scenario.goal,
@@ -386,6 +390,7 @@ function importScenarios(): void {
           <p>选择一个或多个场景提交，每个场景会生成一条测试任务。</p>
         </div>
         <div class="toolbar-actions">
+          <ModelPicker v-model="selectedModelId" :disabled="busy" />
           <button
             class="button button-secondary"
             type="button"

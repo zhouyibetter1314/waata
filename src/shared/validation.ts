@@ -23,6 +23,7 @@ export const actions = ['navigate', 'click', 'fill', 'select_option'] as const;
 
 export const requestSchema = z.strictObject({
   application_id: applicationIdSchema.optional(),
+  model_id: z.string().min(1).max(100).optional(),
   target_url: httpUrl,
   goal: text,
   expected_behavior: text,
@@ -34,7 +35,9 @@ export const requestSchema = z.strictObject({
     .optional(),
 });
 
-export const settingsSchema = z.strictObject({
+export const modelConfigSchema = z.strictObject({
+  id: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(200),
   baseUrl: z.union([
     z.literal(''),
     httpUrl.refine((value) => {
@@ -44,20 +47,30 @@ export const settingsSchema = z.strictObject({
   ]),
   model: z.string().trim().max(200),
   apiKey: z.string().max(4096).optional(),
-  sites: z
-    .array(
-      z.strictObject({
-        origin: httpUrl.transform((value) => new URL(value).origin),
-        actions: z.array(z.enum(actions)).max(actions.length),
-        screenshots: z.boolean(),
-        websocketPaths: z.array(z.string().max(500).startsWith('/')).max(30),
-      }),
-    )
-    .max(50)
-    .refine(
-      (rows) => new Set(rows.map((row) => row.origin)).size === rows.length,
-    ),
+  thinkingEnabled: z.boolean(),
+  reasoningEffort: z.enum(['low', 'high', 'max']),
+  visionEnabled: z.boolean(),
 });
+
+export const settingsSchema = z
+  .strictObject({
+    models: z
+      .array(modelConfigSchema)
+      .max(50)
+      .refine(
+        (models) =>
+          new Set(models.map((model) => model.id)).size === models.length,
+        '模型配置 ID 不能重复',
+      ),
+    defaultModelId: z.string().min(1).max(100).nullable(),
+  })
+  .refine(
+    ({ models, defaultModelId }) =>
+      models.length === 0
+        ? defaultModelId === null
+        : models.some((model) => model.id === defaultModelId),
+    { message: '请选择有效的默认模型', path: ['defaultModelId'] },
+  );
 
 export const catalogSchema = z.strictObject({
   applications: z.array(

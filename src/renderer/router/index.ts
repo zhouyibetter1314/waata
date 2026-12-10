@@ -38,7 +38,7 @@ export const router = createRouter({
       path: '/settings',
       name: 'settings',
       component: SettingsView,
-      meta: { title: '环境与设置' },
+      meta: { title: '设置' },
     },
   ],
 });

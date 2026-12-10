@@ -5,9 +5,9 @@ import type {
   PublishedEvent,
   ReportAssertion,
   ReportCase,
-  SiteSettings,
   Verdict,
 } from '../../shared/contracts';
+import { actions as browserActions } from '../../shared/validation';
 import { DesktopError } from '../errors';
 import { matches, type Observation, type Session } from './browser';
 import { decisionSchema, planSchema, type Plan } from './protocol';
@@ -38,7 +38,6 @@ const navigationActions = new Set([
 
 export interface EngineInput {
   request: CreateRunRequest;
-  site: SiteSettings;
   model: Model;
   session: () => Promise<Session>;
   signal: AbortSignal;
@@ -81,7 +80,7 @@ function errorCode(error: unknown) {
 
 /** Execute cases from fresh browser contexts and retain evidence as each check is made. */
 export async function runEngine(input: EngineInput) {
-  const { model, session, request, site, signal, emit, save, cases } = input;
+  const { model, session, request, signal, emit, save, cases } = input;
   const scope = (
     caseId: string | null,
     stepId: string | null,
@@ -99,26 +98,43 @@ export async function runEngine(input: EngineInput) {
       throw new DesktopError('ACTION_BUDGET', '已达到浏览器操作预算');
     await browser.navigate(request.target_url);
   }
+  async function modelImage(browser: Session): Promise<Buffer | undefined> {
+    if (!model.visionEnabled) return;
+    try {
+      return await browser.screenshot();
+    } catch {
+      throw new DesktopError(
+        'MODEL_IMAGE',
+        '无法读取页面截图，请检查页面或关闭图像理解',
+      );
+    }
+  }
   const discovery = await session();
   let first: Observation;
+  let firstImage: Buffer | undefined;
   try {
     await begin(discovery);
     first = await discovery.observe();
     evidence(scope(null, null, null), first);
+    firstImage = await modelImage(discovery);
   } finally {
     await discovery.close();
   }
   const goal = request.goal;
   const expected = request.expected_behavior;
-  const plan = await model.generate(
-    'Plan web functional test cases from the first screen and user request. Do not invent UI facts. Use during checkpoints for transient evidence and final checkpoints for outcomes. Only plan cases needed to cover the request.',
-    memory({ goal, expected }, first),
-    planSchema,
-  );
+  const plan = await model
+    .createConversation()
+    .generate(
+      'Plan web functional test cases from the first screen and user request. Do not invent UI facts. Use during checkpoints for transient evidence and final checkpoints for outcomes. Only plan cases needed to cover the request.',
+      memory({ goal, expected }, first),
+      planSchema,
+      firstImage,
+    );
   emit('plan.created', { total_cases: plan.cases.length });
 
   for (const planned of plan.cases) {
     signal.throwIfAborted();
+    const conversation = model.createConversation();
     const result: ReportCase = {
       case_id: randomUUID(),
       name: planned.name,
@@ -249,7 +265,7 @@ export async function runEngine(input: EngineInput) {
         turn++
       ) {
         signal.throwIfAborted();
-        const next = await model.generate(
+        const next = await conversation.generate(
           'Choose one allowed browser action using the latest observation. Use exact labels/roles. Explain the observed reason in one short sentence. Inspect a checkpoint by zero-based index. Say blocked if the test requires a capability unavailable here. Finish only when the requested actions are complete.',
           memory(
             {
@@ -257,12 +273,12 @@ export async function runEngine(input: EngineInput) {
               expected,
               case: planned,
               allowed: [
-                ...site.actions,
+                ...browserActions,
                 'observe',
                 'inspect',
                 'finish',
                 'blocked',
-                ...(site.screenshots ? ['screenshot'] : []),
+                'screenshot',
               ],
               checks: checks.map(({ passed, actual, evidence_ids }) => ({
                 passed,
@@ -274,6 +290,7 @@ export async function runEngine(input: EngineInput) {
             observation,
           ),
           decisionSchema,
+          await modelImage(browser),
         );
         const { action } = next;
         const step = newStep(next.summary);
@@ -331,11 +348,9 @@ export async function runEngine(input: EngineInput) {
         if (checkpoint.when === 'during' && checks[index].passed === false)
           checks[index].passed = null;
       }
-      if (site.screenshots) {
-        await tool(final, 'browser.screenshot', async (where) => [
-          save(where, 'screenshot', await browser.screenshot()),
-        ]);
-      }
+      await tool(final, 'browser.screenshot', async (where) => [
+        save(where, 'screenshot', await browser.screenshot()),
+      ]);
       result.verdict =
         stopReason === 'blocked'
           ? 'blocked'

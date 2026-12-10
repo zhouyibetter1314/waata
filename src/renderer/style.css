@@ -1592,6 +1592,10 @@ tbody tr:hover {
 
 /* Settings Workbench */
 
+.composer-model {
+  margin: 16px 20px;
+}
+
 .settings-form {
   display: grid;
   gap: 18px;

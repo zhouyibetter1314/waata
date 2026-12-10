@@ -4,7 +4,6 @@ import {
   type Locator,
   type Page,
 } from 'playwright';
-import type { SiteSettings } from '../../shared/contracts';
 import { DesktopError } from '../errors';
 import type { Action, Condition, LocatorSpec } from './protocol';
 
@@ -29,7 +28,7 @@ export interface Session {
   close(): Promise<void>;
 }
 
-/** A run shares a browser and uses a fresh context for discovery and each case. */
+/** A run shares a browser; each context limits HTTP and WebSocket traffic to the target origin. */
 export async function openBrowser(headless: boolean, signal: AbortSignal) {
   signal.throwIfAborted();
   const browser = await chromium.launch({ headless, timeout: 15_000 });
@@ -40,14 +39,14 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
   const stop = () => void browser.close().catch(() => {});
   signal.addEventListener('abort', stop, { once: true });
   return {
-    async session(site: SiteSettings): Promise<Session> {
+    async session(targetUrl: string): Promise<Session> {
       signal.throwIfAborted();
       const context = await browser.newContext({
         acceptDownloads: false,
         serviceWorkers: 'block',
       });
       try {
-        return await createSession(context, site);
+        return await createSession(context, targetUrl);
       } catch (error) {
         await context.close();
         throw error;
@@ -62,13 +61,14 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
 
 async function createSession(
   context: BrowserContext,
-  site: SiteSettings,
+  targetUrl: string,
 ): Promise<Session> {
+  const origin = new URL(targetUrl).origin;
   const allowed = (value: string) => {
     const url = new URL(value);
     return (
       ['http:', 'https:'].includes(url.protocol) &&
-      url.origin === site.origin &&
+      url.origin === origin &&
       !url.username &&
       !url.password
     );
@@ -100,8 +100,7 @@ async function createSession(
   await context.routeWebSocket('**/*', (ws) => {
     const url = new URL(ws.url());
     url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
-    if (allowed(url.href) && site.websocketPaths.includes(url.pathname))
-      ws.connectToServer();
+    if (allowed(url.href)) ws.connectToServer();
     else void ws.close();
   });
   context.on('page', (popup) => {
@@ -110,19 +109,16 @@ async function createSession(
   page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
   page.setDefaultTimeout(TOOL_TIMEOUT);
 
-  function allowAction(action: SiteSettings['actions'][number]) {
-    if (
-      !site.actions.includes(action) ||
-      (page.url() !== 'about:blank' && !allowed(page.url()))
-    ) {
-      throw new DesktopError('ACTION_NOT_ALLOWED', '目标策略禁止这次操作');
+  function allowAction() {
+    if (page.url() !== 'about:blank' && !allowed(page.url())) {
+      throw new DesktopError('ACTION_NOT_ALLOWED', '页面与测试目标不同源');
     }
   }
 
   const navigate = async (url: string) => {
-    allowAction('navigate');
+    allowAction();
     if (!allowed(url))
-      throw new DesktopError('ACTION_NOT_ALLOWED', '目标不在授权范围内');
+      throw new DesktopError('ACTION_NOT_ALLOWED', '目标与测试地址不同源');
     await page.goto(url, { waitUntil: 'domcontentloaded' });
   };
 
@@ -147,7 +143,7 @@ async function createSession(
     navigate,
     async observe() {
       if (!allowed(page.url()))
-        throw new DesktopError('ACTION_NOT_ALLOWED', '页面不在授权范围内');
+        throw new DesktopError('ACTION_NOT_ALLOWED', '页面与测试目标不同源');
       const aria = await page
         .locator('body')
         .ariaSnapshot({ timeout: TOOL_TIMEOUT });
@@ -163,13 +159,13 @@ async function createSession(
         case 'navigate':
           return navigate(action.url);
         case 'click':
-          allowAction('click');
+          allowAction();
           return locator(action.locator).click();
         case 'fill':
-          allowAction('fill');
+          allowAction();
           return locator(action.locator).fill(action.value);
         case 'select_option':
-          allowAction('select_option');
+          allowAction();
           await locator(action.locator).selectOption({ label: action.label });
       }
     },
@@ -195,8 +191,11 @@ async function createSession(
       return actual;
     },
     async screenshot() {
-      if (!site.screenshots || !allowed(page.url()))
-        throw new DesktopError('ACTION_NOT_ALLOWED', '当前站点未授权截图');
+      if (!allowed(page.url()))
+        throw new DesktopError(
+          'ACTION_NOT_ALLOWED',
+          '截图页面与测试目标不同源',
+        );
       return page.screenshot({ timeout: TOOL_TIMEOUT });
     },
     close: () => context.close(),

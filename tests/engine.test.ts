@@ -48,20 +48,19 @@ test('passes login values through model decisions, actions, events and evidence'
   const evidence: unknown[] = [];
   const verdict = await runEngine({
     request: { target_url: url, goal: value, expected_behavior: value },
-    site: {
-      origin: 'http://localhost',
-      actions: ['navigate', 'fill'],
-      screenshots: false,
-      websocketPaths: [],
-    },
     model: {
-      async generate<T>(
-        _instruction: string,
-        input: string,
-        schema: ZodType<T>,
-      ) {
-        prompts.push(input);
-        return schema.parse(answers.shift());
+      visionEnabled: false,
+      createConversation() {
+        return {
+          async generate<T>(
+            _instruction: string,
+            input: string,
+            schema: ZodType<T>,
+          ) {
+            prompts.push(input);
+            return schema.parse(answers.shift());
+          },
+        };
       },
     },
     session: async () => browser,
@@ -70,8 +69,10 @@ test('passes login values through model decisions, actions, events and evidence'
     emit: (_type, payload) => {
       if (payload) events.push(payload);
     },
-    save: (_scope, _kind, bytes) => {
-      evidence.push(JSON.parse(bytes.toString()));
+    save: (_scope, kind, bytes) => {
+      evidence.push(
+        kind === 'observation' ? JSON.parse(bytes.toString()) : bytes,
+      );
       return `evidence-${evidence.length}`;
     },
   });
@@ -102,4 +103,114 @@ test('passes login values through model decisions, actions, events and evidence'
     actual: value,
     matched: true,
   });
+});
+
+for (const visionEnabled of [true, false]) {
+  test(`isolates case conversations and gates model screenshots (${visionEnabled})`, async () => {
+    const observation = {
+      url: 'http://localhost',
+      title: 'Fixture',
+      aria: 'Fixture',
+      truncated: false,
+    };
+    const browser: Session = {
+      navigate: vi.fn(),
+      observe: vi.fn(async () => observation),
+      act: vi.fn(),
+      check: vi.fn(async () => 'Fixture'),
+      screenshot: vi.fn(async () => Buffer.from('png')),
+      close: vi.fn(),
+    };
+    const images: (Buffer | undefined)[] = [];
+    const turns: number[] = [];
+    let conversations = 0;
+    const planned = {
+      name: 'Fixture',
+      expected: 'Fixture',
+      preconditions: [],
+      checkpoints: [
+        {
+          when: 'final',
+          condition: { kind: 'title_equals', expected: 'Fixture' },
+        },
+      ],
+    };
+    const cases: ReportCase[] = [];
+    await runEngine({
+      request: {
+        target_url: observation.url,
+        goal: 'Test',
+        expected_behavior: 'Fixture',
+      },
+      model: {
+        visionEnabled,
+        createConversation() {
+          const index = conversations++;
+          turns[index] = 0;
+          return {
+            async generate(_instruction, _input, schema, image) {
+              images.push(image);
+              turns[index]++;
+              return schema.parse(
+                index === 0
+                  ? { cases: [planned, planned] }
+                  : {
+                      summary: 'Fixture',
+                      action: {
+                        kind: turns[index] === 1 ? 'observe' : 'finish',
+                      },
+                    },
+              );
+            },
+          };
+        },
+      },
+      session: async () => browser,
+      signal: new AbortController().signal,
+      cases,
+      emit: vi.fn(),
+      save: () => 'evidence',
+    });
+    expect(conversations).toBe(3);
+    expect(turns).toEqual([1, 2, 2]);
+    expect(images).toEqual(
+      Array(5).fill(visionEnabled ? Buffer.from('png') : undefined),
+    );
+    expect(browser.screenshot).toHaveBeenCalledTimes(
+      (visionEnabled ? 5 : 0) + 2,
+    );
+    expect(cases.map((item) => item.verdict)).toEqual(['passed', 'passed']);
+  });
+}
+
+test('reports screenshot input failure and closes the discovery context', async () => {
+  const browser: Session = {
+    navigate: vi.fn(),
+    observe: vi.fn(async () => ({
+      url: 'http://localhost',
+      title: '',
+      aria: '',
+      truncated: false,
+    })),
+    act: vi.fn(),
+    check: vi.fn(),
+    screenshot: vi.fn().mockRejectedValue(new Error('capture failed')),
+    close: vi.fn(),
+  };
+  await expect(
+    runEngine({
+      request: {
+        target_url: 'http://localhost',
+        goal: 'Test',
+        expected_behavior: 'Result',
+      },
+      model: { visionEnabled: true, createConversation: vi.fn() },
+      session: async () => browser,
+      signal: new AbortController().signal,
+      cases: [],
+      emit: vi.fn(),
+      save: () => 'evidence',
+    }),
+  ).rejects.toMatchObject({ code: 'MODEL_IMAGE' });
+  expect(browser.close).toHaveBeenCalledOnce();
 });

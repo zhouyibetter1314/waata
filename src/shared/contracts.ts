@@ -17,6 +17,7 @@ export interface RunOptions {
 
 export interface CreateRunRequest {
   application_id?: string;
+  model_id?: string;
   target_url: string;
   goal: string;
   expected_behavior: string;
@@ -142,18 +143,20 @@ export interface PublishedEvent {
   payload: Record<string, unknown>;
 }
 
-export interface SiteSettings {
-  origin: string;
-  actions: ('navigate' | 'click' | 'fill' | 'select_option')[];
-  screenshots: boolean;
-  websocketPaths: string[];
-}
-
-export interface SettingsInput {
+export interface ModelConfig {
+  id: string;
+  name: string;
   baseUrl: string;
   model: string;
   apiKey?: string;
-  sites: SiteSettings[];
+  thinkingEnabled: boolean;
+  reasoningEffort: 'low' | 'high' | 'max';
+  visionEnabled: boolean;
+}
+
+export interface SettingsInput {
+  models: ModelConfig[];
+  defaultModelId: string | null;
 }
 
 export type Reply<T> =

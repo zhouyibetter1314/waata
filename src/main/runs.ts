@@ -8,8 +8,7 @@ import type {
   RunDetail,
   RunError,
   RunReport,
-  SettingsInput,
-  SiteSettings,
+  ModelConfig,
 } from '../shared/contracts';
 import { requestSchema } from '../shared/validation';
 import { openBrowser } from './agent/browser';
@@ -21,8 +20,7 @@ import type { Storage } from './storage';
 
 interface Job {
   request: CreateRunRequest;
-  model: SettingsInput;
-  site: SiteSettings;
+  model: ModelConfig;
   detail: RunDetail;
 }
 
@@ -74,18 +72,16 @@ export class Runs {
         '项目不存在或目标地址与项目站点不同',
       );
     }
-    const model = this.settings.snapshot();
-    if (!model.baseUrl || !model.model)
-      throw new DesktopError('MODEL_NOT_CONFIGURED', '请先在设置中配置模型');
-    const site = model.sites.find(
-      (site) => site.origin === new URL(request.target_url).origin,
-    );
-    if (!site?.actions.includes('navigate'))
+    const settings = this.settings.snapshot();
+    const modelId = request.model_id ?? settings.defaultModelId;
+    const model = settings.models.find((entry) => entry.id === modelId);
+    if (request.model_id && !model)
       throw new DesktopError(
-        'TARGET_NOT_ALLOWED',
-        '请在设置中授权该站点和导航操作',
-        403,
+        'MODEL_NOT_FOUND',
+        '所选模型已删除，请重新选择模型',
       );
+    if (!model?.baseUrl || !model.model)
+      throw new DesktopError('MODEL_NOT_CONFIGURED', '请先在设置中配置模型');
     const detail: RunDetail = {
       run_id: randomUUID(),
       ...(applicationId ? { application_id: applicationId } : {}),
@@ -106,7 +102,6 @@ export class Runs {
     this.queue.push({
       request,
       model,
-      site,
       detail,
     });
     queueMicrotask(() => this.schedule());
@@ -229,7 +224,7 @@ export class Runs {
   }
 
   private async execute(
-    { request, site, model, detail }: Job,
+    { request, model, detail }: Job,
     stop: AbortController,
   ) {
     const deadline = AbortSignal.timeout(limits.seconds * 1000);
@@ -275,10 +270,9 @@ export class Runs {
       try {
         report.verdict = await runEngine({
           request,
-          site,
           signal,
           model: openAiModel(model, signal),
-          session: () => browser.session(site),
+          session: () => browser.session(request.target_url),
           cases: report.cases,
           emit: publish,
           save: (scope, kind, bytes) => {

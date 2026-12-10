@@ -230,7 +230,7 @@ function runStatusLabel(run: RunSummary): string {
             <span class="sidebar-icon" aria-hidden="true">
               <AppIcon name="sliders" :size="15" />
             </span>
-            <span>环境与设置</span>
+            <span>设置</span>
           </RouterLink>
         </nav>
       </aside>

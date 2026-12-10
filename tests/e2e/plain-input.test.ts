@@ -19,7 +19,21 @@ test('persists plain settings and runs a login without a credential mapping or s
   const username = 'qa_user';
   const password = 'dev-pass?&"quote';
   const result = `${username}:${password}`;
-  const requests: { messages: { content: string }[] }[] = [];
+  type Message = {
+    role: string;
+    content:
+      | string
+      | (
+          | { type: 'text'; text: string }
+          | { type: 'image_url'; image_url: { url: string } }
+        )[];
+  };
+  const requests: {
+    model: string;
+    thinking: { type: string };
+    reasoning_effort: string;
+    messages: Message[];
+  }[] = [];
   const auth: (string | undefined)[] = [];
   let target = '';
   let turn = 0;
@@ -148,43 +162,73 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await page.evaluate(() => {
       window.location.hash = '/settings';
     });
-    await page.getByLabel('OpenAI 兼容 API 地址').fill(`${origin}/v1`);
-    await page.getByLabel('模型名称', { exact: true }).fill('fixture-model');
-    await page.getByLabel('API 密钥', { exact: true }).fill(password);
-    await page.getByRole('button', { name: '添加授权站点' }).click();
-    await page.getByLabel('站点地址', { exact: true }).fill(origin);
-    await page.getByLabel('允许截图', { exact: true }).check();
+    await page.getByRole('heading', { name: '设置', exact: true }).waitFor();
+    await page.getByRole('button', { name: '添加模型', exact: true }).click();
+    await page.getByLabel('配置名称', { exact: true }).fill('Default');
+    const defaultGroup = page.getByRole('group', {
+      name: 'Default',
+      exact: true,
+    });
+    await defaultGroup.getByLabel('OpenAI 兼容 API 地址').fill(`${origin}/v1`);
+    await defaultGroup
+      .getByLabel('模型名称', { exact: true })
+      .fill('default-model');
+    await page.getByRole('button', { name: '添加模型', exact: true }).click();
+    await page
+      .getByRole('group', { name: '模型配置 2', exact: true })
+      .getByLabel('配置名称', { exact: true })
+      .fill('Vision');
+    const visionGroup = page.getByRole('group', {
+      name: 'Vision',
+      exact: true,
+    });
+    await visionGroup.getByLabel('OpenAI 兼容 API 地址').fill(`${origin}/v1`);
+    await visionGroup
+      .getByLabel('模型名称', { exact: true })
+      .fill('fixture-model');
+    await visionGroup.getByLabel('API 密钥', { exact: true }).fill(password);
+    await visionGroup
+      .getByLabel('思考强度', { exact: true })
+      .selectOption('max');
+    expect(
+      await page.getByRole('button', { name: '添加授权站点' }).count(),
+    ).toBe(0);
+    expect(await page.getByLabel('站点地址', { exact: true }).count()).toBe(0);
     await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await page.getByRole('status').filter({ hasText: '设置已保存' }).waitFor();
     expect(
-      await page.getByLabel('API 密钥', { exact: true }).getAttribute('type'),
+      await visionGroup
+        .getByLabel('API 密钥', { exact: true })
+        .getAttribute('type'),
     ).toBe('text');
     await electron!.close();
     page = await launch();
     const settings = unwrap(
       await page.evaluate(() => window.waata.getSettings()),
     );
-    expect(settings).toMatchObject({
+    expect(settings.models).toHaveLength(2);
+    expect(settings.defaultModelId).toBe(settings.models[0].id);
+    expect(settings.models[1]).toMatchObject({
       apiKey: password,
       model: 'fixture-model',
+      reasoningEffort: 'max',
+      thinkingEnabled: true,
+      visionEnabled: true,
     });
-    expect(settings.sites).toEqual([
-      {
-        origin,
-        actions: ['navigate', 'click', 'fill', 'select_option'],
-        screenshots: true,
-        websocketPaths: [],
-      },
-    ]);
+    expect(settings).not.toHaveProperty('sites');
 
     const goal = `Login with username ${username} and password ${password}`;
+    await page
+      .getByLabel('运行模型', { exact: true })
+      .selectOption(settings.models[1].id);
+    await page.getByLabel('测试目标', { exact: true }).fill(goal);
+    await page.getByLabel('预期结果', { exact: true }).fill(result);
+    await page.getByLabel('目标地址', { exact: true }).fill(target);
+    await page.getByRole('button', { name: '运行测试', exact: true }).click();
+    await page.waitForURL(/#\/runs\/[a-z0-9-]+$/);
     const created = unwrap(
-      await page.evaluate((request) => window.waata.createRun(request), {
-        target_url: target,
-        goal,
-        expected_behavior: result,
-      }),
-    );
+      await page.evaluate(() => window.waata.listRuns(1, 1)),
+    ).items[0];
     await expect
       .poll(
         async () =>
@@ -260,8 +304,28 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     }, screenshot!);
     expect(image).toEqual({ empty: false, maskedPixels: 0 });
     expect(requests).toHaveLength(5);
+    expect(requests.map((request) => request.messages.length)).toEqual([
+      2, 2, 4, 6, 8,
+    ]);
     for (const request of requests) {
-      expect(JSON.parse(request.messages[1].content).state.goal).toBe(goal);
+      expect(request).toMatchObject({
+        model: 'fixture-model',
+        thinking: { type: 'enabled' },
+        reasoning_effort: 'max',
+      });
+      const latest = request.messages.at(-1)!;
+      expect(latest.role).toBe('user');
+      expect(Array.isArray(latest.content)).toBe(true);
+      if (typeof latest.content === 'string')
+        throw new Error('Expected multimodal input');
+      const text = latest.content.find((block) => block.type === 'text');
+      const image = latest.content.find((block) => block.type === 'image_url');
+      expect(JSON.parse(text!.text).state.goal).toBe(goal);
+      expect(image!.image_url.url).toMatch(/^data:image\/png;base64,/);
+      const png = Buffer.from(image!.image_url.url.split(',')[1], 'base64');
+      expect(png.subarray(0, 8)).toEqual(
+        Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+      );
     }
     expect(auth).toEqual(Array(5).fill(`Bearer ${password}`));
     const events = unwrap(
@@ -280,8 +344,36 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await electron!.close();
     page = await launch();
     expect(
-      unwrap(await page.evaluate(() => window.waata.getSettings())).apiKey,
+      unwrap(await page.evaluate(() => window.waata.getSettings())).models[1]
+        .apiKey,
     ).toBe('');
+    await page.evaluate(() => {
+      window.location.hash = '/settings';
+    });
+    await page
+      .getByRole('group', { name: 'Default', exact: true })
+      .getByRole('button', { name: '删除模型', exact: true })
+      .click();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: '设置已保存' }).waitFor();
+    let remaining = unwrap(
+      await page.evaluate(() => window.waata.getSettings()),
+    );
+    expect(remaining.models).toHaveLength(1);
+    expect(remaining.defaultModelId).toBe(settings.models[1].id);
+    expect(remaining).not.toHaveProperty('sites');
+    await page
+      .getByRole('group', { name: 'Vision', exact: true })
+      .getByRole('button', { name: '删除模型', exact: true })
+      .click();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: '设置已保存' }).waitFor();
+    await electron!.close();
+    page = await launch();
+    remaining = unwrap(await page.evaluate(() => window.waata.getSettings()));
+    expect(remaining.models).toEqual([]);
+    expect(remaining.defaultModelId).toBeNull();
+    expect(remaining).not.toHaveProperty('sites');
   } finally {
     await electron?.close();
     await new Promise<void>((done, reject) =>

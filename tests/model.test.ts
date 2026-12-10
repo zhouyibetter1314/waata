@@ -1,0 +1,183 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { z } from 'zod';
+import { openAiModel } from '../src/main/agent/model';
+import type { ModelConfig } from '../src/shared/contracts';
+
+const config: ModelConfig = {
+  id: 'model',
+  name: 'DeepSeek',
+  baseUrl: 'https://api.deepseek.com/',
+  model: 'deepseek-v4.1-flash-1017',
+  apiKey: 'plain-key',
+  thinkingEnabled: true,
+  reasoningEffort: 'high',
+  visionEnabled: true,
+};
+const schema = z.object({ value: z.string() });
+function response(content = '{"value":"ok"}', extra = {}) {
+  return new Response(
+    JSON.stringify({
+      choices: [
+        {
+          message: { content, reasoning_content: 'private thinking' },
+          ...extra,
+        },
+      ],
+    }),
+  );
+}
+function mockFetch() {
+  const fetcher = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async () => response());
+  vi.stubGlobal('fetch', fetcher);
+  return fetcher;
+}
+afterEach(() => vi.unstubAllGlobals());
+
+for (const effort of ['low', 'high', 'max'] as const) {
+  test(`sends DeepSeek thinking parameters for ${effort}`, async () => {
+    const fetcher = mockFetch();
+    await openAiModel(
+      { ...config, reasoningEffort: effort },
+      new AbortController().signal,
+    )
+      .createConversation()
+      .generate('instruction', 'question', schema);
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://api.deepseek.com/chat/completions',
+      expect.objectContaining({
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer plain-key',
+        },
+      }),
+    );
+    expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({
+      model: config.model,
+      thinking: { type: 'enabled' },
+      reasoning_effort: effort,
+      max_tokens: 32768,
+    });
+  });
+}
+
+test('keeps validated history within a conversation and transmits PNG blocks', async () => {
+  const fetcher = mockFetch();
+  const model = openAiModel(config, new AbortController().signal);
+  const conversation = model.createConversation();
+  const image = Buffer.from('PNG fixture');
+  await conversation.generate('instruction', 'first', schema, image);
+  await conversation.generate('instruction', 'second', schema);
+  const second = JSON.parse(String(fetcher.mock.calls[1][1]?.body));
+  expect(second.messages).toEqual([
+    expect.objectContaining({ role: 'system' }),
+    {
+      role: 'user',
+      content: [
+        { type: 'text', text: 'first' },
+        {
+          type: 'image_url',
+          image_url: {
+            url: `data:image/png;base64,${image.toString('base64')}`,
+          },
+        },
+      ],
+    },
+    { role: 'assistant', content: '{"value":"ok"}' },
+    { role: 'user', content: 'second' },
+  ]);
+  expect(JSON.stringify(second)).not.toContain('private thinking');
+  await model.createConversation().generate('instruction', 'isolated', schema);
+  expect(
+    JSON.parse(String(fetcher.mock.calls[2][1]?.body)).messages,
+  ).toHaveLength(2);
+});
+
+test('sends text only with thinking disabled and rejects unsupported or oversized images', async () => {
+  const fetcher = mockFetch();
+  const conversation = openAiModel(
+    { ...config, thinkingEnabled: false, visionEnabled: false },
+    new AbortController().signal,
+  ).createConversation();
+  await conversation.generate('instruction', 'text', schema);
+  const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
+  expect(body.thinking).toEqual({ type: 'disabled' });
+  expect(body).not.toHaveProperty('reasoning_effort');
+  expect(body.messages[1].content).toBe('text');
+  await expect(
+    conversation.generate('instruction', 'image', schema, Buffer.from('png')),
+  ).rejects.toMatchObject({ code: 'MODEL_IMAGE' });
+  await expect(
+    openAiModel(config, new AbortController().signal)
+      .createConversation()
+      .generate(
+        'instruction',
+        'image',
+        schema,
+        Buffer.alloc(8 * 1024 * 1024 + 1),
+      ),
+  ).rejects.toMatchObject({ code: 'MODEL_IMAGE' });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+});
+
+test('rejects HTTP errors, truncated, invalid and oversized responses without committing failed exchanges', async () => {
+  const fetcher = mockFetch();
+  const conversation = openAiModel(
+    config,
+    new AbortController().signal,
+  ).createConversation();
+  fetcher.mockResolvedValueOnce(new Response('bad', { status: 401 }));
+  await expect(
+    conversation.generate('i', 'failed http', schema),
+  ).rejects.toMatchObject({ code: 'MODEL_HTTP' });
+  fetcher.mockResolvedValueOnce(response('{', { finish_reason: 'length' }));
+  await expect(
+    conversation.generate('i', 'truncated', schema),
+  ).rejects.toMatchObject({ code: 'MODEL_TRUNCATED' });
+  fetcher.mockResolvedValueOnce(response('{"value":false}'));
+  await expect(
+    conversation.generate('i', 'invalid schema', schema),
+  ).rejects.toMatchObject({ code: 'MODEL_RESPONSE' });
+  fetcher.mockResolvedValueOnce(new Response('x'.repeat(2 * 1024 * 1024 + 1)));
+  await expect(
+    conversation.generate('i', 'oversized', schema),
+  ).rejects.toMatchObject({ code: 'MODEL_RESPONSE' });
+  fetcher.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
+  await expect(
+    conversation.generate('i', 'timeout', schema),
+  ).rejects.toMatchObject({ code: 'MODEL_RESPONSE' });
+  await conversation.generate('i', 'valid', schema);
+  expect(
+    JSON.parse(String(fetcher.mock.calls[5][1]?.body)).messages,
+  ).toHaveLength(2);
+});
+
+test('shares request and history budgets across conversations and observes cancellation', async () => {
+  const fetcher = mockFetch();
+  const signal = new AbortController();
+  const model = openAiModel(config, signal.signal);
+  let completed = 0;
+  for (; completed < 48; completed++) {
+    try {
+      await model.createConversation().generate('i', 'q', schema);
+    } catch (error) {
+      expect(error).toMatchObject({ code: 'MODEL_BUDGET' });
+      break;
+    }
+  }
+  await expect(
+    model.createConversation().generate('i', 'q', schema),
+  ).rejects.toMatchObject({ code: 'MODEL_BUDGET' });
+  expect(completed).toBeGreaterThan(1);
+  expect(fetcher).toHaveBeenCalledTimes(completed);
+  const conversation = openAiModel(config, signal.signal).createConversation();
+  await conversation.generate('i', 'q'.repeat(70_000), schema);
+  await expect(
+    conversation.generate('i', 'q'.repeat(70_000), schema),
+  ).rejects.toMatchObject({ code: 'MODEL_BUDGET' });
+  signal.abort();
+  await expect(
+    model.createConversation().generate('i', 'q', schema),
+  ).rejects.toMatchObject({ name: 'AbortError' });
+});

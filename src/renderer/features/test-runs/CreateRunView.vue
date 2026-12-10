@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { createRun, type CreateRunRequest } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
+import ModelPicker from '../../components/ModelPicker.vue';
 import { useCatalogStore } from '../catalog/store';
 import { formatError } from './presentation';
 import { validateRunRequest, type RunFormErrors } from './validation';
@@ -12,6 +13,7 @@ const router = useRouter();
 const catalog = useCatalogStore();
 const submitting = ref(false);
 const requestError = ref('');
+const selectedModelId = ref('');
 const errors = ref<RunFormErrors>({});
 const project = computed(() =>
   catalog.applications.find((item) => item.id === route.query.project),
@@ -50,6 +52,7 @@ async function submit(): Promise<void> {
   const location = route.fullPath;
   const value: CreateRunRequest = {
     ...(applicationId ? { application_id: applicationId } : {}),
+    ...(selectedModelId.value ? { model_id: selectedModelId.value } : {}),
     target_url: form.target_url.trim(),
     goal: form.goal.trim(),
     expected_behavior: form.expected_behavior.trim(),
@@ -152,6 +155,12 @@ async function submit(): Promise<void> {
           </label>
         </div>
 
+        <ModelPicker
+          v-model="selectedModelId"
+          class="composer-model"
+          :disabled="submitting"
+        />
+
         <details
           class="composer-options"
           :open="Boolean(errors.max_steps_per_case)"
@@ -203,7 +212,7 @@ async function submit(): Promise<void> {
             :to="{ name: 'settings', query: route.query }"
           >
             <AppIcon name="shield" :size="14" />
-            <span>模型与站点授权</span>
+            <span>模型设置</span>
           </RouterLink>
           <button
             class="button button-primary composer-submit"
