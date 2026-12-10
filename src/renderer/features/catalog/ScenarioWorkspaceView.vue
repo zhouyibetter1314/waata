@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { createRun } from '../../api';
+import { createRun, type ThinkingLevel } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
 import ModelPicker from '../../components/ModelPicker.vue';
 import {
@@ -15,6 +15,7 @@ const router = useRouter();
 const route = useRoute();
 const busy = ref(false);
 const selectedModelId = ref('');
+const thinking = ref<ThinkingLevel>('high');
 const error = ref('');
 const notice = ref('');
 const selected = ref<string[]>([]);
@@ -90,7 +91,7 @@ async function saveApplication(): Promise<void> {
   if (savingApplication.value) return;
   applicationError.value = '';
   if (!applicationForm.name.trim()) {
-    applicationError.value = '请输入项目名称';
+    applicationError.value = '请输入测试站点名称';
     return;
   }
   const urlError = validateUrl(applicationForm.base_url.trim());
@@ -112,18 +113,27 @@ async function saveApplication(): Promise<void> {
   }
   applicationDialog.value = false;
   if (route.name === 'scenario-workspace' && route.query.newProject === '1') {
-    await router.replace({ name: 'run-create', query: { project: id } });
+    await router.replace({ name: 'run-list', query: { project: id } });
   } else {
-    notice.value = '项目已保存';
+    notice.value = '测试站点已保存';
   }
 }
 
-function removeApplication(id: string): void {
-  catalog.removeApplication(id);
+async function removeApplication(id: string): Promise<void> {
+  if (
+    !window.confirm(
+      '将删除站点及全部会话、场景、报告和证据，且无法恢复。确定删除？',
+    )
+  )
+    return;
+  if (!(await catalog.removeApplication(id))) {
+    error.value = catalog.storageError;
+    return;
+  }
   selected.value = selected.value.filter((scenarioId) =>
     catalog.scenarios.some((scenario) => scenario.id === scenarioId),
   );
-  notice.value = '应用及其关联场景已从本地场景库删除';
+  notice.value = '测试站点及关联数据已删除';
 }
 
 function openScenario(value?: CatalogScenario): void {
@@ -203,6 +213,8 @@ async function launch(ids: string[]): Promise<void> {
       if (!scenario || !application) throw new Error('场景关联的应用不存在');
       const created = await createRun({
         ...(modelId ? { model_id: modelId } : {}),
+        thinking: thinking.value,
+        mode: 'verify',
         application_id: application.id,
         target_url: application.base_url,
         goal: scenario.goal,
@@ -276,7 +288,7 @@ function importScenarios(): void {
 
     <div class="page-heading">
       <div>
-        <h1>项目与场景库</h1>
+        <h1>测试站点与场景库</h1>
         <p class="lead">
           管理被测应用和可复用的测试场景。可选中多个场景一次提交。
         </p>
@@ -336,8 +348,8 @@ function importScenarios(): void {
     <div class="panel catalog-panel">
       <div class="panel-toolbar">
         <div>
-          <h2>项目配置</h2>
-          <p>项目保存被测应用的目标地址和版本。</p>
+          <h2>测试站点配置</h2>
+          <p>测试站点保存被测应用的目标地址和版本。</p>
         </div>
         <button
           class="button button-secondary"
@@ -345,7 +357,7 @@ function importScenarios(): void {
           @click="openApplication()"
         >
           <AppIcon name="plus" :size="14" />
-          <span>添加项目</span>
+          <span>添加测试站点</span>
         </button>
       </div>
       <div v-if="!catalog.applications.length" class="catalog-empty">
@@ -390,7 +402,11 @@ function importScenarios(): void {
           <p>选择一个或多个场景提交，每个场景会生成一条测试任务。</p>
         </div>
         <div class="toolbar-actions">
-          <ModelPicker v-model="selectedModelId" :disabled="busy" />
+          <ModelPicker
+            v-model="selectedModelId"
+            v-model:thinking="thinking"
+            :disabled="busy"
+          />
           <button
             class="button button-secondary"
             type="button"
@@ -492,7 +508,7 @@ function importScenarios(): void {
     >
       <form class="dialog" @submit.prevent="saveApplication">
         <div class="dialog-heading">
-          <h2>{{ applicationForm.id ? '编辑项目' : '添加项目' }}</h2>
+          <h2>{{ applicationForm.id ? '编辑测试站点' : '添加测试站点' }}</h2>
           <button
             class="dialog-close"
             type="button"
@@ -503,7 +519,7 @@ function importScenarios(): void {
           </button>
         </div>
         <label>
-          <span>项目名称 <b>*</b></span>
+          <span>测试站点名称 <b>*</b></span>
           <input v-model="applicationForm.name" maxlength="8000" />
         </label>
         <label>
@@ -541,7 +557,7 @@ function importScenarios(): void {
             type="submit"
             :disabled="savingApplication"
           >
-            保存项目
+            保存测试站点
           </button>
         </div>
       </form>
@@ -554,7 +570,7 @@ function importScenarios(): void {
     >
       <form class="dialog dialog-wide" @submit.prevent="saveScenario">
         <div class="dialog-heading">
-          <h2>{{ scenarioForm.id ? '编辑测试场景' : '新建测试场景' }}</h2>
+          <h2>{{ scenarioForm.id ? '编辑测试场景' : '新建测试会话场景' }}</h2>
           <button
             class="dialog-close"
             type="button"

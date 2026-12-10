@@ -21,18 +21,47 @@ const text = z.string().trim().min(1).max(8000);
 export const applicationIdSchema = z.string().min(1).max(100);
 export const actions = ['navigate', 'click', 'fill', 'select_option'] as const;
 
-export const requestSchema = z.strictObject({
-  application_id: applicationIdSchema.optional(),
+export const conversationTitleSchema = z.string().trim().min(1).max(200);
+
+export const thinkingSchema = z.enum(['off', 'low', 'high', 'max']);
+
+export const requestSchema = z
+  .strictObject({
+    title: conversationTitleSchema.optional(),
+    mode: z.enum(['verify', 'explore']).default('verify'),
+    thinking: thinkingSchema.optional(),
+    application_id: applicationIdSchema.optional(),
+    model_id: z.string().min(1).max(100).optional(),
+    target_url: httpUrl,
+    goal: text,
+    expected_behavior: text.optional(),
+    options: z
+      .strictObject({
+        headless: z.boolean().optional(),
+        max_steps_per_case: z.number().int().min(1).max(50).optional(),
+      })
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.mode === 'verify' && !value.expected_behavior)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expected_behavior'],
+        message: '请输入预期结果',
+      });
+    if (value.mode === 'explore' && value.expected_behavior)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expected_behavior'],
+        message: '探索模式无需预期结果',
+      });
+  });
+
+export const chatRequestSchema = z.strictObject({
+  run_id: z.uuid(),
+  message: text,
   model_id: z.string().min(1).max(100).optional(),
-  target_url: httpUrl,
-  goal: text,
-  expected_behavior: text,
-  options: z
-    .strictObject({
-      headless: z.boolean().optional(),
-      max_steps_per_case: z.number().int().min(1).max(50).optional(),
-    })
-    .optional(),
+  thinking: thinkingSchema.optional(),
 });
 
 export const modelConfigSchema = z.strictObject({

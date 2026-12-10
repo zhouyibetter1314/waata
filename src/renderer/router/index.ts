@@ -13,7 +13,7 @@ export const router = createRouter({
       path: '/scenarios',
       name: 'scenario-workspace',
       component: ScenarioWorkspaceView,
-      meta: { title: '项目与场景库' },
+      meta: { title: '测试站点与场景库' },
     },
     {
       path: '/runs',
@@ -25,7 +25,7 @@ export const router = createRouter({
       path: '/runs/new',
       name: 'run-create',
       component: CreateRunView,
-      meta: { title: '新建测试' },
+      meta: { title: '新建测试会话' },
     },
     {
       path: '/runs/:runId',

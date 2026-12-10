@@ -9,8 +9,13 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { Reply } from '../shared/contracts';
 import type { Catalog } from '../shared/contracts';
-import { applicationIdSchema, catalogSchema } from '../shared/validation';
+import {
+  applicationIdSchema,
+  catalogSchema,
+  conversationTitleSchema,
+} from '../shared/validation';
 import { DesktopError } from './errors';
+import { Chat } from './chat';
 import { Runs } from './runs';
 import { Settings } from './settings';
 import { Storage } from './storage';
@@ -55,17 +60,18 @@ function start() {
 
   const store = new Storage(app.getPath('userData'));
   const settings = new Settings(store);
+  const chat = new Chat(store, settings);
   const runs = new Runs(store, settings, (event) => {
     if (!window.isDestroyed()) window.webContents.send('run:event', event);
   });
 
   function handle<T, A extends unknown[]>(
     channel: string,
-    action: (...args: A) => T,
+    action: (...args: A) => T | Promise<T>,
   ) {
     ipcMain.handle(
       channel,
-      (event: IpcMainInvokeEvent, ...args: A): Reply<T> => {
+      async (event: IpcMainInvokeEvent, ...args: A): Promise<Reply<T>> => {
         if (
           window.isDestroyed() ||
           event.sender !== window.webContents ||
@@ -79,7 +85,7 @@ function start() {
           };
         }
         try {
-          return { ok: true, value: action(...args) };
+          return { ok: true, value: await action(...args) };
         } catch (error) {
           if (error instanceof DesktopError)
             return {
@@ -106,6 +112,8 @@ function start() {
     );
   }
 
+  handle('chat:get', (value) => store.chat(id.parse(value)));
+  handle('chat:send', (value) => chat.send(value));
   handle('run:create', (value) => runs.create(value));
   handle('run:list', (page, size, applicationId) =>
     store.list(
@@ -116,7 +124,21 @@ function start() {
   );
   handle('run:get', (value) => store.run(id.parse(value)));
   handle('run:cancel', (value) => runs.cancel(id.parse(value)));
-  handle('run:delete', (value) => runs.delete(id.parse(value)));
+  handle('run:delete', (value) => {
+    const runId = id.parse(value);
+    if (chat.isPending(runId))
+      throw new DesktopError('CHAT_BUSY', '请等待回答完成后删除会话', 409);
+    return runs.delete(runId);
+  });
+  handle('run:rename', (value, title) =>
+    runs.rename(id.parse(value), conversationTitleSchema.parse(title)),
+  );
+  handle('site:delete', (value) => {
+    const siteId = applicationIdSchema.parse(value);
+    if (store.siteRuns(siteId).some((run) => chat.isPending(run.run_id)))
+      throw new DesktopError('CHAT_BUSY', '请等待站点下的回答完成后删除', 409);
+    store.deleteSite(siteId);
+  });
   handle('run:report', (value) => store.report(id.parse(value)));
   handle('run:events', (value, after) =>
     store.events(id.parse(value), z.number().int().nonnegative().parse(after)),
@@ -136,6 +158,7 @@ function start() {
     event.preventDefault();
     if (quitting) return;
     quitting = true;
+    chat.shutdown();
     void runs.shutdown().finally(() => {
       finished = true;
       app.quit();

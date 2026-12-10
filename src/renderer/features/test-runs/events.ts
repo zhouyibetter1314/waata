@@ -3,12 +3,14 @@ import { verdictLabels } from './presentation';
 
 export const eventTypes = [
   'run.started',
+  'run.renamed',
   'plan.created',
   'case.started',
   'agent.step.started',
   'tool.called',
   'tool.completed',
   'case.verified',
+  'case.completed',
   'report.generated',
   'run.completed',
   'run.failed',
@@ -25,6 +27,7 @@ const progressEventTypes = new Set([
   'run.started',
   'case.started',
   'case.verified',
+  'case.completed',
   ...terminalEventTypes,
 ]);
 
@@ -187,12 +190,14 @@ export function summarizeTimeline(events: PublishedEvent[]): TimelineEntry[] {
 
 export const eventLabels: Record<string, string> = {
   'run.started': '任务开始运行',
+  'run.renamed': '会话已改名',
   'plan.created': '测试计划已生成',
   'case.started': '测试用例开始',
   'agent.step.started': '执行测试步骤',
   'tool.called': '调用浏览器工具',
   'tool.completed': '浏览器工具完成',
   'case.verified': '用例判定完成',
+  'case.completed': '探索完成',
   'report.generated': '结构化报告已生成',
   'run.completed': '任务正常完成',
   'run.failed': '任务执行错误',
@@ -264,6 +269,8 @@ function toolPurpose(event: PublishedEvent): string {
 export function eventSummary(event: PublishedEvent): string {
   const payload = event.payload;
   switch (event.type) {
+    case 'run.renamed':
+      return String(payload.title ?? '');
     case 'plan.created':
       return `计划包含 ${String(payload.total_cases)} 个测试用例`;
     case 'case.started':
@@ -283,8 +290,11 @@ export function eventSummary(event: PublishedEvent): string {
         return `${purpose}${matched ? '符合预期。' : '当前状态与预期不符。'}`;
       return purpose || '已完成。';
     }
+    case 'case.completed':
+      return String(payload.summary ?? '探索记录已保存');
     case 'case.verified':
     case 'run.completed':
+      if (payload.mode === 'explore') return '探索记录已保存';
       return verdictLabels[payload.verdict as Verdict] ?? '未判定';
     case 'report.generated':
       return '报告已经可以查询';

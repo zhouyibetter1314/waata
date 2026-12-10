@@ -57,7 +57,7 @@ export class Runs {
     const request = requestSchema.parse(value);
     const applicationId = request.application_id;
     if (
-      applicationId &&
+      !applicationId ||
       !this.store
         .preference<Catalog>('catalog')
         ?.applications.some(
@@ -69,7 +69,7 @@ export class Runs {
     ) {
       throw new DesktopError(
         'INVALID_APPLICATION',
-        '项目不存在或目标地址与项目站点不同',
+        '测试站点不存在或目标地址与站点不同源',
       );
     }
     const settings = this.settings.snapshot();
@@ -84,6 +84,7 @@ export class Runs {
       throw new DesktopError('MODEL_NOT_CONFIGURED', '请先在设置中配置模型');
     const detail: RunDetail = {
       run_id: randomUUID(),
+      ...(request.title ? { title: request.title } : {}),
       ...(applicationId ? { application_id: applicationId } : {}),
       status: 'queued',
       verdict: null,
@@ -91,7 +92,13 @@ export class Runs {
       summary: null,
       target_url: request.target_url,
       goal: request.goal,
-      expected_behavior: request.expected_behavior,
+      expected_behavior: request.expected_behavior ?? '',
+      mode: request.mode,
+      model_id: model.id,
+      model_name: model.name,
+      thinking:
+        request.thinking ??
+        (model.thinkingEnabled ? model.reasoningEffort : 'off'),
       created_at: new Date().toISOString(),
       started_at: null,
       finished_at: null,
@@ -101,7 +108,18 @@ export class Runs {
     this.store.putRun(detail);
     this.queue.push({
       request,
-      model,
+      model: {
+        ...model,
+        ...(request.thinking
+          ? {
+              thinkingEnabled: request.thinking !== 'off',
+              reasoningEffort:
+                request.thinking === 'off'
+                  ? model.reasoningEffort
+                  : request.thinking,
+            }
+          : {}),
+      },
       detail,
     });
     queueMicrotask(() => this.schedule());
@@ -130,6 +148,11 @@ export class Runs {
     }
     this.store.run(id);
     throw new DesktopError('RUN_NOT_CANCELLABLE', '运行已结束', 409);
+  }
+
+  rename(id: string, title: string) {
+    this.store.renameRun(id, title);
+    this.notify(this.event(this.store.run(id), 'run.renamed', { title }));
   }
 
   delete(id: string) {
@@ -171,7 +194,9 @@ export class Runs {
     report?: RunReport,
   ) {
     const verdict =
-      status === 'succeeded' ? (report?.verdict ?? 'inconclusive') : null;
+      status === 'succeeded' && detail.mode !== 'explore'
+        ? (report?.verdict ?? 'inconclusive')
+        : null;
     Object.assign(detail, {
       status,
       error,
@@ -189,6 +214,10 @@ export class Runs {
       for (const item of report.cases)
         if (item.verdict) summary[item.verdict]++;
       detail.summary = summary;
+      detail.result_summary = report.cases
+        .map((item) => item.reason)
+        .filter(Boolean)
+        .join('\n');
     }
     const events = this.store.transaction(() => {
       this.store.putRun(detail, report);
@@ -200,7 +229,14 @@ export class Runs {
         errored: 'run.failed',
         cancelled: 'run.cancelled',
       }[status];
-      events.push(this.event(detail, terminal, { status, verdict, error }));
+      events.push(
+        this.event(detail, terminal, {
+          status,
+          verdict,
+          error,
+          mode: detail.mode,
+        }),
+      );
       return events;
     });
     events.forEach(this.notify);
@@ -233,6 +269,7 @@ export class Runs {
     detail.started_at = new Date().toISOString();
     const report: RunReport = {
       run_id: detail.run_id,
+      mode: detail.mode,
       status: 'running',
       verdict: null,
       error: null,
@@ -253,7 +290,8 @@ export class Runs {
     ) => {
       if (type === 'plan.created')
         detail.progress.total_cases = Number(payload?.total_cases);
-      if (type === 'case.verified') detail.progress.completed_cases++;
+      if (type === 'case.verified' || type === 'case.completed')
+        detail.progress.completed_cases++;
       const event = this.store.transaction(() => {
         this.store.putRun(detail, report);
         return this.event(detail, type, payload, scope);

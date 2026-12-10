@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { useSessionDraftsStore } from '../test-runs/drafts';
 import { DEFAULT_AGENT_STEPS } from '../test-runs/validation';
 
 export interface CatalogApplication {
@@ -63,7 +64,7 @@ export const useCatalogStore = defineStore('catalog', {
     async saveApplication(
       value: Omit<CatalogApplication, 'id'> & { id?: string },
     ): Promise<string | undefined> {
-      const id = value.id || newId('app');
+      const id = value.id || crypto.randomUUID();
       const next: CatalogApplication = { ...value, id };
       const applications = [...this.applications];
       const index = applications.findIndex((item) => item.id === id);
@@ -73,12 +74,24 @@ export const useCatalogStore = defineStore('catalog', {
       this.applications = applications;
       return id;
     },
-    removeApplication(id: string): void {
-      this.applications = this.applications.filter((item) => item.id !== id);
-      this.scenarios = this.scenarios.filter(
-        (item) => item.application_id !== id,
-      );
-      this.persist();
+    async removeApplication(id: string): Promise<boolean> {
+      try {
+        const reply = await window.waata.deleteSite(id);
+        if (!reply.ok) {
+          this.storageError = reply.message;
+          return false;
+        }
+        this.applications = this.applications.filter((item) => item.id !== id);
+        this.scenarios = this.scenarios.filter(
+          (item) => item.application_id !== id,
+        );
+        useSessionDraftsStore().removeSite(id);
+        this.storageError = '';
+        return true;
+      } catch {
+        this.storageError = '无法删除测试站点';
+        return false;
+      }
     },
     saveScenario(value: Omit<CatalogScenario, 'id'> & { id?: string }): string {
       const id = value.id || newId('scenario');

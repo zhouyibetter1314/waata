@@ -22,7 +22,7 @@ export function validateRunRequest(value: CreateRunRequest): RunFormErrors {
     errors.target_url = '请输入有效的绝对 HTTP(S) 地址';
   }
   if (!value.goal.trim()) errors.goal = '请输入自然语言测试目标';
-  if (!value.expected_behavior.trim())
+  if (value.mode !== 'explore' && !value.expected_behavior?.trim())
     errors.expected_behavior = '请输入预期行为';
   const maxSteps = value.options?.max_steps_per_case;
   if (

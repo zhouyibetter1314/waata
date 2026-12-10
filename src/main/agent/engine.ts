@@ -10,7 +10,13 @@ import type {
 import { actions as browserActions } from '../../shared/validation';
 import { DesktopError } from '../errors';
 import { matches, type Observation, type Session } from './browser';
-import { decisionSchema, planSchema, type Plan } from './protocol';
+import {
+  decisionSchema,
+  planSchema,
+  explorationPlanSchema,
+  explorationDecisionSchema,
+  type Plan,
+} from './protocol';
 import type { Model } from './model';
 
 export const limits = { steps: 16, actions: 35, cases: 8, seconds: 120 };
@@ -120,14 +126,17 @@ export async function runEngine(input: EngineInput) {
   } finally {
     await discovery.close();
   }
+  const exploring = request.mode === 'explore';
   const goal = request.goal;
   const expected = request.expected_behavior;
   const plan = await model
     .createConversation()
     .generate(
-      'Plan web functional test cases from the first screen and user request. Do not invent UI facts. Use during checkpoints for transient evidence and final checkpoints for outcomes. Only plan cases needed to cover the request.',
+      exploring
+        ? 'Plan one continuous browser exploration to perform the user goal. Record observations, without expected outcomes or assertions. Do not invent UI facts.'
+        : 'Plan one continuous web functional test from the first screen and user request. Do not invent UI facts. Use during checkpoints for transient evidence and final checkpoints for outcomes. Cover the user goal and expected behavior with checkpoints.',
       memory({ goal, expected }, first),
-      planSchema,
+      exploring ? explorationPlanSchema : planSchema,
       firstImage,
     );
   emit('plan.created', { total_cases: plan.cases.length });
@@ -266,16 +275,17 @@ export async function runEngine(input: EngineInput) {
       ) {
         signal.throwIfAborted();
         const next = await conversation.generate(
-          'Choose one allowed browser action using the latest observation. Use exact labels/roles. Explain the observed reason in one short sentence. Inspect a checkpoint by zero-based index. Say blocked if the test requires a capability unavailable here. Finish only when the requested actions are complete.',
+          'Choose one allowed browser action using the latest observation. Use exact labels/roles. Explain the observed reason in one short sentence. Inspect a checkpoint by zero-based index only in verification mode. Say blocked if unavailable capabilities prevent completion. Finish only when the requested actions are complete; include a concise summary of observed results in the finish summary.',
           memory(
             {
+              mode: exploring ? 'explore' : 'verify',
               goal,
               expected,
               case: planned,
               allowed: [
                 ...browserActions,
                 'observe',
-                'inspect',
+                ...(exploring ? [] : ['inspect']),
                 'finish',
                 'blocked',
                 'screenshot',
@@ -289,13 +299,14 @@ export async function runEngine(input: EngineInput) {
             },
             observation,
           ),
-          decisionSchema,
+          exploring ? explorationDecisionSchema : decisionSchema,
           await modelImage(browser),
         );
         const { action } = next;
         const step = newStep(next.summary);
         if (action.kind === 'finish' || action.kind === 'blocked') {
           stopReason = action.kind === 'finish' ? 'finished' : 'blocked';
+          result.reason = next.summary;
           if (stopReason === 'blocked')
             result.reason = '目前的页面操作能力不足以完成该用例';
           break;
@@ -340,7 +351,7 @@ export async function runEngine(input: EngineInput) {
         }
       }
       if (stopReason === 'step_limit') result.reason = '已达到用例步骤上限';
-      const final = newStep('核对用例的检查点');
+      const final = newStep(exploring ? '保存探索结果' : '核对用例的检查点');
       for (const [index, checkpoint] of planned.checkpoints.entries()) {
         if (checkpoint.when === 'final')
           await check(final, checkpoint, index, stopReason === 'finished');
@@ -351,8 +362,9 @@ export async function runEngine(input: EngineInput) {
       await tool(final, 'browser.screenshot', async (where) => [
         save(where, 'screenshot', await browser.screenshot()),
       ]);
-      result.verdict =
-        stopReason === 'blocked'
+      result.verdict = exploring
+        ? null
+        : stopReason === 'blocked'
           ? 'blocked'
           : stopReason === 'step_limit'
             ? 'inconclusive'
@@ -362,13 +374,13 @@ export async function runEngine(input: EngineInput) {
                 ? 'passed'
                 : 'inconclusive';
       emit(
-        'case.verified',
-        { verdict: result.verdict },
+        exploring ? 'case.completed' : 'case.verified',
+        { verdict: result.verdict, summary: result.reason },
         scope(result.case_id, null, null),
       );
     } finally {
       await browser.close();
     }
   }
-  return verdictFor(cases);
+  return exploring ? null : verdictFor(cases);
 }

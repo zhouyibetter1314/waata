@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import type { ZodType } from 'zod';
+import { toJSONSchema, type ZodType } from 'zod';
 import type { PublishedEvent, ReportCase } from '../src/shared/contracts';
 import type { Session } from '../src/main/agent/browser';
 import { runEngine } from '../src/main/agent/engine';
@@ -106,7 +106,7 @@ test('passes login values through model decisions, actions, events and evidence'
 });
 
 for (const visionEnabled of [true, false]) {
-  test(`isolates case conversations and gates model screenshots (${visionEnabled})`, async () => {
+  test(`isolates planning and execution conversations and gates model screenshots (${visionEnabled})`, async () => {
     const observation = {
       url: 'http://localhost',
       title: 'Fixture',
@@ -153,7 +153,7 @@ for (const visionEnabled of [true, false]) {
               turns[index]++;
               return schema.parse(
                 index === 0
-                  ? { cases: [planned, planned] }
+                  ? { cases: [planned] }
                   : {
                       summary: 'Fixture',
                       action: {
@@ -171,15 +171,15 @@ for (const visionEnabled of [true, false]) {
       emit: vi.fn(),
       save: () => 'evidence',
     });
-    expect(conversations).toBe(3);
-    expect(turns).toEqual([1, 2, 2]);
+    expect(conversations).toBe(2);
+    expect(turns).toEqual([1, 2]);
     expect(images).toEqual(
-      Array(5).fill(visionEnabled ? Buffer.from('png') : undefined),
+      Array(3).fill(visionEnabled ? Buffer.from('png') : undefined),
     );
     expect(browser.screenshot).toHaveBeenCalledTimes(
-      (visionEnabled ? 5 : 0) + 2,
+      (visionEnabled ? 3 : 0) + 1,
     );
-    expect(cases.map((item) => item.verdict)).toEqual(['passed', 'passed']);
+    expect(cases.map((item) => item.verdict)).toEqual(['passed']);
   });
 }
 
@@ -213,4 +213,53 @@ test('reports screenshot input failure and closes the discovery context', async 
     }),
   ).rejects.toMatchObject({ code: 'MODEL_IMAGE' });
   expect(browser.close).toHaveBeenCalledOnce();
+});
+
+test('explores without expectations, checks or a business verdict', async () => {
+  const browser: Session = {
+    navigate: vi.fn(),
+    observe: vi.fn(async () => ({
+      url: 'http://localhost',
+      title: 'Fixture',
+      aria: 'Hello',
+      truncated: false,
+    })),
+    act: vi.fn(),
+    check: vi.fn(),
+    screenshot: vi.fn(async () => Buffer.from('png')),
+    close: vi.fn(),
+  };
+  const answers = [
+    { cases: [{ name: 'Explore', preconditions: [] }] },
+    { summary: 'Observed Hello', action: { kind: 'finish' } },
+  ];
+  const cases: ReportCase[] = [];
+  const verdict = await runEngine({
+    request: {
+      mode: 'explore',
+      target_url: 'http://localhost',
+      goal: 'Explore',
+    },
+    model: {
+      visionEnabled: false,
+      createConversation: () => ({
+        generate: async (_instruction, _input, schema) => {
+          toJSONSchema(schema);
+          return schema.parse(answers.shift());
+        },
+      }),
+    },
+    session: async () => browser,
+    signal: new AbortController().signal,
+    cases,
+    emit: vi.fn(),
+    save: () => 'evidence',
+  });
+  expect(verdict).toBeNull();
+  expect(browser.check).not.toHaveBeenCalled();
+  expect(cases[0]).toMatchObject({
+    assertions: [],
+    verdict: null,
+    reason: 'Observed Hello',
+  });
 });

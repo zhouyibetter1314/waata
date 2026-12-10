@@ -34,6 +34,7 @@ const model: ModelConfig = {
   visionEnabled: true,
 };
 const request = {
+  application_id: 'site',
   target_url: 'http://localhost/login',
   goal: 'Login',
   expected_behavior: 'Logged in',
@@ -42,6 +43,18 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'waata-runs-'));
   roots.push(root);
   const store = new Storage(root);
+  store.setPreference('catalog', {
+    applications: [
+      {
+        id: 'site',
+        name: 'Fixture',
+        base_url: 'http://localhost',
+        version: '',
+      },
+    ],
+    scenarios: [],
+    maxSteps: 16,
+  });
   const settings = new Settings(store);
   settings.save({
     models: [model, { ...model, id: 'other', model: 'other-model' }],
@@ -84,5 +97,101 @@ test('rejects missing selections and incomplete models before enqueue', async ()
   settings.save({ models: [], defaultModelId: null });
   expect(() => runs.create(request)).toThrow('配置模型');
   expect(store.list(1, 10).total).toBe(0);
+  await runs.shutdown();
+});
+
+test('requires a saved site and validates mode-specific expectations', async () => {
+  const { runs, store } = fixture();
+  expect(() => runs.create({ ...request, application_id: undefined })).toThrow(
+    '不存在',
+  );
+  expect(() =>
+    runs.create({ ...request, expected_behavior: undefined }),
+  ).toThrow();
+  const created = runs.create({
+    ...request,
+    mode: 'explore',
+    expected_behavior: undefined,
+    thinking: 'off',
+  });
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(created.run_id)).toMatchObject({
+    mode: 'explore',
+    verdict: null,
+    thinking: 'off',
+  });
+  expect(vi.mocked(openAiModel).mock.calls[0][0].thinkingEnabled).toBe(false);
+  await runs.shutdown();
+});
+
+test('keeps conversation names when an execution snapshot is updated', async () => {
+  const { runs, store } = fixture();
+  const created = runs.create({ ...request, title: 'Initial conversation' });
+  const snapshot = store.run(created.run_id);
+  runs.rename(created.run_id, 'Renamed conversation');
+  store.putRun(snapshot);
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(created.run_id)).toMatchObject({
+    title: 'Renamed conversation',
+    goal: request.goal,
+  });
+  expect(store.events(created.run_id, 0)).toContainEqual(
+    expect.objectContaining({
+      type: 'run.renamed',
+      payload: { title: 'Renamed conversation' },
+    }),
+  );
+  await runs.shutdown();
+});
+
+test('deletes a site with its records after active runs finish, keeping other sites', async () => {
+  const { runs, store } = fixture();
+  const created = runs.create(request);
+  expect(() => store.deleteSite('site')).toThrow('运行');
+  expect(
+    store.preference<{ applications: unknown[] }>('catalog')!.applications,
+  ).toHaveLength(1);
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  const artifact = store.saveEvidence(
+    {
+      run_id: created.run_id,
+      case_id: null,
+      step_id: null,
+      tool_call_id: null,
+    },
+    'observation',
+    Buffer.from('{}'),
+  );
+  store.appendChat(created.run_id, [
+    {
+      id: 'message',
+      role: 'user',
+      content: 'Question',
+      evidence_ids: [],
+      created_at: new Date().toISOString(),
+    },
+  ]);
+  store.setPreference('catalog', {
+    applications: [
+      { id: 'site', name: 'Site', base_url: 'http://localhost', version: '' },
+      { id: 'other', name: 'Other', base_url: 'http://localhost', version: '' },
+    ],
+    scenarios: [{ id: 'scenario', application_id: 'site' }],
+    maxSteps: 16,
+  });
+  store.deleteSite('site');
+  expect(store.list(1, 10).items).toEqual([]);
+  expect(() => store.run(created.run_id)).toThrow('找不到');
+  expect(() => store.artifact(artifact.artifact_id)).toThrow('找不到');
+  expect(store.preference('catalog')).toMatchObject({
+    applications: [{ id: 'other' }],
+    scenarios: [],
+  });
   await runs.shutdown();
 });

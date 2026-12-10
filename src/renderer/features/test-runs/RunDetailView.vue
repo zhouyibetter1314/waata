@@ -20,6 +20,7 @@ import {
 } from './presentation';
 import RunEventTimeline from './RunEventTimeline.vue';
 import RunEvidenceDialog from './RunEvidenceDialog.vue';
+import RunChatPanel from './RunChatPanel.vue';
 import RunReportPanel from './RunReportPanel.vue';
 import { useCatalogStore } from '../catalog/store';
 import { useRunEvents } from './useRunEvents';
@@ -111,6 +112,10 @@ function resetCancellation(): void {
 function applyRunEvent(event: PublishedEvent): void {
   const detail = run.value;
   if (detail?.run_id !== event.run_id || runId.value !== event.run_id) return;
+  if (event.type === 'run.renamed' && typeof event.payload.title === 'string') {
+    detail.title = event.payload.title;
+    return;
+  }
   if (terminalEventTypes.has(event.type)) {
     resetCancellation();
     void load(event.run_id, false);
@@ -130,7 +135,10 @@ function applyRunEvent(event: PublishedEvent): void {
   ) {
     detail.progress.total_cases = total;
   }
-  if (event.type === 'case.verified' && event.case_id) {
+  if (
+    ['case.verified', 'case.completed'].includes(event.type) &&
+    event.case_id
+  ) {
     verifiedCases.add(event.case_id);
     detail.progress.completed_cases = Math.max(
       detail.progress.completed_cases,
@@ -223,16 +231,6 @@ onBeforeUnmount(() => {
           <AppIcon name="arrow-left" :size="14" />
           <span>运行记录</span>
         </RouterLink>
-        <RouterLink
-          class="button button-secondary"
-          :to="{
-            name: 'run-create',
-            query: project ? { project: project.id } : {},
-          }"
-        >
-          <AppIcon name="plus" :size="14" />
-          <span>新建测试</span>
-        </RouterLink>
       </div>
 
       <article class="user-message" aria-label="你的测试请求">
@@ -240,8 +238,11 @@ onBeforeUnmount(() => {
           <span class="message-label">你</span>
           <time class="message-time">{{ formatDate(run.created_at) }}</time>
         </div>
-        <h1>{{ run.goal }}</h1>
-        <p class="expected-copy">
+        <h1>{{ run.title ?? run.goal }}</h1>
+        <p v-if="run.title" class="expected-copy">
+          <strong>测试目标</strong>{{ run.goal }}
+        </p>
+        <p v-if="run.mode !== 'explore'" class="expected-copy">
           <strong>预期结果</strong>{{ run.expected_behavior }}
         </p>
         <details class="request-details">
@@ -251,8 +252,14 @@ onBeforeUnmount(() => {
             <dd>
               <code>{{ run.target_url }}</code>
             </dd>
-            <dt v-if="project">项目</dt>
+            <dt v-if="project">测试站点</dt>
             <dd v-if="project">{{ project.name }}</dd>
+            <dt>测试模式</dt>
+            <dd>{{ run.mode === 'explore' ? '探索' : '验证' }}</dd>
+            <dt v-if="run.model_name">运行模型</dt>
+            <dd v-if="run.model_name">
+              {{ run.model_name }} / {{ run.thinking }}
+            </dd>
             <dt>Run ID</dt>
             <dd>
               <code>{{ run.run_id }}</code>
@@ -308,10 +315,15 @@ onBeforeUnmount(() => {
               :tone="run.verdict"
               :label="`业务判定 · ${verdictLabels[run.verdict]}`"
             />
-            <span v-else-if="isTerminal" class="badge badge-neutral"
+            <span
+              v-else-if="isTerminal && run.mode !== 'explore'"
+              class="badge badge-neutral"
               >未产生业务判定</span
             >
           </div>
+          <p v-if="run.result_summary" class="chat-result-summary">
+            {{ run.result_summary }}
+          </p>
           <p v-if="resultCopy">{{ resultCopy }}</p>
           <small v-if="run.error" class="result-error-code"
             >错误码 <code>{{ run.error.code }}</code></small
@@ -363,6 +375,12 @@ onBeforeUnmount(() => {
           />
         </div>
       </article>
+      <RunChatPanel
+        v-if="isTerminal"
+        :key="`chat-${run.run_id}`"
+        :run="run"
+        @evidence="(title, ids) => evidenceDialog?.open(title, ids)"
+      />
       <RunEvidenceDialog :key="run.run_id" ref="evidenceDialog" />
     </template>
   </section>

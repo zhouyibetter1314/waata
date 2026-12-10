@@ -64,7 +64,20 @@ export const planSchema = z.object({
           .max(8),
       }),
     )
-    .max(8),
+    .length(1),
+});
+
+export const explorationPlanSchema = z.object({
+  cases: z
+    .array(
+      z.object({
+        name: shortText,
+        preconditions: z.array(shortText).max(8),
+        expected: z.literal('').default(''),
+        checkpoints: z.array(z.never()).length(0).default([]),
+      }),
+    )
+    .length(1),
 });
 
 export const actionSchema = z.discriminatedUnion('kind', [
@@ -83,6 +96,11 @@ export const decisionSchema = z.object({
   summary: shortText,
   action: actionSchema,
 });
+
+export const explorationDecisionSchema = decisionSchema.refine(
+  (decision) => decision.action.kind !== 'inspect',
+  'Exploration does not inspect verification checkpoints',
+);
 
 export type LocatorSpec = z.infer<typeof locator>;
 export type Condition = z.infer<typeof condition>;

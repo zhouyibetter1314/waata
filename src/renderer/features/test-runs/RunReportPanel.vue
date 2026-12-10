@@ -157,7 +157,7 @@ watch(
               :label="statusLabels[report.status]"
             />
           </div>
-          <div>
+          <div v-if="report.mode !== 'explore'">
             <span>总体判定</span>
             <StateBadge
               v-if="report.verdict"
@@ -302,7 +302,11 @@ watch(
               :tone="testCase.verdict"
               :label="verdictLabels[testCase.verdict]"
             />
-            <span v-else class="badge badge-neutral">未判定</span>
+            <span
+              v-else-if="report.mode !== 'explore'"
+              class="badge badge-neutral"
+              >未判定</span
+            >
           </header>
           <p>{{ testCase.expected_behavior }}</p>
           <p v-if="testCase.reason">{{ testCase.reason }}</p>
@@ -311,7 +315,9 @@ watch(
               {{ item }}
             </li>
           </ul>
-          <h4>断言复核（{{ testCase.assertions.length }}）</h4>
+          <h4 v-if="report.mode !== 'explore'">
+            断言复核（{{ testCase.assertions.length }}）
+          </h4>
           <div
             v-for="(assertion, index) in testCase.assertions"
             :key="assertion.assertion_id"

@@ -26,9 +26,6 @@ const catalog = useCatalogStore();
 const project = computed(() =>
   catalog.applications.find((item) => item.id === route.query.project),
 );
-const projectQuery = computed(() =>
-  project.value ? { project: project.value.id } : {},
-);
 const search = ref('');
 const statusFilter = ref<RunStatus | ''>('');
 const deleting = ref('');
@@ -44,6 +41,7 @@ const visibleItems = computed(() => {
       !statusFilter.value || run.status === statusFilter.value;
     const matchesSearch =
       !query ||
+      (run.title ?? run.goal).toLocaleLowerCase('zh-CN').includes(query) ||
       run.goal.toLocaleLowerCase('zh-CN').includes(query) ||
       run.target_url.toLocaleLowerCase('zh-CN').includes(query) ||
       run.run_id.toLocaleLowerCase('zh-CN').includes(query);
@@ -119,13 +117,6 @@ async function remove(run: RunSummary): Promise<void> {
           查看所有测试任务的生命周期状态和业务判定，按 Run ID 追踪执行结果。
         </p>
       </div>
-      <RouterLink
-        class="button button-primary"
-        :to="{ name: 'run-create', query: projectQuery }"
-      >
-        <AppIcon name="plus" :size="14" />
-        <span>创建测试</span>
-      </RouterLink>
     </div>
 
     <div class="metric-strip" aria-label="当前页运行概览">
@@ -189,7 +180,7 @@ async function remove(run: RunSummary): Promise<void> {
             class="text-button text-button-accent toolbar-filter-reset"
             :to="{ name: 'run-list' }"
           >
-            查看所有项目的记录
+            查看所有测试站点的记录
           </RouterLink>
         </div>
         <div class="toolbar-actions">
@@ -237,16 +228,9 @@ async function remove(run: RunSummary): Promise<void> {
       <EmptyState
         v-else-if="!store.error && !store.items.length"
         title="还没有测试任务"
-        description="创建第一个自然语言 Web 测试任务，运行记录会显示在这里。"
+        description="点击左侧站点旁的加号，新建测试会话。"
         icon="inbox"
-      >
-        <RouterLink
-          class="button button-primary"
-          :to="{ name: 'run-create', query: projectQuery }"
-        >
-          创建任务
-        </RouterLink>
-      </EmptyState>
+      />
       <EmptyState
         v-else-if="!store.error && !visibleItems.length"
         title="没有匹配的任务"
@@ -278,7 +262,9 @@ async function remove(run: RunSummary): Promise<void> {
           <tbody>
             <tr v-for="run in visibleItems" :key="run.run_id">
               <td class="run-title-cell">
-                <RouterLink :to="runLocation(run)">{{ run.goal }}</RouterLink>
+                <RouterLink :to="runLocation(run)">{{
+                  run.title ?? run.goal
+                }}</RouterLink>
                 <div class="run-meta-line">
                   <span>{{ run.target_url }}</span>
                   <small>{{ run.run_id }}</small>

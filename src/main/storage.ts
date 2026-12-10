@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type {
   ArtifactView,
+  ChatMessage,
+  Catalog,
   PublishedEvent,
   RunDetail,
   RunReport,
@@ -23,6 +25,10 @@ export class Storage {
       CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS runs (
         id TEXT PRIMARY KEY, created TEXT NOT NULL, detail TEXT NOT NULL, report TEXT
+      );
+      CREATE TABLE IF NOT EXISTS chat_messages (
+        run_id TEXT NOT NULL, sequence INTEGER NOT NULL, body TEXT NOT NULL,
+        PRIMARY KEY (run_id, sequence)
       );
       CREATE TABLE IF NOT EXISTS events (
         run_id TEXT REFERENCES runs(id) ON DELETE CASCADE,
@@ -65,7 +71,7 @@ export class Storage {
     this.db
       .prepare(
         `INSERT INTO runs VALUES (?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET detail = excluded.detail, report = COALESCE(excluded.report, runs.report)`,
+      ON CONFLICT(id) DO UPDATE SET detail = CASE WHEN json_type(runs.detail, '$.title') = 'text' THEN json_set(excluded.detail, '$.title', json_extract(runs.detail, '$.title')) ELSE excluded.detail END, report = COALESCE(excluded.report, runs.report)`,
       )
       .run(
         run.run_id,
@@ -121,9 +127,89 @@ export class Storage {
       .map((row) => JSON.parse(String(row.detail)));
   }
 
-  deleteRun(id: string) {
+  chat(id: string): ChatMessage[] {
+    this.run(id);
+    return this.db
+      .prepare(
+        'SELECT body FROM chat_messages WHERE run_id = ? ORDER BY sequence',
+      )
+      .all(id)
+      .map((row) => JSON.parse(String(row.body)));
+  }
+
+  /** Commit the exchange together so a failed request can be retried without duplicate user messages. */
+  appendChat(id: string, messages: ChatMessage[]) {
+    this.transaction(() => {
+      this.run(id);
+      const row = this.db
+        .prepare(
+          'SELECT max(sequence) AS last FROM chat_messages WHERE run_id = ?',
+        )
+        .get(id);
+      let sequence = Number(row?.last ?? 0);
+      const insert = this.db.prepare(
+        'INSERT INTO chat_messages VALUES (?, ?, ?)',
+      );
+      for (const message of messages)
+        insert.run(id, ++sequence, JSON.stringify(message));
+    });
+  }
+
+  /** Keep the display name independent of execution snapshots that are still being written. */
+  renameRun(id: string, title: string) {
+    this.run(id);
+    this.db
+      .prepare(
+        "UPDATE runs SET detail = json_set(detail, '$.title', ?) WHERE id = ?",
+      )
+      .run(title, id);
+  }
+
+  siteRuns(id: string): RunDetail[] {
+    return this.db
+      .prepare(
+        "SELECT detail FROM runs WHERE json_extract(detail, '$.application_id') = ?",
+      )
+      .all(id)
+      .map((row) => JSON.parse(String(row.detail)));
+  }
+
+  private deleteRunRows(id: string) {
+    this.db.prepare('DELETE FROM chat_messages WHERE run_id = ?').run(id);
+    this.db.prepare('DELETE FROM events WHERE run_id = ?').run(id);
+    this.db.prepare('DELETE FROM evidence WHERE run_id = ?').run(id);
     this.db.prepare('DELETE FROM runs WHERE id = ?').run(id);
+  }
+
+  deleteRun(id: string) {
+    this.transaction(() => this.deleteRunRows(id));
     rmSync(join(this.evidence, id), { recursive: true, force: true });
+  }
+
+  /** Commit catalog and conversation removal together before cleaning their evidence directories. */
+  deleteSite(id: string) {
+    const catalog = this.preference<Catalog>('catalog');
+    if (!catalog?.applications.some((site) => site.id === id))
+      throw new DesktopError('SITE_NOT_FOUND', '找不到测试站点', 404);
+    const runs = this.siteRuns(id);
+    if (runs.some((run) => ['queued', 'running'].includes(run.status)))
+      throw new DesktopError(
+        'SITE_BUSY',
+        '请先结束站点下正在排队或运行的测试',
+        409,
+      );
+    this.transaction(() => {
+      for (const run of runs) this.deleteRunRows(run.run_id);
+      this.setPreference('catalog', {
+        ...catalog,
+        applications: catalog.applications.filter((site) => site.id !== id),
+        scenarios: catalog.scenarios.filter(
+          (scenario) => scenario.application_id !== id,
+        ),
+      });
+    });
+    for (const run of runs)
+      rmSync(join(this.evidence, run.run_id), { recursive: true, force: true });
   }
 
   append(event: Omit<PublishedEvent, 'sequence'>): PublishedEvent {
