@@ -20,6 +20,4 @@ Playwright 默认在 `~/.cache/ms-playwright` 查找被测 Chromium。通过 Pyt
 
 设置和报告保存在 Electron 用户数据目录。可执行测试和证据保存在本机，选用远程模型时，模型会收到脱敏请求与必要的页面观察。
 
-- [产品规约、架构与验收](openspec/README.md)
-- [桌面接口参考](openspec/interfaces.md)
 - [开发检查](CONTRIBUTING.md)

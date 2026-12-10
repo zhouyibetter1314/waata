@@ -1,12 +1,10 @@
 # waata 团队协作
 
-从 `main` 创建功能分支。行为变更关联 [能力规约](openspec/README.md#当前能力)中的需求编号与场景，公共接口变更同步更新 [接口参考](openspec/interfaces.md)、源模型、运行时校验、样例和检查。使用 Conventional Commits，保持每个提交独立且聚焦。
+从 `main` 创建功能分支。使用 Conventional Commits，保持每个提交独立且聚焦。
 
-## 规约驱动开发
+## 文档维护
 
-从 [OpenSpec 入口](openspec/README.md#如何使用)阅读当前能力。使用 `$openspec-propose` 描述行为变更，评审 proposal、specs、design 和 tasks 后用 `$openspec-apply-change` 实现。完成场景验收并记录验证结果后，用 `$openspec-archive-change` 合入当前规约。
-
-例如改进取消后的部分报告展示，先引用 RUN-002 和 REP-001，写清排队取消与运行中取消的用户结果，再同步接口与测试。当前行为中有争议的设计先记录证据与待决事项，形成后续提案。
+项目文档由人工维护。修改行为前阅读相关文档，公共接口变更同步更新接口说明、源模型、运行时校验、样例和检查。
 
 ## 开发检查
 
@@ -15,7 +13,6 @@
 在仓库根目录运行：
 
 ```sh
-npm run spec:check
 npm run typecheck
 npm run lint
 npm test
