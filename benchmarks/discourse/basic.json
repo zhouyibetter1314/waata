@@ -1,0 +1,902 @@
+{
+  "schema_version": 1,
+  "app": "discourse",
+  "app_version": "2025.12.0-latest",
+  "app_commit": "3e7317b3344cca6c6510a32cc4c5c0f540132ad9",
+  "tier": "basic",
+  "cases": [
+    {
+      "id": "DSC-B01",
+      "title": "Create one topic and verify its persisted title, body, and category",
+      "difficulty": "basic",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Create a topic in the Discourse category 'WAATA Lab' with a unique title and the requested first-post text, then reopen it.",
+        "expected_behavior": "The category contains exactly one topic with the requested title and first-post text. Both values remain visible after reopening."
+      },
+      "fixture": {
+        "preconditions": [
+          "The Discourse category 'WAATA Lab' is available and no topic named 'DSC-B01 Topic {{run_tag}}' exists."
+        ],
+        "setup": [
+          "Create the uniquely named topic during the case. Remove only that topic during fixture cleanup."
+        ],
+        "reset": [
+          "Create the uniquely named topic during the case. Remove only that topic during fixture cleanup."
+        ],
+        "placeholders": [
+          "run_tag"
+        ]
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The topic title, post body, and category match the request after reopening."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 10,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-B01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-B01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/c/waata-lab/5",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The Discourse category page shows its heading and New Topic control.",
+              "screenshot_ref": "DSC-B01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "New Topic",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The topic composer opens with title and post fields.",
+              "screenshot_ref": "DSC-B01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Topic title",
+            "params": {
+              "value": "DSC-B01 Topic 12112145-d4cf"
+            },
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The title field contains the unique fixture title.",
+              "screenshot_ref": "DSC-B01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "First post body",
+            "params": {
+              "value": "The release review checklist is ready for 12112145-d4cf."
+            },
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The post editor contains the requested body.",
+              "screenshot_ref": "DSC-B01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Create Topic",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The new topic opens in the Discourse forum.",
+              "screenshot_ref": "DSC-B01/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Topic title, first post, and category",
+            "params": {
+              "checkpoint": "The saved topic has the exact title and body in WAATA Lab.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-b01-topic-12112145-d4cf/128",
+              "summary": "Title matched=True; first-post body matched=True; Discourse category matched=True.",
+              "screenshot_ref": "DSC-B01/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "navigate",
+            "target": "/t/dsc-b01-topic-12112145-d4cf/128",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b01-topic-12112145-d4cf/128",
+              "summary": "Reopening the created topic retains its rendered title and first post.",
+              "screenshot_ref": "DSC-B01/step-12.png"
+            }
+          }
+        ],
+        "observed_actual": "The Discourse forum created 'DSC-B01 Topic 12112145-d4cf' in WAATA Lab and displayed the expected first-post body after reopening.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-B02",
+      "title": "Reply to the exact topic as the member account",
+      "difficulty": "basic",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "multi_page",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Reply to the Discourse topic 'DSC-B02 Reply Target {{run_tag}}' with the requested text.",
+        "expected_behavior": "The target topic displays exactly one new reply with the requested text, attributed to the signed-in member, after reopening."
+      },
+      "fixture": {
+        "preconditions": [
+          "An open topic named 'DSC-B02 Reply Target {{run_tag}}' exists and has no reply containing the test text."
+        ],
+        "setup": [
+          "Prepare the target topic as an administrator. Delete only this case-owned topic after the run."
+        ],
+        "reset": [
+          "Prepare the target topic as an administrator. Delete only this case-owned topic after the run."
+        ],
+        "placeholders": [
+          "run_tag"
+        ]
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Post 2 contains the exact reply and displays the member's account name."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "shared-auth/dc_member-login.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized member account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The member password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the member role.",
+              "screenshot_ref": "shared-auth/dc_member-home.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in local role session opens on the Discourse home page. Credentials were entered during suite setup and are omitted from this case trace.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/t/dsc-b02-reply-target-12111941-95e8/117",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b02-reply-target-12111941-95e8/117",
+              "summary": "The prepared Discourse topic opens with its first post and Reply control.",
+              "screenshot_ref": "DSC-B02/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Reply",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b02-reply-target-12111941-95e8/117",
+              "summary": "The reply composer opens for the target topic.",
+              "screenshot_ref": "DSC-B02/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Reply body",
+            "params": {
+              "value": "Member reply 12111941-95e8"
+            },
+            "observation": {
+              "url_path": "/t/dsc-b02-reply-target-12111941-95e8/117",
+              "summary": "The reply editor contains the requested response.",
+              "screenshot_ref": "DSC-B02/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Reply",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b02-reply-target-12111941-95e8/117",
+              "summary": "The member reply appears under the first post.",
+              "screenshot_ref": "DSC-B02/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "navigate",
+            "target": "/t/dsc-b02-reply-target-12111941-95e8/117",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b02-reply-target-12111941-95e8/117",
+              "summary": "Reopening the topic retains the newly submitted reply.",
+              "screenshot_ref": "DSC-B02/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Post 2 body and author",
+            "params": {
+              "checkpoint": "Post 2 contains the exact reply and is attributed to Member Fixture.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-b02-reply-target-12111941-95e8/117",
+              "summary": "Reply body matched=True; member attribution matched=True.",
+              "screenshot_ref": "DSC-B02/step-11.png"
+            }
+          }
+        ],
+        "observed_actual": "The member reply persisted as post 2 and was attributed to Member Fixture.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-B03",
+      "title": "Like the first post once and verify the state after reopening",
+      "difficulty": "basic",
+      "test_type": "boundary",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Like the first post in 'DSC-B03 Like Target {{run_tag}}' once and reopen the topic.",
+        "expected_behavior": "The first post shows the member's active liked state after reopening. The test then removes its own like and verifies that the original Like action returns."
+      },
+      "fixture": {
+        "preconditions": [
+          "The target topic is open, its first post is administrator-authored, and the member has not liked it."
+        ],
+        "setup": [
+          "Prepare the target topic as an administrator. Remove the test like and delete only this case-owned topic after the run."
+        ],
+        "reset": [
+          "Prepare the target topic as an administrator. Remove the test like and delete only this case-owned topic after the run."
+        ],
+        "placeholders": [
+          "run_tag"
+        ]
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Undo like is visible after reopening. After cleanup, the Like action is available again."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 7,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "shared-auth/dc_member-login.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized member account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The member password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the member role.",
+              "screenshot_ref": "shared-auth/dc_member-home.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in local role session opens on the Discourse home page. Credentials were entered during suite setup and are omitted from this case trace.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/t/dsc-b03-like-target-12111941-95e8/118",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b03-like-target-12111941-95e8/118",
+              "summary": "The target Discourse topic opens with the administrator's first post.",
+              "screenshot_ref": "DSC-B03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Like on post 1",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b03-like-target-12111941-95e8/118",
+              "summary": "The member likes the first post once.",
+              "screenshot_ref": "DSC-B03/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "navigate",
+            "target": "/t/dsc-b03-like-target-12111941-95e8/118",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-b03-like-target-12111941-95e8/118",
+              "summary": "Reopening the topic reloads the first-post reaction state.",
+              "screenshot_ref": "DSC-B03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "verify",
+            "target": "First-post reaction",
+            "params": {
+              "checkpoint": "The first post exposes Undo like after reopening.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-b03-like-target-12111941-95e8/118",
+              "summary": "Undo like control present=True.",
+              "screenshot_ref": "DSC-B03/step-09.png"
+            }
+          }
+        ],
+        "observed_actual": "The first-post like persisted after reopening. The test then removed its own like and verified the original Like control returned.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-B04",
+      "title": "Try to publish a topic in 'WAATA Lab' with a body but no title",
+      "difficulty": "basic",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Try to publish a topic in 'WAATA Lab' with a body but no title.",
+        "expected_behavior": "Discourse rejects the blank-title submission and does not create a topic."
+      },
+      "fixture": {
+        "preconditions": [
+          "The member can create topics in 'WAATA Lab'. No topic with the run's fixture marker exists."
+        ],
+        "setup": [
+          "Use a unique body marker. Confirm that no topic was created and leave the category unchanged."
+        ],
+        "reset": [
+          "Use a unique body marker. Confirm that no topic was created and leave the category unchanged."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The composer prevents or rejects publication, and no new topic page opens."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 7,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "shared-auth/dc_member-login.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized member account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The member password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the member role.",
+              "screenshot_ref": "shared-auth/dc_member-home.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in local role session opens on the Discourse home page. Credentials were entered during suite setup and are omitted from this case trace.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/c/waata-lab/5",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The Discourse category page is available for a blank-title submission test.",
+              "screenshot_ref": "DSC-B04/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "New Topic",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The topic composer opens.",
+              "screenshot_ref": "DSC-B04/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "First post body",
+            "params": {
+              "value": "Body without a title 12111941-95e8"
+            },
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The post body is filled while the title remains blank.",
+              "screenshot_ref": "DSC-B04/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "verify",
+            "target": "Topic composer validation",
+            "params": {
+              "checkpoint": "A blank title is rejected and no topic is published.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "Create disabled=False; topic page opened=False; validation shown=True.",
+              "screenshot_ref": "DSC-B04/step-09.png"
+            }
+          }
+        ],
+        "observed_actual": "Discourse kept the blank-title submission from creating a topic. Create disabled=False; validation message shown=True.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-B05",
+      "title": "Compose a uniquely named topic in 'WAATA Lab', discard it before publishing, and check the category list",
+      "difficulty": "basic",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Compose a uniquely named topic in 'WAATA Lab', discard it before publishing, and check the category list.",
+        "expected_behavior": "The composer closes without publishing the draft, and the unique title does not appear in the category."
+      },
+      "fixture": {
+        "preconditions": [
+          "The category is available and the unique draft title has not been used."
+        ],
+        "setup": [
+          "Do not publish the draft. Confirm it is absent from the category list."
+        ],
+        "reset": [
+          "Do not publish the draft. Confirm it is absent from the category list."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The unique draft title is absent from the Discourse topic list after discarding."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 11,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-B05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-B05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/c/waata-lab/5",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The Discourse category page opens before composing a draft.",
+              "screenshot_ref": "DSC-B05/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "New Topic",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The topic composer opens.",
+              "screenshot_ref": "DSC-B05/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Topic title",
+            "params": {
+              "value": "DSC B05 Discarded draft 12112117-a30a"
+            },
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The draft title is entered.",
+              "screenshot_ref": "DSC-B05/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "First post body",
+            "params": {
+              "value": "This draft must not be published."
+            },
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The draft body is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Discard",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The composer asks whether to discard the unsaved draft.",
+              "screenshot_ref": "DSC-B05/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Confirm Discard",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The unsaved topic draft is discarded.",
+              "screenshot_ref": "DSC-B05/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "navigate",
+            "target": "/c/waata-lab/5",
+            "params": {},
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "The category list is reopened to confirm the draft was not published.",
+              "screenshot_ref": "DSC-B05/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "verify",
+            "target": "Category topic list",
+            "params": {
+              "checkpoint": "The discarded draft is absent from the Discourse topic list.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/c/waata-lab/5",
+              "summary": "Discarded draft visible in the topic list=False.",
+              "screenshot_ref": "DSC-B05/step-13.png"
+            }
+          }
+        ],
+        "observed_actual": "Discard closed the composer without publishing the draft. The unique draft title was absent from the category list.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}

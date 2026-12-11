@@ -1,0 +1,1048 @@
+{
+  "schema_version": 1,
+  "app": "discourse",
+  "app_version": "2025.12.0-latest",
+  "app_commit": "3e7317b3344cca6c6510a32cc4c5c0f540132ad9",
+  "tier": "intermediate",
+  "cases": [
+    {
+      "id": "DSC-I01",
+      "title": "Save the member text-size preference as Larger",
+      "difficulty": "intermediate",
+      "test_type": "boundary",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "custom_widget",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Cycle the Interface text-size setting from Normal to Larger, save and reopen it, then restore Normal and confirm the saved reset.",
+        "expected_behavior": "Larger remains selected after reopening. After the final save and reopen, Normal is selected again."
+      },
+      "fixture": {
+        "preconditions": [
+          "The dedicated Discourse fixture account and English UI are available."
+        ],
+        "setup": [
+          "Prepare only the unique records needed by this case using a new run tag."
+        ],
+        "reset": [
+          "Remove only case-owned invitations or restore the member preference before cleanup."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The Larger preference persists after reopening, and cleanup restores the original account preference."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 13,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-I01/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-I01/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/u/waata_member/preferences/interface",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The member's Discourse Interface preferences page opens.",
+              "screenshot_ref": "DSC-I01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Interface text-size selector",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The text-size options open.",
+              "screenshot_ref": "DSC-I01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Larger text-size option",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The Interface preview changes to Larger.",
+              "screenshot_ref": "DSC-I01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "verify",
+            "target": "Interface preview",
+            "params": {
+              "checkpoint": "The page root reflects Larger before saving.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Larger preview active=True.",
+              "screenshot_ref": "DSC-I01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Save changes",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The Interface preference is saved.",
+              "screenshot_ref": "DSC-I01/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "navigate",
+            "target": "/u/waata_member/preferences/interface",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Reopening Interface preferences reloads the stored text-size selection.",
+              "screenshot_ref": "DSC-I01/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "verify",
+            "target": "Saved text-size preference",
+            "params": {
+              "checkpoint": "Larger remains selected after reopening preferences.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Larger preference persisted=True.",
+              "screenshot_ref": "DSC-I01/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "click",
+            "target": "Interface text-size selector",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The text-size options reopen for the return transition.",
+              "screenshot_ref": "DSC-I01/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "click",
+            "target": "Normal text-size option",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Normal is selected for the return transition.",
+              "screenshot_ref": "DSC-I01/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "click",
+            "target": "Save changes",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The Normal text-size preference is saved.",
+              "screenshot_ref": "DSC-I01/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "navigate",
+            "target": "/u/waata_member/preferences/interface",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Reopening Interface preferences reloads the restored Normal setting.",
+              "screenshot_ref": "DSC-I01/step-16.png"
+            }
+          },
+          {
+            "step": 17,
+            "action": "verify",
+            "target": "Restored text-size preference",
+            "params": {
+              "checkpoint": "Normal remains selected after the return save and reload.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Normal preference persisted=True.",
+              "screenshot_ref": "DSC-I01/step-17.png"
+            }
+          }
+        ],
+        "observed_actual": "Larger persisted after reopening. The original text-size preference (normal) was restored=True.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-I02",
+      "title": "Edit the member's existing reply without changing its target post",
+      "difficulty": "intermediate",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Edit your reply in the prepared topic, reopen the topic, and verify that the revised text replaced the original reply body.",
+        "expected_behavior": "The same member reply retains its identity and displays the revised text after reopening."
+      },
+      "fixture": {
+        "preconditions": [
+          "The dedicated Discourse fixture account and English UI are available."
+        ],
+        "setup": [
+          "Prepare only the unique records needed by this case using a new run tag."
+        ],
+        "reset": [
+          "Remove only case-owned invitations or restore the member preference before cleanup."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Post 2 keeps its identity and displays the exact replacement body after reopening."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "shared-auth/dc_member-login.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "shared-auth/dc_member-home.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": "shared-auth/dc_member-home.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/t/dsc-i02-edit-reply-target-12111941-95e8/119",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i02-edit-reply-target-12111941-95e8/119",
+              "summary": "The prepared topic opens with the member-owned reply at post 2.",
+              "screenshot_ref": "DSC-I02/step-02.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Edit on post 2",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i02-edit-reply-target-12111941-95e8/119",
+              "summary": "The editor opens for the member's reply.",
+              "screenshot_ref": "DSC-I02/step-03.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "fill",
+            "target": "Reply body",
+            "params": {
+              "value": "Revised member reply 12111941-95e8"
+            },
+            "observation": {
+              "url_path": "/t/dsc-i02-edit-reply-target-12111941-95e8/119",
+              "summary": "The reply editor contains the revised text.",
+              "screenshot_ref": "DSC-I02/step-04.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Save Edit",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i02-edit-reply-target-12111941-95e8/119/2",
+              "summary": "The edited reply is saved.",
+              "screenshot_ref": "DSC-I02/step-05.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "navigate",
+            "target": "/t/dsc-i02-edit-reply-target-12111941-95e8/119",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i02-edit-reply-target-12111941-95e8/119",
+              "summary": "Reopening the topic reloads the edited reply.",
+              "screenshot_ref": "DSC-I02/step-06.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Post 2 body",
+            "params": {
+              "checkpoint": "Post 2 contains the revised reply after reopening.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-i02-edit-reply-target-12111941-95e8/119",
+              "summary": "Revised reply persisted=True.",
+              "screenshot_ref": "DSC-I02/step-07.png"
+            }
+          }
+        ],
+        "observed_actual": "Post 2 retained its id while the revised text persisted. The original fixture body was restored=True.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-I03",
+      "title": "Leave an unsaved text-size preview and verify the stored preference",
+      "difficulty": "intermediate",
+      "test_type": "negative",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "custom_widget",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Change the text-size preview without saving, leave the preference page, and confirm the stored preference remains Normal.",
+        "expected_behavior": "The temporary Larger preview is discarded. Reopening Interface preferences shows the stored Normal setting."
+      },
+      "fixture": {
+        "preconditions": [
+          "The member Interface text-size preference is stored as Normal."
+        ],
+        "setup": [
+          "Record the current Interface preference and set Normal if needed."
+        ],
+        "reset": [
+          "Leave the stored Interface text-size preference at its recorded pre-run value."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The Larger preview is not saved. After leaving and reopening Interface preferences, Normal remains the stored setting."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 11,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-I03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-I03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/u/waata_member/preferences/interface",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The member's Interface preferences show the stored Normal text size.",
+              "screenshot_ref": "DSC-I03/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Interface text-size selector",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The text-size options open.",
+              "screenshot_ref": "DSC-I03/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Larger text-size option",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The unsaved preview changes to Larger.",
+              "screenshot_ref": "DSC-I03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "verify",
+            "target": "Unsaved Larger preview",
+            "params": {
+              "checkpoint": "The page previews Larger before saving.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Larger preview active=True.",
+              "screenshot_ref": "DSC-I03/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "Interface text-size selector",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The text-size options reopen for another unsaved change.",
+              "screenshot_ref": "DSC-I03/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "click",
+            "target": "Smaller text-size option",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "The unsaved preview changes to Smaller.",
+              "screenshot_ref": "DSC-I03/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "verify",
+            "target": "Unsaved Smaller preview",
+            "params": {
+              "checkpoint": "The page previews Smaller before leaving the form.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Smaller preview active=True.",
+              "screenshot_ref": "DSC-I03/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "navigate",
+            "target": "/",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The member leaves Interface preferences without selecting Save changes.",
+              "screenshot_ref": "DSC-I03/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "navigate",
+            "target": "/u/waata_member/preferences/interface",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Reopening Interface preferences reloads the saved preference.",
+              "screenshot_ref": "DSC-I03/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "verify",
+            "target": "Stored text-size preference",
+            "params": {
+              "checkpoint": "The unsaved previews did not change the stored Normal setting.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_member/preferences/interface",
+              "summary": "Normal remains stored=True.",
+              "screenshot_ref": "DSC-I03/step-15.png"
+            }
+          }
+        ],
+        "observed_actual": "Larger and Smaller previews were selected without saving. After leaving and reopening the page, Normal remained the stored setting.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-I04",
+      "title": "Convert an ordinary first post into a Wiki and verify its content",
+      "difficulty": "intermediate",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "custom_widget",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_admin",
+        "goal": "Convert the ordinary first post of the prepared topic to a Wiki, reopen the topic, and verify that its existing body is unchanged.",
+        "expected_behavior": "The first post displays the Wiki marker after reopening and retains its exact original body."
+      },
+      "fixture": {
+        "preconditions": [
+          "The dedicated Discourse fixture account and English UI are available."
+        ],
+        "setup": [
+          "Create one ordinary first-post topic with a unique run-tagged title and body."
+        ],
+        "reset": [
+          "Remove the case-owned topic after recording the Wiki state and confirm it is no longer accessible."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The first post shows Wiki status and its exact pre-conversion body after reopening."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 9,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "shared-auth/dc_admin-login.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "shared-auth/dc_admin-home.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": "shared-auth/dc_admin-home.png"
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+              "summary": "The prepared ordinary first post opens in Discourse.",
+              "screenshot_ref": "DSC-I04/step-02.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "More on post 1",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+              "summary": "The first-post actions menu opens.",
+              "screenshot_ref": "DSC-I04/step-03.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Post admin actions",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+              "summary": "The first-post administration menu opens.",
+              "screenshot_ref": "DSC-I04/step-04.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Make Wiki",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+              "summary": "The ordinary first post is converted to a Wiki.",
+              "screenshot_ref": "DSC-I04/step-05.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "navigate",
+            "target": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+              "summary": "Reopening the topic reloads the Wiki state.",
+              "screenshot_ref": "DSC-I04/step-06.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "First-post Wiki state and body",
+            "params": {
+              "checkpoint": "The original first-post body remains and the Wiki marker is visible.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-i04-ordinary-wiki-target-12111941-95e8/121",
+              "summary": "Wiki marker present=True; body retained=True.",
+              "screenshot_ref": "DSC-I04/step-07.png"
+            }
+          }
+        ],
+        "observed_actual": "The first post retained its body after conversion to Wiki. The Wiki status was removed for reset=True.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-I05",
+      "title": "Create a local link invitation with one use and a seven-day expiry",
+      "difficulty": "intermediate",
+      "test_type": "positive",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog",
+        "persistence_reload",
+        "intermediate_assertion"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_admin",
+        "goal": "Create a one-use invitation with a seven-day expiry, reopen its edit form, and verify the saved description and maximum uses.",
+        "expected_behavior": "Pending shows exactly one matching invitation with zero of one redemptions. Its edit form retains the description, one-use limit, and seven-day expiry."
+      },
+      "fixture": {
+        "preconditions": [
+          "The dedicated Discourse fixture account and English UI are available."
+        ],
+        "setup": [
+          "Prepare only the unique records needed by this case using a new run tag."
+        ],
+        "reset": [
+          "Remove only case-owned invitations or restore the member preference before cleanup."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The Pending list shows the exact description and zero of one redemptions. The selected expiry is seven days."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 11,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-I05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-I05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/u/waata_admin/invited/pending",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The administrator's Discourse Pending invitations page opens.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Invite",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The invitation modal opens.",
+              "screenshot_ref": "DSC-I05/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Edit link options",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The advanced link invitation fields are shown.",
+              "screenshot_ref": "DSC-I05/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "Description",
+            "params": {
+              "value": "DSC-I05 Create invite 12112108-bb38"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The unique invitation description is entered.",
+              "screenshot_ref": "DSC-I05/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "fill",
+            "target": "Max uses",
+            "params": {
+              "value": "1"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The invitation is limited to one redemption.",
+              "screenshot_ref": "DSC-I05/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "select_option",
+            "target": "Expire after",
+            "params": {
+              "value": "7"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The native expiry selector is set to seven days.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Create link",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The invitation is created. Its URL and short code are not captured.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 13,
+            "action": "verify",
+            "target": "Pending invitation description and usage",
+            "params": {
+              "checkpoint": "The matching Pending row shows the exact description and zero of one redemptions.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "Unique description row found; zero of one usage visible=True.",
+              "screenshot_ref": "DSC-I05/step-13.png"
+            }
+          }
+        ],
+        "observed_actual": "The Discourse invitation was created with one use and a seven-day expiry. Pending displayed zero of one redemptions. The link and short code were not recorded.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}
