@@ -1,0 +1,978 @@
+{
+  "schema_version": 1,
+  "app": "discourse",
+  "app_version": "2025.12.0-latest",
+  "app_commit": "3e7317b3344cca6c6510a32cc4c5c0f540132ad9",
+  "tier": "advanced",
+  "cases": [
+    {
+      "id": "DSC-A01",
+      "title": "Enforce member edit permissions for ordinary posts while allowing the Wiki edit",
+      "difficulty": "advanced",
+      "test_type": "permission",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "multi_role",
+        "multi_page",
+        "custom_widget",
+        "persistence_reload"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "As a regular member, inspect an administrator-owned ordinary post and Wiki post. Confirm the ordinary post cannot be edited, then edit the Wiki post.",
+        "expected_behavior": "The ordinary post has no Edit action for the member. The Wiki post can be edited, and its revised body persists while Wiki status remains active."
+      },
+      "fixture": {
+        "preconditions": [
+          "The member is Trust Level 1. An administrator owns one ordinary post and one Wiki first post."
+        ],
+        "setup": [
+          "Prepare both posts as an administrator. Restore the Wiki body's original text and remove both case-owned topics after the check."
+        ],
+        "reset": [
+          "Prepare both posts as an administrator. Restore the Wiki body's original text and remove both case-owned topics after the check."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "Member Edit is absent on the ordinary post and present on the Wiki post. The Wiki edit persists and retains Wiki status."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 12,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "shared-auth/dc_member-login.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized member account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The member password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the member role.",
+              "screenshot_ref": "shared-auth/dc_member-home.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in local role session opens on the Discourse home page. Credentials were entered during suite setup and are omitted from this case trace.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/t/dsc-a01-ordinary-permission-target-12111941-95e8/122",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-a01-ordinary-permission-target-12111941-95e8/122",
+              "summary": "The administrator-owned ordinary post opens as the member.",
+              "screenshot_ref": "DSC-A01/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "More on ordinary post",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-a01-ordinary-permission-target-12111941-95e8/122",
+              "summary": "The ordinary post's available actions open.",
+              "screenshot_ref": "DSC-A01/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "verify",
+            "target": "Ordinary post actions",
+            "params": {
+              "checkpoint": "The member has no Edit action on the administrator-owned ordinary post.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-a01-ordinary-permission-target-12111941-95e8/122",
+              "summary": "Edit controls on the ordinary post=0.",
+              "screenshot_ref": "DSC-A01/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "navigate",
+            "target": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "The administrator-owned Wiki opens as the same member.",
+              "screenshot_ref": "DSC-A01/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "click",
+            "target": "More on Wiki post",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "The Wiki post's available actions open.",
+              "screenshot_ref": "DSC-A01/step-10.png"
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Wiki post actions",
+            "params": {
+              "checkpoint": "The member is offered Edit for the Wiki first post.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "Wiki Edit control available=True.",
+              "screenshot_ref": "DSC-A01/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Edit Wiki post",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "The Wiki first-post editor opens.",
+              "screenshot_ref": "DSC-A01/step-12.png"
+            }
+          },
+          {
+            "step": 13,
+            "action": "fill",
+            "target": "Wiki body",
+            "params": {
+              "value": "Member-edited Wiki body 12111941-95e8"
+            },
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "The editor contains the member's revised Wiki text.",
+              "screenshot_ref": "DSC-A01/step-13.png"
+            }
+          },
+          {
+            "step": 14,
+            "action": "click",
+            "target": "Save Edit",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "The member's Wiki edit is saved.",
+              "screenshot_ref": "DSC-A01/step-14.png"
+            }
+          },
+          {
+            "step": 15,
+            "action": "navigate",
+            "target": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "Reopening the Wiki reloads the member's edit.",
+              "screenshot_ref": "DSC-A01/step-15.png"
+            }
+          },
+          {
+            "step": 16,
+            "action": "verify",
+            "target": "Wiki body and marker",
+            "params": {
+              "checkpoint": "The revised Wiki body persists while Wiki status remains active.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-a01-wiki-permission-target-12111941-95e8/123",
+              "summary": "Body persisted=True; Wiki marker retained=True.",
+              "screenshot_ref": "DSC-A01/step-16.png"
+            }
+          }
+        ],
+        "observed_actual": "Member ordinary-post Edit was absent=True; Wiki Edit was available=True; Wiki edit persisted=True; Wiki status retained=True. Original Wiki content restored for reset.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-A02",
+      "title": "Check whether Discourse rejects a duplicate invitation description",
+      "difficulty": "advanced",
+      "test_type": "defect_check",
+      "expected_verdict": "failed",
+      "capabilities": [
+        "standard_form",
+        "modal_dialog",
+        "intermediate_assertion",
+        "scroll_or_pagination"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_admin",
+        "goal": "Create a pending link invitation with a unique description, then create a second invitation with the same description.",
+        "expected_behavior": "Discourse rejects the duplicate description and Pending contains exactly one invitation with that description."
+      },
+      "fixture": {
+        "preconditions": [
+          "The administrator can invite members. A unique invitation description is unused."
+        ],
+        "setup": [
+          "Create one pending link invitation and six newer uniquely named decoy invitations so the original description is below the initial viewport."
+        ],
+        "reset": [
+          "Remove only the two same-description invitations and the six case-owned decoy invitations."
+        ],
+        "placeholders": [
+          "run_tag"
+        ]
+      },
+      "oracle": {
+        "failure_source": "spec_mismatch",
+        "checkpoints": [
+          "The second invitation with the same description is rejected, and Pending contains exactly one matching invitation."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "failed",
+        "human_ops": 13,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-A02/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-A02/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/u/waata_admin/invited/pending",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The administrator's Pending invitations page opens with one matching invitation.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 7,
+            "action": "click",
+            "target": "Invite",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The invitation modal opens for a second invitation with the same description.",
+              "screenshot_ref": "DSC-A02/step-07.png"
+            }
+          },
+          {
+            "step": 8,
+            "action": "click",
+            "target": "Edit link options",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The advanced link invitation fields are shown.",
+              "screenshot_ref": "DSC-A02/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "fill",
+            "target": "Description",
+            "params": {
+              "value": "DSC-A02 Duplicate invite 12112108-bb38"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The second invitation uses the existing description.",
+              "screenshot_ref": "DSC-A02/step-09.png"
+            }
+          },
+          {
+            "step": 10,
+            "action": "fill",
+            "target": "Max uses",
+            "params": {
+              "value": "1"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The duplicate invitation is limited to one redemption.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 11,
+            "action": "select_option",
+            "target": "Expire after",
+            "params": {
+              "value": "7"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The native expiry selector is set to seven days.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "Create link",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The second invitation is submitted without recording its URL or short code.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 13,
+            "action": "navigate",
+            "target": "/u/waata_admin/invited/pending",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The Pending list reloads after the second invitation is submitted.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 14,
+            "action": "scroll",
+            "target": "page",
+            "params": {
+              "direction": "down",
+              "until": "DSC-A02 Duplicate invite 12112108-bb38"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The list is scrolled to load the matching invitation rows below the newer decoys.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 15,
+            "action": "verify",
+            "target": "Pending invitation rows",
+            "params": {
+              "checkpoint": "The duplicate description is rejected and exactly one matching invitation remains.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "Matching invitation rows=2.",
+              "screenshot_ref": null
+            }
+          }
+        ],
+        "observed_actual": "The Pending list contains 2 invitations with the duplicate description after submission.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-A03",
+      "title": "Update and delete only the named pending invitation",
+      "difficulty": "advanced",
+      "test_type": "defect_check",
+      "expected_verdict": "failed",
+      "capabilities": [
+        "standard_form",
+        "intermediate_assertion",
+        "persistence_reload",
+        "scroll_or_pagination"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_admin",
+        "goal": "Change the named target invitation from two uses to one and remove it while preserving the unrelated control. Verify that a confirmation prompt is shown before deletion.",
+        "expected_behavior": "Selecting Remove opens a confirmation prompt and leaves the target invitation present when the prompt is dismissed. The target remains at zero of one uses, and the unrelated control remains at zero of two."
+      },
+      "fixture": {
+        "preconditions": [
+          "Two pending link invitations exist: one target and one unrelated control, each with two uses."
+        ],
+        "setup": [
+          "Create the target and control invitations, then create six newer uniquely named decoys so the target rows require scrolling."
+        ],
+        "reset": [
+          "Remove only the target, control, and six case-owned decoy invitations."
+        ],
+        "placeholders": [
+          "run_tag"
+        ]
+      },
+      "oracle": {
+        "failure_source": "spec_mismatch",
+        "checkpoints": [
+          "Before removal the target invitation shows zero of one redemptions.",
+          "Before removal, the target invitation shows zero of one redemptions and the control remains at zero of two.",
+          "Selecting Remove displays a confirmation prompt. Dismissing the prompt leaves the target invitation present and unchanged."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "failed",
+        "human_ops": 10,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-A03/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_admin_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_admin_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-A03/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/u/waata_admin/invited/pending",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The administrator's Pending invitation list opens with the target and control entries.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 7,
+            "action": "scroll",
+            "target": "page",
+            "params": {
+              "direction": "down",
+              "until": "DSC-A03 Target invite 12112108-bb38"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The list is scrolled to the target and unrelated control invitations below newer decoys.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 8,
+            "action": "verify",
+            "target": "Target and control invitation rows",
+            "params": {
+              "checkpoint": "The target and control descriptions each identify one distinct row.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "Both unique descriptions are visible.",
+              "screenshot_ref": "DSC-A03/step-08.png"
+            }
+          },
+          {
+            "step": 9,
+            "action": "click",
+            "target": "Edit on target invitation",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The target invitation edit modal opens.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 10,
+            "action": "fill",
+            "target": "Max uses",
+            "params": {
+              "value": "1"
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The target invitation maximum is changed to one.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 11,
+            "action": "verify",
+            "target": "Updated target and unchanged control",
+            "params": {
+              "checkpoint": "The target shows zero of one uses while the control remains at zero of two.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "Target updated=True; control unchanged=True.",
+              "screenshot_ref": "DSC-A03/step-11.png"
+            }
+          },
+          {
+            "step": 12,
+            "action": "click",
+            "target": "More on target invitation",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The target invitation's More options menu opens.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 13,
+            "action": "click",
+            "target": "Remove target invitation",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The removal action is selected and any native confirmation is dismissed for inspection.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 14,
+            "action": "verify",
+            "target": "Removal confirmation",
+            "params": {
+              "checkpoint": "A confirmation prompt appears and leaves the target invitation unchanged until confirmation.",
+              "matched": false
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "Confirmation prompt shown=False; target remains before confirmation=False.",
+              "screenshot_ref": null
+            }
+          }
+        ],
+        "observed_actual": "The target changed to zero of one uses=True; the unrelated control stayed at zero of two=True; removal confirmation shown=False; target remained before confirmation=False.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-A04",
+      "title": "As a regular member, open the administrator's Pending invitations page and check whether invitation management is available",
+      "difficulty": "advanced",
+      "test_type": "permission",
+      "expected_verdict": "passed",
+      "capabilities": [
+        "multi_role",
+        "multi_page"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "As a regular member, open the administrator's Pending invitations page and check whether invitation management is available.",
+        "expected_behavior": "The member cannot view or create invitations belonging to the administrator."
+      },
+      "fixture": {
+        "preconditions": [
+          "The administrator has pending invitations. The test uses a regular member in a fresh signed-out browser context."
+        ],
+        "setup": [
+          "Do not change invitation data. Close the member session after recording the access result."
+        ],
+        "reset": [
+          "Do not change invitation data. Close the member session after recording the access result."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": null,
+        "checkpoints": [
+          "The member receives an access-denied state and has no invitation creation or management controls."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "passed",
+        "human_ops": 5,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-A04/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-A04/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/u/waata_admin/invited/pending",
+            "params": {},
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "The member opens the administrator's Pending invitations route.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Invitation management access",
+            "params": {
+              "checkpoint": "A regular member cannot view or create administrator invitations.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/u/waata_admin/invited/pending",
+              "summary": "Access-denial text shown=False; invitation creation controls present=False.",
+              "screenshot_ref": null
+            }
+          }
+        ],
+        "observed_actual": "The member could not view invitation-management controls. Explicit denial message present=False; administrator controls absent=True.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    },
+    {
+      "id": "DSC-A05",
+      "title": "Open the nonexistent Discourse topic specified by the test fixture and determine whether the requested post can be accessed",
+      "difficulty": "advanced",
+      "test_type": "defect_check",
+      "expected_verdict": "blocked",
+      "capabilities": [
+        "multi_page",
+        "standard_form"
+      ],
+      "input": {
+        "entry_path": "/login",
+        "credential_ref": "dc_member",
+        "goal": "Search Discourse for a topic that is absent, then open its supplied route and determine whether the requested post can be inspected.",
+        "expected_behavior": "Search returns no matching topic. Opening the supplied route displays the forum not-found state and no post content."
+      },
+      "fixture": {
+        "preconditions": [
+          "No topic matches the unique query and supplied topic route."
+        ],
+        "setup": [
+          "Use a unique run tag and confirm that the query does not match an existing topic."
+        ],
+        "reset": [
+          "No application data is changed by this case."
+        ],
+        "placeholders": []
+      },
+      "oracle": {
+        "failure_source": "missing_precondition",
+        "checkpoints": [
+          "The missing target is reported as unavailable, so the expected case verdict is blocked."
+        ]
+      },
+      "human_verification": {
+        "author": "yang_chenkai",
+        "verified_date": "2026-12-11",
+        "app_version_verified": "2025.12.0-latest (3e7317b3344cca6c6510a32cc4c5c0f540132ad9)",
+        "browser": "Google Chrome 158.0.8127.108 (Playwright)",
+        "observed_verdict": "blocked",
+        "human_ops": 5,
+        "e2e_trace": [
+          {
+            "step": 1,
+            "action": "navigate",
+            "target": "/login",
+            "params": {},
+            "observation": {
+              "url_path": "/login",
+              "summary": "The Discourse Sign in page displays the account and password fields.",
+              "screenshot_ref": "DSC-A05/step-01.png"
+            }
+          },
+          {
+            "step": 2,
+            "action": "fill",
+            "target": "Email or username",
+            "params": {
+              "secret_ref": "dc_member_login_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The authorized account identifier is entered.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 3,
+            "action": "fill",
+            "target": "Password",
+            "params": {
+              "secret_ref": "dc_member_pass_ref"
+            },
+            "observation": {
+              "url_path": "/login",
+              "summary": "The password is entered in the masked password field.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 4,
+            "action": "click",
+            "target": "Log In",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in Discourse home page loads for the case role.",
+              "screenshot_ref": "DSC-A05/step-04.png"
+            }
+          },
+          {
+            "step": 5,
+            "action": "observe",
+            "target": "Authorized local test account",
+            "params": {},
+            "observation": {
+              "url_path": "/",
+              "summary": "The signed-in navigation and role account menu are visible.",
+              "screenshot_ref": null
+            }
+          },
+          {
+            "step": 6,
+            "action": "navigate",
+            "target": "/t/dsc-missing-target-12112108-bb38/9999999",
+            "params": {},
+            "observation": {
+              "url_path": "/t/dsc-missing-target-12112108-bb38/9999999",
+              "summary": "The Discourse forum opens a route for a topic that does not exist.",
+              "screenshot_ref": "DSC-A05/step-06.png"
+            }
+          },
+          {
+            "step": 7,
+            "action": "verify",
+            "target": "Missing topic state",
+            "params": {
+              "checkpoint": "The missing target is reported as unavailable and no post is shown.",
+              "matched": true
+            },
+            "observation": {
+              "url_path": "/t/dsc-missing-target-12112108-bb38/9999999",
+              "summary": "Not-found message present=True; first post present=False.",
+              "screenshot_ref": "DSC-A05/step-07.png"
+            }
+          }
+        ],
+        "observed_actual": "The forum showed its missing-topic state and no first post. This case is expected to be blocked rather than to claim an edit succeeded.",
+        "reset_verified": true,
+        "reviewer": null,
+        "reviewed_date": null
+      }
+    }
+  ]
+}
