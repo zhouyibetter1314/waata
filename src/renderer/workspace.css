@@ -1083,12 +1083,31 @@
 .model-controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  align-items: center;
+  gap: 12px 20px;
+  min-width: 0;
   padding: 16px;
 }
 .model-controls .settings-field {
-  flex: 1;
-  min-width: 140px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.model-controls .model-field {
+  grid-template-columns: auto minmax(0, 160px);
+}
+.model-controls .thinking-field {
+  grid-template-columns: auto 88px;
+}
+.model-controls .settings-field select {
+  width: 100%;
+  min-width: 0;
+}
+.model-controls .settings-field > span {
+  white-space: nowrap;
+}
+.model-controls .settings-field > small {
+  grid-column: 1 / -1;
 }
 .mode-switch {
   display: flex;
@@ -1235,7 +1254,6 @@
 .session-composer-controls .settings-field {
   min-width: 0;
   margin: 0;
-  gap: 4px;
   font-size: 12px;
 }
 .session-composer-controls select {

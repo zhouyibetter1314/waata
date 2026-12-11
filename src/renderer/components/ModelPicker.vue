@@ -30,7 +30,7 @@ onMounted(async () => {
 
 <template>
   <div class="model-controls">
-    <label class="settings-field">
+    <label class="settings-field model-field">
       <span>运行模型</span>
       <select
         v-model="selected"
@@ -46,7 +46,7 @@ onMounted(async () => {
           :value="model.id"
           :disabled="!(model.baseUrl && model.model)"
         >
-          {{ model.name }} · {{ model.model || '未配置完成' }}
+          {{ model.name }}
         </option>
       </select>
       <small v-if="error" class="field-error" role="alert">{{ error }}</small>
@@ -57,7 +57,7 @@ onMounted(async () => {
         >请先在设置中完成模型配置。</small
       >
     </label>
-    <label class="settings-field">
+    <label class="settings-field thinking-field">
       <span>思考强度</span>
       <select
         v-model="thinking"
