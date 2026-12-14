@@ -7,6 +7,10 @@ export const eventTypes = [
   'plan.created',
   'case.started',
   'agent.step.started',
+  'agent.step.completed',
+  'execution.stopped',
+  'review.started',
+  'review.completed',
   'tool.called',
   'tool.completed',
   'case.verified',
@@ -29,10 +33,26 @@ const progressEventTypes = new Set([
   'case.verified',
   'case.completed',
   ...terminalEventTypes,
+  'review.started',
+  'review.completed',
 ]);
 
 export const actionLabels: Record<string, string> = {
   'browser.navigate': '打开页面',
+  'browser.back': '返回上一页',
+  'browser.reload': '刷新页面',
+  'browser.dblclick': '双击控件',
+  'browser.hover': '悬停',
+  'browser.press': '按键',
+  'browser.drag': '拖放',
+  'browser.set_checked': '设置勾选状态',
+  'browser.wait': '等待页面响应',
+  'browser.scroll': '滚动页面',
+  'browser.find': '搜索页面',
+  'browser.expand': '展开页面区域',
+  'browser.click_at': '按截图位置点击',
+  'browser.hover_at': '按截图位置悬停',
+  'browser.drag_at': '按截图位置拖放',
   'browser.click': '点击控件',
   'browser.fill': '填写字段',
   'browser.select_option': '选择选项',
@@ -43,6 +63,9 @@ export const toolLabels: Record<string, string> = {
   'browser.observe': '读取页面',
   'browser.inspect': '检查页面',
   'browser.screenshot': '保存截图',
+  'review.read_step': '读取历史步骤',
+  'review.read_evidence': '读取历史证据',
+  'review.validate': '校验审查结论',
 };
 
 const conditionLabels: Record<string, string> = {
@@ -57,6 +80,10 @@ const conditionLabels: Record<string, string> = {
 
 const failureExplanations: Record<string, string> = {
   AMBIGUOUS_LOCATOR: '匹配到多个元素，浏览器没有对其中任何一个执行操作。',
+  STALE_TARGET: '目标已变化或不在本轮观察中，需要重新选择。',
+  TARGET_OBSCURED: '目标被其他元素遮挡，请检查弹窗和浮层。',
+  TARGET_DISABLED: '目标当前不可用。',
+  TARGET_UNAVAILABLE: '该位置没有可操作的目标。',
   ELEMENT_NOT_FOUND: '页面上没有匹配的元素。',
   INVALID_ARGUMENTS: '工具收到的参数不符合要求。',
   ELEMENT_NOT_INTERACTABLE: '控件当前不可操作。',
@@ -194,6 +221,10 @@ export const eventLabels: Record<string, string> = {
   'plan.created': '测试计划已生成',
   'case.started': '测试用例开始',
   'agent.step.started': '执行测试步骤',
+  'agent.step.completed': '步骤记录已保存',
+  'execution.stopped': '执行阶段结束',
+  'review.started': '开始最终审查',
+  'review.completed': '最终审查完成',
   'tool.called': '调用浏览器工具',
   'tool.completed': '浏览器工具完成',
   'case.verified': '用例判定完成',
@@ -262,7 +293,9 @@ function toolPurpose(event: PublishedEvent): string {
         ? '同时保存当前页面画面，供人工核对。'
         : '读取页面上可以使用的链接和控件。';
     default:
-      return '';
+      return actionLabels[String(event.payload.tool)]
+        ? actionLabels[String(event.payload.tool)] + label + '。'
+        : '';
   }
 }
 
@@ -284,6 +317,14 @@ export function eventSummary(event: PublishedEvent): string {
       const purpose = toolPurpose(event);
       if (payload.success === false) {
         const code = String(payload.error_code ?? '失败');
+        const result = payload.result as
+          | { error_details?: { match_count?: number } }
+          | undefined;
+        if (
+          code === 'AMBIGUOUS_LOCATOR' &&
+          typeof result?.error_details?.match_count === 'number'
+        )
+          return `${purpose}匹配到 ${result.error_details.match_count} 个元素，需要结合候选元素的文字或属性缩小范围。`;
         return `${purpose}${failureExplanations[code] ?? '工具操作未完成。'}`;
       }
       if (typeof matched === 'boolean')
@@ -292,6 +333,12 @@ export function eventSummary(event: PublishedEvent): string {
     }
     case 'case.completed':
       return String(payload.summary ?? '探索记录已保存');
+    case 'agent.step.completed':
+    case 'execution.stopped':
+    case 'review.completed':
+      return String(payload.summary ?? '记录已保存');
+    case 'review.started':
+      return '根据原始目标、执行轨迹和页面证据逐项审查';
     case 'case.verified':
     case 'run.completed':
       if (payload.mode === 'explore') return '探索记录已保存';

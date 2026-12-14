@@ -12,7 +12,8 @@ import type {
 } from '../shared/contracts';
 import { requestSchema } from '../shared/validation';
 import { openBrowser } from './agent/browser';
-import { limits, runEngine } from './agent/engine';
+import { runEngine } from './agent/engine';
+import { limits, runBudget } from './agent/budget';
 import { openAiModel } from './agent/model';
 import { DesktopError } from './errors';
 import type { Settings } from './settings';
@@ -239,7 +240,7 @@ export class Runs {
       );
       return events;
     });
-    events.forEach(this.notify);
+    events.forEach((event) => this.notify(event));
   }
 
   private schedule() {
@@ -263,7 +264,8 @@ export class Runs {
     { request, model, detail }: Job,
     stop: AbortController,
   ) {
-    const deadline = AbortSignal.timeout(limits.seconds * 1000);
+    const budget = runBudget(request);
+    const deadline = AbortSignal.timeout(budget.seconds * 1000);
     const signal = AbortSignal.any([stop.signal, deadline]);
     detail.status = 'running';
     detail.started_at = new Date().toISOString();
@@ -280,7 +282,9 @@ export class Runs {
         max_steps_per_case: request.options?.max_steps_per_case ?? limits.steps,
         max_browser_actions_per_run: limits.actions,
         max_test_cases: limits.cases,
-        timeout_seconds: limits.seconds,
+        timeout_seconds: budget.seconds,
+        max_model_requests: budget.requests,
+        max_model_text_bytes: budget.bytes,
       },
     };
     const publish: Parameters<typeof runEngine>[0]['emit'] = (
@@ -288,7 +292,7 @@ export class Runs {
       payload,
       scope,
     ) => {
-      if (type === 'plan.created')
+      if (type === 'case.started')
         detail.progress.total_cases = Number(payload?.total_cases);
       if (type === 'case.verified' || type === 'case.completed')
         detail.progress.completed_cases++;
@@ -297,6 +301,22 @@ export class Runs {
         return this.event(detail, type, payload, scope);
       });
       this.notify(event);
+    };
+    const save: Parameters<typeof runEngine>[0]['save'] = (
+      scope,
+      kind,
+      bytes,
+    ) => {
+      try {
+        if (bytes.length > 8 * 1024 * 1024) throw new Error('oversize');
+        return this.store.saveEvidence(
+          { ...scope, run_id: detail.run_id },
+          kind,
+          bytes,
+        ).artifact_id;
+      } catch {
+        throw new DesktopError('ARTIFACT_WRITE_FAILED', '无法保存测试证据');
+      }
     };
     let error: RunError | null = null;
     try {
@@ -309,25 +329,15 @@ export class Runs {
         report.verdict = await runEngine({
           request,
           signal,
-          model: openAiModel(model, signal),
+          model: openAiModel(model, signal, {
+            requests: budget.requests,
+            bytes: budget.bytes,
+          }),
           session: () => browser.session(request.target_url),
           cases: report.cases,
           emit: publish,
-          save: (scope, kind, bytes) => {
-            try {
-              if (bytes.length > 8 * 1024 * 1024) throw new Error('oversize');
-              return this.store.saveEvidence(
-                { ...scope, run_id: detail.run_id },
-                kind,
-                bytes,
-              ).artifact_id;
-            } catch {
-              throw new DesktopError(
-                'ARTIFACT_WRITE_FAILED',
-                '无法保存测试证据',
-              );
-            }
-          },
+          read: (id) => Buffer.from(this.store.artifact(id).bytes),
+          save,
         });
       } finally {
         await browser.close();

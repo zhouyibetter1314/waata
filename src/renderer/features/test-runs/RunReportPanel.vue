@@ -327,7 +327,13 @@ watch(
             "
           >
             <div>
-              <strong>检查项 {{ index + 1 }}</strong>
+              <strong>{{
+                assertion.requirement_id === 'goal'
+                  ? '用户目标'
+                  : assertion.requirement_id === 'expected_behavior'
+                    ? '预期行为'
+                    : `检查项 ${index + 1}`
+              }}</strong>
               <span
                 class="assertion-status"
                 :class="

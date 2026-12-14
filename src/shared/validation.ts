@@ -19,7 +19,24 @@ export const httpUrl = z
 
 const text = z.string().trim().min(1).max(8000);
 export const applicationIdSchema = z.string().min(1).max(100);
-export const actions = ['navigate', 'click', 'fill', 'select_option'] as const;
+export const actions = [
+  'navigate',
+  'back',
+  'reload',
+  'click',
+  'dblclick',
+  'fill',
+  'select_option',
+  'set_checked',
+  'press',
+  'drag',
+  'scroll',
+  'hover',
+  'click_at',
+  'hover_at',
+  'drag_at',
+  'wait',
+] as const;
 
 export const conversationTitleSchema = z.string().trim().min(1).max(200);
 

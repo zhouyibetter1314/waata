@@ -4,22 +4,17 @@ import {
   type Locator,
   type Page,
 } from 'playwright';
+import { createExecutor } from './executor';
+import type { Observation } from './observation';
 import { DesktopError } from '../errors';
 import type { Action, Condition, LocatorSpec } from './protocol';
 
 export const TOOL_TIMEOUT = 5_000;
 
-export interface Observation {
-  url: string;
-  title: string;
-  aria: string;
-  truncated: boolean;
-}
-
 export interface Session {
   navigate(url: string): Promise<void>;
   observe(): Promise<Observation>;
-  act(action: Action): Promise<void>;
+  act(action: Action): Promise<Record<string, unknown> | void>;
   check(
     condition: Condition,
     wait: boolean,
@@ -122,53 +117,11 @@ async function createSession(
     await page.goto(url, { waitUntil: 'domcontentloaded' });
   };
 
-  function locator(spec: LocatorSpec): Locator {
-    if (spec.by === 'role')
-      return page.getByRole(spec.role, { name: spec.name, exact: true });
-    switch (spec.by) {
-      case 'label':
-        return page.getByLabel(spec.name, { exact: true });
-      case 'text':
-        return page.getByText(spec.name, { exact: true });
-      case 'placeholder':
-        return page.getByPlaceholder(spec.name, { exact: true });
-      case 'test_id':
-        return page.getByTestId(spec.name);
-      case 'css':
-        return page.locator(`css=${spec.name}`);
-    }
-  }
+  const locator = (spec: LocatorSpec) => locate(page, spec);
 
   return {
     navigate,
-    async observe() {
-      if (!allowed(page.url()))
-        throw new DesktopError('ACTION_NOT_ALLOWED', '页面与测试目标不同源');
-      const aria = await page
-        .locator('body')
-        .ariaSnapshot({ timeout: TOOL_TIMEOUT });
-      return {
-        url: page.url(),
-        title: await page.title(),
-        aria: aria.slice(0, 20_000),
-        truncated: aria.length > 20_000,
-      };
-    },
-    async act(action) {
-      switch (action.kind) {
-        case 'navigate':
-          return navigate(action.url);
-        case 'click':
-          allowAction();
-          return locator(action.locator).click();
-        case 'fill':
-          allowAction();
-          return locator(action.locator).fill(action.value);
-        case 'select_option':
-          allowAction();
-          await locator(action.locator).selectOption({ label: action.label });
-      }
-    },
+    ...createExecutor(page, allowAction, navigate),
     async check(condition, wait) {
       const read = () => readCondition(page, condition, locator);
       if (!wait) return read();
@@ -189,14 +142,6 @@ async function createSession(
         actual = await read();
       }
       return actual;
-    },
-    async screenshot() {
-      if (!allowed(page.url()))
-        throw new DesktopError(
-          'ACTION_NOT_ALLOWED',
-          '截图页面与测试目标不同源',
-        );
-      return page.screenshot({ timeout: TOOL_TIMEOUT });
     },
     close: () => context.close(),
   };
@@ -233,4 +178,27 @@ export function matches(
     return typeof actual === 'string' && actual.startsWith(condition.expected);
   }
   return actual === condition.expected;
+}
+
+/** Resolve a semantic query for review and for the legacy benchmark control. */
+export function locate(page: Page, spec: LocatorSpec): Locator {
+  function baseLocator(): Locator {
+    if (spec.by === 'role')
+      return page.getByRole(spec.role, { name: spec.name, exact: true });
+    switch (spec.by) {
+      case 'label':
+        return page.getByLabel(spec.name, { exact: true });
+      case 'text':
+        return page.getByText(spec.name, { exact: true });
+      case 'placeholder':
+        return page.getByPlaceholder(spec.name, { exact: true });
+      case 'test_id':
+        return page.getByTestId(spec.name);
+      case 'css':
+        return page.locator(`css=${spec.name}`);
+    }
+  }
+
+  const target = baseLocator();
+  return spec.has_text ? target.filter({ hasText: spec.has_text }) : target;
 }

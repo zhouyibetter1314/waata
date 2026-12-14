@@ -37,6 +37,9 @@ test('persists plain settings and runs a login without a credential mapping or s
   const auth: (string | undefined)[] = [];
   let target = '';
   let turn = 0;
+  let reviewTurn = 0;
+  let malformedSent = false;
+  const reviewEvidence: string[] = [];
   const server = createServer(async (request, response) => {
     if (request.url === '/v1/chat/completions') {
       let body = '';
@@ -44,8 +47,12 @@ test('persists plain settings and runs a login without a credential mapping or s
       requests.push(JSON.parse(body));
       auth.push(request.headers.authorization);
       const latest = requests.at(-1)!.messages.at(-1)!.content;
-      if (typeof latest === 'string' && JSON.parse(latest).question) {
-        const input = JSON.parse(latest);
+      const text =
+        typeof latest === 'string'
+          ? latest
+          : latest.find((block) => block.type === 'text')!.text;
+      const input = JSON.parse(text);
+      if (input.question) {
         response.writeHead(200, { 'Content-Type': 'application/json' });
         response.end(
           JSON.stringify({
@@ -64,31 +71,42 @@ test('persists plain settings and runs a login without a credential mapping or s
         );
         return;
       }
-      if (Array.isArray(latest)) {
-        const content = latest.find((block) => block.type === 'text');
-        if (
-          content?.type === 'text' &&
-          JSON.parse(content.text).state.goal === 'Explore fixture'
-        ) {
-          const state = JSON.parse(content.text).state;
-          const answer = state.case
-            ? { summary: 'Observed the login form', action: { kind: 'finish' } }
-            : { cases: [{ name: 'Explore fixture', preconditions: [] }] };
-          response.writeHead(200, { 'Content-Type': 'application/json' });
-          response.end(
-            JSON.stringify({
-              choices: [{ message: { content: JSON.stringify(answer) } }],
-            }),
-          );
-          return;
-        }
+      if (input.task?.goal === 'Explore fixture' && !malformedSent) {
+        malformedSent = true;
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content:
+                    '<｜｜DSML｜｜ calls><｜｜DSML｜｜ invoke name="observe">',
+                },
+              },
+            ],
+          }),
+        );
+        return;
       }
+      if (input.task?.goal === 'Bad protocol') {
+        response.writeHead(200, { 'Content-Type': 'application/json' });
+        response.end(
+          JSON.stringify({
+            choices: [{ message: { content: '{"action":"invalid"}' } }],
+          }),
+        );
+        return;
+      }
+      const ref = (name: string) =>
+        input.observation?.snapshot?.find(
+          (node: { name?: string }) => node.name === name,
+        )?.ref;
       const decisions = [
         {
           summary: `Fill ${username}`,
           action: {
             kind: 'fill',
-            locator: { by: 'label', name: 'Username' },
+            ref: ref('Username'),
             value: username,
           },
         },
@@ -96,7 +114,7 @@ test('persists plain settings and runs a login without a credential mapping or s
           summary: `Fill ${password}`,
           action: {
             kind: 'fill',
-            locator: { by: 'label', name: 'Password' },
+            ref: ref('Password'),
             value: password,
           },
         },
@@ -104,44 +122,51 @@ test('persists plain settings and runs a login without a credential mapping or s
           summary: 'Submit login',
           action: {
             kind: 'click',
-            locator: { by: 'role', role: 'button', name: 'Login' },
+            ref: ref('Login'),
           },
         },
         { summary: `Logged in as ${result}`, action: { kind: 'finish' } },
       ];
-      const answer =
-        turn++ === 0
+      let answer: unknown;
+      if (input.type === 'review.decide') {
+        if (input.tool_result?.evidence_id)
+          reviewEvidence.push(input.tool_result.evidence_id);
+        const conditions = [
+          {
+            kind: 'text_equals',
+            locator: { by: 'css', name: '#result' },
+            expected: result,
+          },
+          { kind: 'url_equals', expected: target },
+          { kind: 'url_path_starts_with', expected: '/login' },
+        ];
+        const condition = conditions[reviewTurn++];
+        answer = condition
           ? {
-              cases: [
-                {
-                  name: `Login ${password}`,
-                  preconditions: [`Use ${username} and ${password}`],
-                  expected: result,
-                  checkpoints: [
-                    {
-                      when: 'final',
-                      condition: {
-                        kind: 'text_equals',
-                        locator: { by: 'css', name: '#result' },
-                        expected: result,
-                      },
-                    },
-                    {
-                      when: 'final',
-                      condition: { kind: 'url_equals', expected: target },
-                    },
-                    {
-                      when: 'final',
-                      condition: {
-                        kind: 'url_path_starts_with',
-                        expected: '/login',
-                      },
-                    },
-                  ],
-                },
-              ],
+              summary: 'Inspect the observed login result',
+              action: { kind: 'inspect', condition },
             }
-          : decisions[turn - 2];
+          : {
+              summary: 'Login verified against the original requirements',
+              action: {
+                kind: 'finish',
+                verdict: 'passed',
+                findings: ['goal', 'expected_behavior'].map((id) => ({
+                  requirement_id: id,
+                  verdict: 'passed',
+                  reason: result,
+                  step_ids: [input.trajectory.at(-1).step_id],
+                  evidence_ids: reviewEvidence,
+                })),
+                missing_evidence: [],
+              },
+            };
+      } else {
+        answer =
+          input.task.goal === 'Explore fixture'
+            ? { summary: 'Observed the login form', action: { kind: 'finish' } }
+            : decisions[turn++];
+      }
       response.writeHead(200, { 'Content-Type': 'application/json' });
       response.end(
         JSON.stringify({
@@ -260,12 +285,15 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await page.getByRole('link', { name: '添加测试站点', exact: true }).click();
     await page.getByLabel('测试站点名称').fill('Login fixture');
     await page.getByLabel('应用地址').fill(target);
-    await page
-      .getByRole('button', { name: '保存测试站点', exact: true })
-      .click();
+    expect(await page.getByLabel('应用地址').inputValue()).toBe(target);
+    await page.getByLabel('应用地址').press('Enter');
     await page
       .getByRole('button', { name: '为 Login fixture 新建会话', exact: true })
       .click();
+    const savedCatalog = unwrap(
+      await page.evaluate(() => window.waata.getCatalog()),
+    );
+    expect(savedCatalog!.applications[0].base_url).toBe(target);
     await page.getByLabel('测试目标', { exact: true }).fill('Pending draft');
     await page
       .getByRole('button', { name: '为 Login fixture 新建会话', exact: true })
@@ -338,9 +366,9 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       .selectOption(settings.models[1].id);
     await page.getByLabel('测试目标', { exact: true }).fill(goal);
     await page.getByLabel('预期结果', { exact: true }).fill(result);
-    expect(await page.locator('.session-target-info').textContent()).toContain(
-      target,
-    );
+    await expect
+      .poll(() => page.locator('.session-target-info').textContent())
+      .toContain(target);
     await page.getByRole('button', { name: '运行测试', exact: true }).click();
     await page.waitForURL(/#\/runs\/[a-z0-9-]+(?:\?project=.+)?$/);
     const created = unwrap(
@@ -372,12 +400,21 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     );
     expect(report.execution.target_url).toBe(target);
     expect(report.cases[0]).toMatchObject({
-      name: `Login ${password}`,
-      preconditions: [`Use ${username} and ${password}`],
+      name: 'Login session',
+      preconditions: [],
       assertions: [
-        { expected: result, actual: result, passed: true },
-        { expected: target, actual: target, passed: true },
-        { expected: '/login', actual: '/login', passed: true },
+        {
+          requirement_id: 'goal',
+          expected: goal,
+          actual: result,
+          passed: true,
+        },
+        {
+          requirement_id: 'expected_behavior',
+          expected: result,
+          actual: result,
+          passed: true,
+        },
       ],
     });
     const observations: string[] = [];
@@ -420,9 +457,9 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       return { empty: png.isEmpty(), maskedPixels };
     }, screenshot!);
     expect(image).toEqual({ empty: false, maskedPixels: 0 });
-    expect(requests).toHaveLength(5);
+    expect(requests).toHaveLength(8);
     expect(requests.map((request) => request.messages.length)).toEqual([
-      2, 2, 4, 6, 8,
+      2, 2, 2, 2, 2, 2, 2, 2,
     ]);
     for (const request of requests) {
       expect(request).toMatchObject({
@@ -437,22 +474,62 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
         throw new Error('Expected multimodal input');
       const text = latest.content.find((block) => block.type === 'text');
       const image = latest.content.find((block) => block.type === 'image_url');
-      expect(JSON.parse(text!.text).state.goal).toBe(goal);
+      const payload = JSON.parse(text!.text);
+      if (payload.type === 'execution.decide') {
+        expect(payload).not.toHaveProperty('decision_id');
+        expect(payload.observation).not.toHaveProperty('observation_id');
+        expect(request.messages[0].content).not.toMatch(
+          /decision_id|based_on_observation_id/,
+        );
+      }
+      expect(
+        payload.type === 'execution.decide'
+          ? payload.task.goal
+          : payload.requirements[0].text,
+      ).toBe(goal);
       expect(image!.image_url.url).toMatch(/^data:image\/png;base64,/);
       const png = Buffer.from(image!.image_url.url.split(',')[1], 'base64');
       expect(png.subarray(0, 8)).toEqual(
         Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
       );
     }
-    expect(auth).toEqual(Array(5).fill(`Bearer ${password}`));
+    expect(auth).toEqual(Array(8).fill(`Bearer ${password}`));
     const events = unwrap(
       await page.evaluate((id) => window.waata.events(id, 0), created.run_id),
     );
     expect(events).toContainEqual(
-      expect.objectContaining({ payload: { summary: `Fill ${password}` } }),
+      expect.objectContaining({
+        payload: expect.objectContaining({ summary: `Fill ${password}` }),
+      }),
     );
-
+    expect(events.some((e) => e.type.startsWith('model.'))).toBe(false);
     await page.getByRole('heading', { name: 'Chat', exact: true }).waitFor();
+    await page.locator('.execution-trace > summary').click();
+    const stepEntry = page
+      .locator('.trace-entry')
+      .filter({ hasText: '查看动作前页面' })
+      .first();
+    await stepEntry.locator(':scope > summary').click();
+    await stepEntry.getByRole('button', { name: '查看动作前页面' }).click();
+    const stepDialog = page.getByRole('dialog', {
+      name: '测试证据',
+      exact: true,
+    });
+    await stepDialog
+      .getByRole('button', { name: '查看该观察截图', exact: true })
+      .click();
+    await stepDialog.getByRole('img', { name: '本次操作的页面截图' }).waitFor();
+    await stepDialog.getByRole('button', { name: '关闭', exact: true }).click();
+    const targetEntry = page
+      .locator('.trace-entry')
+      .filter({ hasText: '查看目标位置' })
+      .first();
+    await targetEntry.locator(':scope > summary').click();
+    await targetEntry.getByRole('button', { name: '查看目标位置' }).click();
+    const marker = stepDialog.locator('.evidence-marker');
+    await marker.waitFor();
+    expect((await marker.boundingBox())!.width).toBeGreaterThan(0);
+    await stepDialog.getByRole('button', { name: '关闭', exact: true }).click();
     await siteSessions
       .getByRole('link', { name: /Login session/ })
       .click({ button: 'right' });
@@ -543,6 +620,21 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       status: 'succeeded',
     });
     expect(explorationReport.cases[0].assertions).toEqual([]);
+    const explorationEvents = unwrap(
+      await page.evaluate(
+        (id) => window.waata.events(id, 0),
+        exploration.run_id,
+      ),
+    );
+    expect(malformedSent).toBe(true);
+    expect(requests.at(-2)!.messages.at(-1)).toEqual(
+      requests.at(-1)!.messages.at(-1),
+    );
+    expect(
+      explorationEvents
+        .filter((e) => e.type === 'tool.called')
+        .map((e) => e.payload.tool),
+    ).toEqual(['browser.navigate', 'browser.observe']);
     expect(
       unwrap(
         await page.evaluate(
@@ -582,6 +674,37 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       (await page.evaluate((id) => window.waata.getRun(id), exploration.run_id))
         .ok,
     ).toBe(false);
+    const failed = unwrap(
+      await page.evaluate(
+        ({ applicationId, target, modelId }) =>
+          window.waata.createRun({
+            application_id: applicationId,
+            model_id: modelId,
+            mode: 'verify',
+            target_url: target,
+            goal: 'Bad protocol',
+            expected_behavior: 'Never accepted',
+          }),
+        {
+          applicationId: created.application_id!,
+          target,
+          modelId: settings.models[1].id,
+        },
+      ),
+    );
+    await expect
+      .poll(
+        async () =>
+          unwrap(
+            await page.evaluate((id) => window.waata.getRun(id), failed.run_id),
+          ).status,
+      )
+      .toBe('errored');
+    expect(
+      unwrap(
+        await page.evaluate((id) => window.waata.getRun(id), failed.run_id),
+      ).error?.code,
+    ).toBe('MODEL_RESPONSE');
     await page.evaluate(() => {
       window.location.hash = '/settings';
     });

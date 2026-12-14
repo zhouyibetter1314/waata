@@ -6,6 +6,8 @@ import { Runs } from '../src/main/runs';
 import { Settings } from '../src/main/settings';
 import { Storage } from '../src/main/storage';
 import { openAiModel } from '../src/main/agent/model';
+import { runEngine } from '../src/main/agent/engine';
+import { randomUUID } from 'node:crypto';
 import type { ModelConfig } from '../src/shared/contracts';
 
 vi.mock('../src/main/agent/browser', () => ({
@@ -126,6 +128,47 @@ test('requires a saved site and validates mode-specific expectations', async () 
   await runs.shutdown();
 });
 
+test('persists single-trajectory progress and supplies saved evidence to review', async () => {
+  const { runs, store } = fixture();
+  vi.mocked(runEngine).mockImplementationOnce(async (input) => {
+    const caseId = randomUUID();
+    input.cases.push({
+      case_id: caseId,
+      name: request.goal,
+      expected_behavior: request.expected_behavior,
+      preconditions: [],
+      reason: 'Reviewed',
+      verdict: 'passed',
+      steps: [],
+      assertions: [],
+    });
+    input.emit('case.started', { total_cases: 1 }, { case_id: caseId });
+    const id = input.save(
+      { case_id: caseId, step_id: null, tool_call_id: null },
+      'screenshot',
+      Buffer.from('PNG'),
+    );
+    expect(input.read(id)).toEqual(Buffer.from('PNG'));
+    input.emit('review.started', {}, { case_id: caseId });
+    input.emit('case.verified', { verdict: 'passed' }, { case_id: caseId });
+    return 'passed';
+  });
+  const created = runs.create(request);
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(created.run_id)).toMatchObject({
+    verdict: 'passed',
+    progress: { total_cases: 1, completed_cases: 1 },
+  });
+  expect(
+    store
+      .events(created.run_id, 0)
+      .some((event) => event.type === 'plan.created'),
+  ).toBe(false);
+  await runs.shutdown();
+});
+
 test('keeps conversation names when an execution snapshot is updated', async () => {
   const { runs, store } = fixture();
   const created = runs.create({ ...request, title: 'Initial conversation' });
@@ -193,5 +236,23 @@ test('deletes a site with its records after active runs finish, keeping other si
     applications: [{ id: 'other' }],
     scenarios: [],
   });
+  await runs.shutdown();
+});
+
+test('configures a per-run model budget from the selected step count and review mode', async () => {
+  const { runs, store } = fixture();
+  const a = runs.create({ ...request, options: { max_steps_per_case: 10 } });
+  const b = runs.create({
+    ...request,
+    mode: 'explore',
+    expected_behavior: undefined,
+    options: { max_steps_per_case: 10 },
+  });
+  await vi.waitFor(() => expect(store.run(b.run_id).status).toBe('succeeded'));
+  expect(store.run(a.run_id).status).toBe('succeeded');
+  expect(vi.mocked(openAiModel).mock.calls.map((call) => call[2])).toEqual([
+    { requests: 24, bytes: (320 + 384) * 1024 },
+    { requests: 12, bytes: 320 * 1024 },
+  ]);
   await runs.shutdown();
 });

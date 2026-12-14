@@ -181,3 +181,47 @@ test('shares request and history budgets across conversations and observes cance
     model.createConversation().generate('i', 'q', schema),
   ).rejects.toMatchObject({ name: 'AbortError' });
 });
+
+test('reserves shared model budget for a separate final review conversation', async () => {
+  const fetcher = mockFetch();
+  const model = openAiModel(config, new AbortController().signal);
+  const execution = model.createConversation({ requests: 12, bytes: 80000 });
+  await expect(
+    execution.generate('i', 'q'.repeat(120000), schema),
+  ).rejects.toMatchObject({ code: 'MODEL_BUDGET' });
+  expect(fetcher).not.toHaveBeenCalled();
+  await model
+    .createConversation()
+    .generate('review', 'q'.repeat(120000), schema);
+  expect(fetcher).toHaveBeenCalledOnce();
+});
+
+test('corrects malformed model contents once using the same observation, without keeping old screenshots', async () => {
+  const fetcher = mockFetch().mockResolvedValueOnce(
+    response('<DSML>observe</DSML>'),
+  );
+  const conversation = openAiModel(
+    config,
+    new AbortController().signal,
+  ).createConversation();
+  const input = JSON.stringify({
+    type: 'execution.decide',
+    observation: { title: 'Current page' },
+  });
+  for (let i = 0; i < 2; i++)
+    await conversation.generate(
+      'instruction',
+      input,
+      schema,
+      Buffer.from('png'),
+    );
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  const bodies = fetcher.mock.calls.map(([, init]) =>
+    JSON.parse(String(init?.body)),
+  );
+  expect(bodies[1].messages[0].content).toContain(
+    'previous response was rejected',
+  );
+  expect(bodies[1].messages[1]).toEqual(bodies[0].messages[1]);
+  expect(bodies[2].messages).toHaveLength(2);
+});

@@ -127,7 +127,7 @@ function applyRunEvent(event: PublishedEvent): void {
   }
   const total = event.payload.total_cases;
   if (
-    event.type === 'plan.created' &&
+    ['plan.created', 'case.started'].includes(event.type) &&
     detail.progress.total_cases === null &&
     typeof total === 'number' &&
     Number.isSafeInteger(total) &&
@@ -304,7 +304,9 @@ onBeforeUnmount(() => {
           :finished="isTerminal"
           :events="events"
           :connection-message="connectionMessage"
-          @evidence="(title, ids) => evidenceDialog?.open(title, ids)"
+          @evidence="
+            (title, ids, marker) => evidenceDialog?.open(title, ids, marker)
+          "
         />
 
         <div class="conversation-result">

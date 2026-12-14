@@ -1,5 +1,6 @@
 import type { infer as Infer } from 'zod';
 import type { catalogSchema } from './validation';
+import type { Action, ReviewAction, RuntimeReview } from './runtime';
 
 export type RunStatus =
   | 'queued'
@@ -103,6 +104,31 @@ export interface ReportAssertion {
   actual: string | number | boolean | null;
   passed: boolean | null;
   evidence_ids: string[];
+  requirement_id?: 'goal' | 'expected_behavior';
+  reason?: string;
+}
+
+/** Optional trace fields keep reports written before the execution/review split readable. */
+export interface ReportStep {
+  step_id: string;
+  summary: string | null;
+  phase?: 'execution' | 'review';
+  decision_id?: string;
+  expected_effect?: string;
+  action?: Action | ReviewAction;
+  before_observation_id?: string;
+  after_observation_id?: string;
+  record_id?: string;
+  tool_calls: {
+    tool_call_id: string;
+    tool: string;
+    duration_ms: number | null;
+    error_code: string | null;
+    evidence_ids: string[];
+    success: boolean | null;
+    input?: Record<string, unknown>;
+    result?: Record<string, unknown>;
+  }[];
 }
 
 export interface ReportCase {
@@ -113,18 +139,8 @@ export interface ReportCase {
   reason: string | null;
   verdict: Verdict | null;
   assertions: ReportAssertion[];
-  steps: {
-    step_id: string;
-    summary: string | null;
-    tool_calls: {
-      tool_call_id: string;
-      tool: string;
-      duration_ms: number | null;
-      error_code: string | null;
-      evidence_ids: string[];
-      success: boolean | null;
-    }[];
-  }[];
+  steps: ReportStep[];
+  review?: RuntimeReview;
 }
 
 export interface RunReport {
@@ -139,6 +155,8 @@ export interface RunReport {
     max_test_cases: number;
     target_url: string;
     timeout_seconds: number;
+    max_model_requests?: number;
+    max_model_text_bytes?: number;
   };
   cases: ReportCase[];
   artifacts: ArtifactView[];

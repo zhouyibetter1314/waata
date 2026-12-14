@@ -1354,6 +1354,26 @@ tbody tr:hover {
   background: var(--bg-shell);
 }
 
+.evidence-image {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.evidence-image img {
+  margin: 0;
+  border: 0;
+}
+.evidence-marker {
+  position: absolute;
+  pointer-events: none;
+  outline: 3px solid var(--focus);
+  box-shadow: 0 0 0 5px white;
+  background: var(--focus-ring);
+}
 .evidence-dialog pre {
   max-height: 280px;
   margin: 8px 0 0;

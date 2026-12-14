@@ -1,46 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import type {
-  ArtifactView,
   CreateRunRequest,
-  PublishedEvent,
-  ReportAssertion,
   ReportCase,
   Verdict,
 } from '../../shared/contracts';
 import { actions as browserActions } from '../../shared/validation';
 import { DesktopError } from '../errors';
-import { matches, type Observation, type Session } from './browser';
-import {
-  decisionSchema,
-  planSchema,
-  explorationPlanSchema,
-  explorationDecisionSchema,
-  type Plan,
-} from './protocol';
+import type { Session } from './browser';
+import { decisionSchema, type ExecutionStopReason } from './protocol';
 import type { Model } from './model';
-
-export const limits = { steps: 16, actions: 35, cases: 8, seconds: 120 };
-
-type Scope = Pick<ArtifactView, 'case_id' | 'step_id' | 'tool_call_id'>;
-type Emit = (
-  type: string,
-  payload?: PublishedEvent['payload'],
-  scope?: Partial<Scope>,
-) => void;
-type Save = (
-  scope: Scope,
-  kind: 'observation' | 'screenshot',
-  bytes: Buffer,
-) => string;
-type Checkpoint = Plan['cases'][number]['checkpoints'][number];
-type Step = ReportCase['steps'][number];
-
-const navigationActions = new Set([
-  'navigate',
-  'click',
-  'fill',
-  'select_option',
-]);
+import { runReview } from './review';
+import { Trace, type Emit, type Save } from './trace';
+import { limits } from './budget';
+import { decisionContext, instruction } from './context';
+import { repeated } from './feedback';
+import type { Focus } from './observation';
+export { limits } from './budget';
 
 export interface EngineInput {
   request: CreateRunRequest;
@@ -49,6 +24,8 @@ export interface EngineInput {
   signal: AbortSignal;
   emit: Emit;
   save: Save;
+  /** Load a saved screenshot by ID; review first checks the run-local evidence index. */
+  read: (id: string) => Buffer;
   cases: ReportCase[];
 }
 
@@ -60,327 +37,196 @@ export function verdictFor(cases: ReportCase[]): Verdict {
   );
 }
 
-function memory(input: unknown, observation: Observation) {
-  const base = JSON.stringify(input);
-  const remaining = Math.max(0, 20_000 - Buffer.byteLength(base));
-  const aria = Buffer.from(observation.aria)
-    .subarray(0, remaining)
-    .toString('utf8');
-  return JSON.stringify({
-    state: input,
-    observation: {
-      ...observation,
-      aria,
-      truncated: observation.truncated || aria !== observation.aria,
-    },
-  });
-}
-
-function errorCode(error: unknown) {
-  if (error instanceof DesktopError) return error.code;
-  const message = error instanceof Error ? error.message : '';
-  if (message.includes('strict mode violation')) return 'AMBIGUOUS_LOCATOR';
-  if (message.includes('Timeout')) return 'TOOL_TIMEOUT';
-  return 'BROWSER_ACTION_FAILED';
-}
-
-/** Execute cases from fresh browser contexts and retain evidence as each check is made. */
+/** Run one continuous observe/decide/act trajectory, then review it in the same browser session. */
 export async function runEngine(input: EngineInput) {
-  const { model, session, request, signal, emit, save, cases } = input;
-  const scope = (
-    caseId: string | null,
-    stepId: string | null,
-    callId: string | null,
-  ): Scope => ({
-    case_id: caseId,
-    step_id: stepId,
-    tool_call_id: callId,
-  });
-  const evidence = (where: Scope, value: unknown) =>
-    save(where, 'observation', Buffer.from(JSON.stringify(value)));
-  let actionsUsed = 0;
-  async function begin(browser: Session) {
-    if (++actionsUsed > limits.actions)
-      throw new DesktopError('ACTION_BUDGET', '已达到浏览器操作预算');
-    await browser.navigate(request.target_url);
-  }
-  async function modelImage(browser: Session): Promise<Buffer | undefined> {
-    if (!model.visionEnabled) return;
-    try {
-      return await browser.screenshot();
-    } catch {
-      throw new DesktopError(
-        'MODEL_IMAGE',
-        '无法读取页面截图，请检查页面或关闭图像理解',
-      );
-    }
-  }
-  const discovery = await session();
-  let first: Observation;
-  let firstImage: Buffer | undefined;
-  try {
-    await begin(discovery);
-    first = await discovery.observe();
-    evidence(scope(null, null, null), first);
-    firstImage = await modelImage(discovery);
-  } finally {
-    await discovery.close();
-  }
+  const { model, session, request, signal, emit, save, read, cases } = input;
+  signal.throwIfAborted();
   const exploring = request.mode === 'explore';
-  const goal = request.goal;
-  const expected = request.expected_behavior;
-  const plan = await model
-    .createConversation()
-    .generate(
-      exploring
-        ? 'Plan one continuous browser exploration to perform the user goal. Record observations, without expected outcomes or assertions. Do not invent UI facts.'
-        : 'Plan one continuous web functional test from the first screen and user request. Do not invent UI facts. Use during checkpoints for transient evidence and final checkpoints for outcomes. Cover the user goal and expected behavior with checkpoints.',
-      memory({ goal, expected }, first),
-      exploring ? explorationPlanSchema : planSchema,
-      firstImage,
+  const result: ReportCase = {
+    case_id: randomUUID(),
+    name: (request.title ?? request.goal).slice(0, 300),
+    expected_behavior: request.expected_behavior ?? '',
+    preconditions: [],
+    reason: null,
+    steps: [],
+    assertions: [],
+    verdict: null,
+  };
+  cases.push(result);
+  emit(
+    'case.started',
+    { name: result.name, total_cases: 1 },
+    { case_id: result.case_id },
+  );
+  const browser = await session();
+  const trace = new Trace(
+    browser,
+    result,
+    signal,
+    model.visionEnabled,
+    emit,
+    save,
+  );
+  // 执行阶段只使用显式进度和当前页面，审查单独保留调用预算。
+  const conversation = model.createConversation(
+    exploring
+      ? undefined
+      : {
+          requests: limits.reviewTurns,
+          bytes: limits.reviewBytes,
+        },
+  );
+  let focus: Focus | undefined;
+  let actionsUsed = 1;
+  let stopReason: ExecutionStopReason = 'step_limit';
+  try {
+    const startup = trace.step('execution', '打开目标页面并读取初始状态');
+    startup.action = { kind: 'navigate', url: request.target_url };
+    const start = await trace.tool(
+      startup,
+      'browser.navigate',
+      { ...startup.action },
+      async () => {
+        // 在这一个会话中导航；后续登录、表单和结果页共享相同的 context。
+        await browser.navigate(request.target_url);
+        return { result: { action_completed: true } };
+      },
+      true,
     );
-  emit('plan.created', { total_cases: plan.cases.length });
+    trace.complete(startup);
+    if (!start.success)
+      throw new DesktopError(start.error_code!, '无法打开测试页面');
 
-  for (const planned of plan.cases) {
-    signal.throwIfAborted();
-    const conversation = model.createConversation();
-    const result: ReportCase = {
-      case_id: randomUUID(),
-      name: planned.name,
-      expected_behavior: planned.expected,
-      preconditions: [...planned.preconditions],
-      reason: null,
-      steps: [],
-      assertions: [],
-      verdict: null,
-    };
-    cases.push(result);
-    emit(
-      'case.started',
-      { name: result.name },
-      scope(result.case_id, null, null),
-    );
-    const browser = await session();
-    const recent: { action: string; error: string | null; summary: string }[] =
-      [];
-    const checks = planned.checkpoints.map(
-      (checkpoint, index) =>
-        ({
-          assertion_id: `check-${index + 1}`,
-          expected: checkpoint.condition.expected,
-          actual: null,
-          passed: null,
-          evidence_ids: [],
-        }) satisfies ReportAssertion,
-    ) as ReportAssertion[];
-    result.assertions = checks;
-
-    function newStep(summary: string): Step {
-      const step: Step = { step_id: randomUUID(), summary, tool_calls: [] };
-      result.steps.push(step);
-      emit(
-        'agent.step.started',
-        { summary },
-        scope(result.case_id, step.step_id, null),
-      );
-      return step;
-    }
-
-    async function tool(
-      step: Step,
-      name: string,
-      execute: (where: Scope) => Promise<string[]>,
-      detail: Record<string, unknown> = {},
+    for (
+      let turn = 0;
+      turn < (request.options?.max_steps_per_case ?? limits.steps);
+      turn++
     ) {
-      const callId = randomUUID();
-      const where = scope(result.case_id, step.step_id, callId);
-      emit('tool.called', { tool_call_id: callId, tool: name }, where);
-      const start = Date.now();
-      let ids: string[] = [];
-      let error: string | null = null;
+      signal.throwIfAborted();
+      const decisionId = randomUUID();
+      const observation = trace.current!.observation;
+      const context = decisionContext(
+        request,
+        observation,
+        result.steps,
+        !!trace.current!.image,
+        focus,
+      );
+      let next;
       try {
-        ids = await execute(where);
-      } catch (cause) {
-        signal.throwIfAborted();
-        if (
-          cause instanceof DesktopError &&
-          cause.code === 'ARTIFACT_WRITE_FAILED'
-        )
-          throw cause;
-        error = errorCode(cause);
-      }
-      const summary = {
-        tool_call_id: callId,
-        tool: name,
-        duration_ms: Date.now() - start,
-        success: error === null,
-        error_code: error,
-        evidence_ids: ids,
-      };
-      step.tool_calls.push(summary);
-      emit('tool.completed', { ...summary, detail }, where);
-      return error;
-    }
-
-    async function check(
-      step: Step,
-      checkpoint: Checkpoint,
-      index: number,
-      wait: boolean,
-    ) {
-      const current = checks[index];
-      if (checkpoint.when === 'during' && current.passed === true) return;
-      await tool(
-        step,
-        'browser.inspect',
-        async (where) => {
-          const actual = await browser.check(checkpoint.condition, wait);
-          const matched = matches(checkpoint.condition, actual);
-          const proof = evidence(where, {
-            condition: checkpoint.condition.kind,
-            expected: current.expected,
-            actual,
-            matched,
-          });
-          current.actual = actual;
-          current.passed = matched;
-          current.evidence_ids = [proof];
-          return [proof];
-        },
-        {
-          phase: checkpoint.when === 'during' ? 'check' : 'result',
-          condition: checkpoint.condition.kind,
-        },
-      );
-    }
-
-    try {
-      const startup = newStep('打开测试页面并读取初始状态');
-      const startError = await tool(startup, 'browser.navigate', async () => {
-        await begin(browser);
-        return [];
-      });
-      if (startError) throw new DesktopError(startError, '无法打开测试页面');
-      let observation = await browser.observe();
-      evidence(scope(result.case_id, startup.step_id, null), observation);
-      for (const [index, checkpoint] of planned.checkpoints.entries()) {
-        if (checkpoint.when === 'during')
-          await check(startup, checkpoint, index, false);
-      }
-      let stopReason: 'finished' | 'blocked' | 'step_limit' = 'step_limit';
-      for (
-        let turn = 0;
-        turn < (request.options?.max_steps_per_case ?? limits.steps);
-        turn++
-      ) {
-        signal.throwIfAborted();
-        const next = await conversation.generate(
-          'Choose one allowed browser action using the latest observation. Use exact labels/roles. Explain the observed reason in one short sentence. Inspect a checkpoint by zero-based index only in verification mode. Say blocked if unavailable capabilities prevent completion. Finish only when the requested actions are complete; include a concise summary of observed results in the finish summary.',
-          memory(
-            {
-              mode: exploring ? 'explore' : 'verify',
-              goal,
-              expected,
-              case: planned,
-              allowed: [
-                ...browserActions,
-                'observe',
-                ...(exploring ? [] : ['inspect']),
-                'finish',
-                'blocked',
-                'screenshot',
-              ],
-              checks: checks.map(({ passed, actual, evidence_ids }) => ({
-                passed,
-                actual,
-                evidence_ids,
-              })),
-              recent,
-            },
-            observation,
-          ),
-          exploring ? explorationDecisionSchema : decisionSchema,
-          await modelImage(browser),
+        next = await conversation.generate(
+          instruction,
+          JSON.stringify(context),
+          decisionSchema,
+          trace.current!.image,
         );
-        const { action } = next;
-        const step = newStep(next.summary);
-        if (action.kind === 'finish' || action.kind === 'blocked') {
-          stopReason = action.kind === 'finish' ? 'finished' : 'blocked';
-          result.reason = next.summary;
-          if (stopReason === 'blocked')
-            result.reason = '目前的页面操作能力不足以完成该用例';
-          break;
-        }
-        let error: string | null = null;
-        if (action.kind === 'inspect') {
-          const checkpoint = planned.checkpoints[action.index];
-          if (checkpoint) await check(step, checkpoint, action.index, true);
-          else error = 'INVALID_ARGUMENTS';
-        } else {
+      } catch (error) {
+        signal.throwIfAborted();
+        if (!(error instanceof DesktopError) || error.code !== 'MODEL_BUDGET')
+          throw error;
+        stopReason = 'model_budget';
+        result.reason = '执行达到模型预算，转入最终审查';
+        break;
+      }
+      // The serial loop keeps this observation current until Trace captures the action result.
+      const step = trace.step('execution', next.summary);
+      step.decision_id = decisionId;
+      step.action = next.action;
+      step.expected_effect = next.expected_effect;
+      focus = undefined;
+      const action = next.action;
+      if (action.kind === 'finish' || action.kind === 'blocked') {
+        stopReason = action.kind === 'finish' ? 'finished' : 'blocked';
+        result.reason = next.summary;
+        await trace.tool(step, 'browser.observe', {}, async () => ({}), true);
+        trace.complete(step);
+        break;
+      }
+      if (
+        (browserActions as readonly string[]).includes(action.kind) &&
+        ++actionsUsed > limits.actions
+      ) {
+        stopReason = 'action_budget';
+        result.reason = '已达到浏览器操作预算';
+        trace.complete(step);
+        break;
+      }
+      await trace.tool(
+        step,
+        `browser.${action.kind}`,
+        { ...action },
+        async () => {
+          const refs = new Set(context.observation.snapshot?.map((n) => n.ref));
           if (
-            navigationActions.has(action.kind) &&
-            ++actionsUsed > limits.actions
+            ('ref' in action && action.ref && !refs.has(action.ref)) ||
+            ('to_ref' in action && !refs.has(action.to_ref))
+          )
+            throw new DesktopError(
+              'STALE_TARGET',
+              '请从本轮快照中选择有效的元素引用',
+            );
+          if (!context.allowed_actions.includes(action.kind))
+            throw new DesktopError('ACTION_NOT_ALLOWED', '本轮未提供该动作');
+          if (
+            action.kind === 'find' ||
+            action.kind === 'expand' ||
+            action.kind === 'observe'
           ) {
-            stopReason = 'blocked';
-            result.reason = '已达到浏览器操作预算';
-            break;
+            focus = action;
+            return {};
           }
-          error = await tool(step, `browser.${action.kind}`, async (where) => {
-            if (action.kind === 'screenshot')
-              return [save(where, 'screenshot', await browser.screenshot())];
-            if (navigationActions.has(action.kind)) {
-              await browser.act(action);
-            }
-            observation = await browser.observe();
-            return [evidence(where, observation)];
-          });
-          if (error && action.kind !== 'screenshot') {
-            const refreshed = await browser.observe().catch(() => null);
-            if (refreshed) observation = refreshed;
+          if ((browserActions as readonly string[]).includes(action.kind)) {
+            const outcome = await browser.act(action);
+            return { result: { action_completed: true, ...outcome } };
           }
-        }
-        recent.push({
-          action: action.kind,
-          error,
-          summary: next.summary,
-        });
-        if (recent.length > 4) recent.shift();
-        for (const [index, checkpoint] of planned.checkpoints.entries()) {
-          if (checkpoint.when === 'during')
-            await check(step, checkpoint, index, false);
-        }
-      }
-      if (stopReason === 'step_limit') result.reason = '已达到用例步骤上限';
-      const final = newStep(exploring ? '保存探索结果' : '核对用例的检查点');
-      for (const [index, checkpoint] of planned.checkpoints.entries()) {
-        if (checkpoint.when === 'final')
-          await check(final, checkpoint, index, stopReason === 'finished');
-        // An unobserved transient event is insufficient evidence of a mismatch.
-        if (checkpoint.when === 'during' && checks[index].passed === false)
-          checks[index].passed = null;
-      }
-      await tool(final, 'browser.screenshot', async (where) => [
-        save(where, 'screenshot', await browser.screenshot()),
-      ]);
-      result.verdict = exploring
-        ? null
-        : stopReason === 'blocked'
-          ? 'blocked'
-          : stopReason === 'step_limit'
-            ? 'inconclusive'
-            : checks.some((item) => item.passed === false)
-              ? 'failed'
-              : checks.every((item) => item.passed === true)
-                ? 'passed'
-                : 'inconclusive';
-      emit(
-        exploring ? 'case.completed' : 'case.verified',
-        { verdict: result.verdict, summary: result.reason },
-        scope(result.case_id, null, null),
+          return {};
+        },
+        true,
       );
-    } finally {
-      await browser.close();
+      trace.complete(step);
+      if (repeated(result.steps) >= 3) {
+        stopReason = 'blocked';
+        result.reason = '连续三次尝试相同动作，未观察到进展';
+        break;
+      }
     }
+    if (stopReason === 'step_limit') result.reason = '已达到执行步骤上限';
+    emit(
+      'execution.stopped',
+      {
+        reason: stopReason,
+        summary: result.reason,
+        observation_id: trace.current!.observation.observation_id,
+      },
+      trace.scope(),
+    );
+    if (!exploring) {
+      emit('review.started', { stop_reason: stopReason }, trace.scope());
+      await runReview(
+        trace,
+        request,
+        model,
+        signal,
+        read,
+        stopReason,
+        limits.reviewTurns,
+      );
+      emit(
+        'review.completed',
+        { verdict: result.verdict, summary: result.reason },
+        trace.scope(),
+      );
+    }
+    emit(
+      exploring ? 'case.completed' : 'case.verified',
+      {
+        verdict: result.verdict,
+        summary: result.reason,
+      },
+      trace.scope(),
+    );
+    return exploring ? null : verdictFor(cases);
+  } finally {
+    await browser.close();
   }
-  return exploring ? null : verdictFor(cases);
 }

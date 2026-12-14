@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { TargetMarker } from '../../../shared/runtime';
 import { computed, ref, watch } from 'vue';
 import { getArtifact } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
@@ -16,11 +17,28 @@ const data = ref<Record<string, unknown> | null>(null);
 const download = ref('');
 const downloadUrl = ref('');
 
-function open(title: string, evidenceIds: string[]): void {
+const marker = ref<TargetMarker>();
+const markerStyle = computed(() => {
+  if (!marker.value || marker.value.screenshot_id !== selected.value) return;
+  const { box, viewport } = marker.value;
+  return {
+    left: (100 * box.x) / viewport.width + '%',
+    top: (100 * box.y) / viewport.height + '%',
+    width: (100 * box.width) / viewport.width + '%',
+    height: (100 * box.height) / viewport.height + '%',
+  };
+});
+
+function open(
+  title: string,
+  evidenceIds: string[],
+  target?: TargetMarker,
+): void {
+  marker.value = target;
   if (!evidenceIds.length) return;
   heading.value = title;
   index.value = 0;
-  ids.value = evidenceIds;
+  ids.value = [...evidenceIds];
   if (!dialog.value?.open) dialog.value?.showModal();
 }
 
@@ -76,6 +94,11 @@ function display(value: unknown): string {
   if (value === false) return '否';
   return typeof value === 'string' ? value : (JSON.stringify(value) ?? '—');
 }
+
+function showScreenshot(id: string) {
+  if (!ids.value.includes(id)) ids.value.push(id);
+  index.value = ids.value.indexOf(id);
+}
 </script>
 
 <template>
@@ -105,12 +128,19 @@ function display(value: unknown): string {
     <p v-if="loading" class="empty-copy" role="status">正在读取证据…</p>
     <p v-else-if="error" class="alert alert-error" role="alert">{{ error }}</p>
     <template v-else>
-      <img
-        v-if="image"
-        :src="image"
-        alt="本次操作的页面截图"
-        @error="error = '截图无法显示。'"
-      />
+      <div v-if="image" class="evidence-image">
+        <img
+          :src="image"
+          alt="本次操作的页面截图"
+          @error="error = '截图无法显示。'"
+        />
+        <span
+          v-if="markerStyle"
+          class="evidence-marker"
+          :style="markerStyle"
+          aria-label="操作目标"
+        ></span>
+      </div>
       <template v-else-if="data">
         <dl class="detail-list">
           <template v-if="data.title">
@@ -136,6 +166,14 @@ function display(value: unknown): string {
             <dd>{{ display(data.actual) }}</dd>
           </template>
         </dl>
+        <button
+          v-if="typeof data.screenshot_id === 'string'"
+          type="button"
+          class="text-button"
+          @click="showScreenshot(data.screenshot_id)"
+        >
+          查看该观察截图
+        </button>
         <details v-if="data.aria">
           <summary>查看页面文字与控件</summary>
           <pre>{{ data.aria }}</pre>
