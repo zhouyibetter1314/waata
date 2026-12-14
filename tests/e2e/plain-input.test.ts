@@ -103,7 +103,7 @@ test('persists plain settings and runs a login without a credential mapping or s
         )?.ref;
       const decisions = [
         {
-          summary: `Fill ${username}`,
+          summary: `Fill ${username} on the login page at ${target} after checking that the username and password fields are visible and ready for input.`,
           action: {
             kind: 'fill',
             ref: ref('Username'),
@@ -504,7 +504,13 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     );
     expect(events.some((e) => e.type.startsWith('model.'))).toBe(false);
     await page.getByRole('heading', { name: 'Chat', exact: true }).waitFor();
+    const conversationLeft = () =>
+      page
+        .locator('.user-message')
+        .evaluate((card) => card.getBoundingClientRect().left);
+    const collapsedLeft = await conversationLeft();
     await page.locator('.execution-trace > summary').click();
+    expect(await conversationLeft()).toBe(collapsedLeft);
     const stepEntry = page
       .locator('.trace-entry')
       .filter({ hasText: '查看动作前页面' })
