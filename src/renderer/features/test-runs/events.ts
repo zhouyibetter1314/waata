@@ -2,6 +2,8 @@ import type { PublishedEvent, Verdict } from '../../api';
 import { verdictLabels } from './presentation';
 
 export const eventTypes = [
+  'model.retry',
+  'model.recovered',
   'run.started',
   'run.renamed',
   'plan.created',
@@ -236,6 +238,8 @@ export const eventLabels: Record<string, string> = {
 };
 
 export function eventTone(event: PublishedEvent): string {
+  if (event.type === 'model.retry') return 'warning';
+  if (event.type === 'model.recovered') return 'success';
   if (event.type === 'run.failed') return 'danger';
   if (event.type === 'run.cancelled') return 'warning';
   if (event.type === 'run.completed' || event.type === 'report.generated')
@@ -246,6 +250,8 @@ export function eventTone(event: PublishedEvent): string {
 }
 
 export function timelineTitle(event: PublishedEvent): string {
+  if (event.type === 'model.retry' || event.type === 'model.recovered')
+    return String(event.payload.message);
   if (event.type !== 'tool.completed')
     return eventLabels[event.type] ?? event.type;
   const tool = String(event.payload.tool);
@@ -300,6 +306,8 @@ function toolPurpose(event: PublishedEvent): string {
 }
 
 export function eventSummary(event: PublishedEvent): string {
+  if (event.type === 'model.retry' || event.type === 'model.recovered')
+    return String(event.payload.message);
   const payload = event.payload;
   switch (event.type) {
     case 'run.renamed':

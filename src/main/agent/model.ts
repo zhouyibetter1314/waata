@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { randomUUID } from 'node:crypto';
 import type { ZodType } from 'zod';
 import { outputContract } from './output';
 import { ZodError } from 'zod';
@@ -80,14 +82,33 @@ function failureKind(
   return stage === 'request' || stage === 'response' ? 'network' : 'response';
 }
 
+export type ModelNotice = (
+  event:
+    | 'model.request'
+    | 'model.success'
+    | 'model.retry'
+    | 'model.failed'
+    | 'model.recovered',
+  message: string,
+  context: Record<string, unknown>,
+) => void;
+
+function retryAfter(value: string | null) {
+  if (!value) return 0;
+  const ms = /^\d+$/.test(value)
+    ? Number(value) * 1000
+    : Date.parse(value) - Date.now();
+  return Number.isNaN(ms) ? 0 : Math.min(2147483647, Math.max(0, ms));
+}
+
 export function openAiModel(
   config: ModelConfig,
   signal: AbortSignal,
   allowance = { requests: 48, bytes: 200_000 },
+  notice?: ModelNotice,
 ): Model & { readonly requestsUsed: number } {
   let requests = 0;
   let budget = allowance.bytes;
-  let corrections = 0;
 
   return {
     visionEnabled: config.visionEnabled,
@@ -110,7 +131,28 @@ export function openAiModel(
           }
           const contract = outputContract(config, schema, phase);
           let correction = '';
-          for (;;) {
+          const decision_id = randomUUID();
+          for (let attempt = 1; ; attempt++) {
+            const start = Date.now();
+            let status = 0,
+              wait = 0,
+              fragment = '';
+            const context: Record<string, unknown> = {
+              decision_id,
+              phase,
+              attempt,
+              max_attempts: runtime ? limits.attempts : 1,
+              output_mode: contract.mode,
+              model: config.model,
+            };
+            const record = (
+              event: Parameters<ModelNotice>[0],
+              message: string,
+            ) =>
+              notice?.(event, message, {
+                ...context,
+                duration_ms: Date.now() - start,
+              });
             let stage = 'prepare';
             let requestSignal: AbortSignal | undefined;
             try {
@@ -172,6 +214,12 @@ export function openAiModel(
                   'MODEL_IMAGE',
                   '模型请求超过 48 MiB 限制',
                 );
+              Object.assign(context, {
+                requests_remaining:
+                  allowance.requests - reserve.requests - requests - 1,
+                bytes_remaining: budget - reserve.bytes - estimate,
+              });
+              record('model.request', '发起模型请求');
               requests++;
               budget -= estimate;
               stage = 'request';
@@ -192,7 +240,10 @@ export function openAiModel(
                 body,
               });
               stage = 'response';
+              status = response.status;
+              context.http_status = status;
               if (!response.ok) {
+                wait = retryAfter(response.headers.get('retry-after'));
                 await response.body?.cancel().catch(() => {});
                 throw new DesktopError(
                   'MODEL_HTTP',
@@ -206,15 +257,28 @@ export function openAiModel(
                   '模型响应超出大小限制',
                 );
               stage = 'response_json';
+              context.response_bytes = Buffer.byteLength(raw.text);
+              fragment = raw.text;
               const result = JSON.parse(raw.text);
-              const choice = result.choices?.[0];
+              const choice = result?.choices?.[0];
               const content = choice?.message?.content;
               if (choice?.finish_reason === 'length')
                 throw new DesktopError(
                   'MODEL_TRUNCATED',
                   '模型输出被截断，请降低思考强度或简化测试目标',
                 );
-              if (typeof content !== 'string')
+              stage = 'empty_content';
+              fragment = typeof content === 'string' ? content : '';
+              context.content_length = fragment.length;
+              context.finish_reason = [
+                'stop',
+                'length',
+                'tool_calls',
+                'content_filter',
+              ].includes(choice?.finish_reason)
+                ? choice.finish_reason
+                : 'other';
+              if (typeof content !== 'string' || !content.trim())
                 throw new DesktopError(
                   'MODEL_RESPONSE',
                   '模型没有返回有效的文本',
@@ -233,8 +297,13 @@ export function openAiModel(
                 history.push(user, { role: 'assistant', content });
                 historyBytes += Buffer.byteLength(input + content);
               }
+              record(
+                attempt > 1 ? 'model.recovered' : 'model.success',
+                attempt > 1 ? '模型重试成功' : '模型响应校验通过',
+              );
               return parsed;
             } catch (cause) {
+              if (signal.aborted) signal.throwIfAborted();
               const kind = failureKind(cause, stage, signal, requestSignal);
               const message =
                 kind === 'request_timeout'
@@ -242,7 +311,9 @@ export function openAiModel(
                   : kind === 'schema'
                     ? '模型返回的 JSON 不符合动作协议'
                     : kind === 'invalid_json'
-                      ? '模型返回的内容不是有效 JSON'
+                      ? stage === 'response_json'
+                        ? '模型服务 HTTP 响应体不是有效 JSON'
+                        : '模型返回的内容不是有效 JSON'
                       : kind === 'network'
                         ? '无法连接模型服务或读取模型响应'
                         : '模型响应无效';
@@ -251,24 +322,75 @@ export function openAiModel(
                 : cause instanceof DesktopError
                   ? cause
                   : new DesktopError('MODEL_RESPONSE', message);
+              const issues =
+                cause instanceof ZodError
+                  ? cause.issues
+                      .slice(0, 5)
+                      .map((i) => ({ path: i.path.join('.'), code: i.code }))
+                  : undefined;
+              const position =
+                cause instanceof SyntaxError
+                  ? cause.message.match(/position (\d+)/)?.[1]
+                  : undefined;
+              Object.assign(context, {
+                failure_stage: stage,
+                kind,
+                issues,
+                position,
+              });
+              // Retain only JSON punctuation and whitespace around a parse error.
+              if (kind === 'invalid_json') {
+                const offset = Math.max(0, Number(position ?? 0) - 60);
+                context.excerpt = fragment
+                  .slice(offset, offset + 200)
+                  .replace(/[^{}[\],:"\s]+/gu, '…');
+              }
+              const retryable =
+                [
+                  'schema',
+                  'invalid_json',
+                  'network',
+                  'request_timeout',
+                ].includes(kind) ||
+                stage === 'empty_content' ||
+                (kind === 'http' &&
+                  ([408, 429].includes(status) || status >= 500));
+              const description =
+                error instanceof DesktopError ? error.message : message;
+              if (!runtime || !retryable || attempt >= limits.attempts) {
+                record('model.failed', description);
+                if (runtime && attempt > 1 && error instanceof DesktopError)
+                  throw new DesktopError(
+                    error.code,
+                    description + '（已尝试 ' + attempt + ' 次）',
+                    error.status,
+                    error.details,
+                  );
+                throw error;
+              }
               if (
-                runtime &&
-                !correction &&
-                corrections < limits.corrections &&
-                (kind === 'schema' ||
-                  (kind === 'invalid_json' && stage === 'content_json'))
+                issues ||
+                stage === 'content_json' ||
+                stage === 'empty_content'
               ) {
-                corrections++;
-                const issue =
-                  cause instanceof ZodError
-                    ? JSON.stringify(cause.issues).slice(0, 800)
-                    : 'Expected plain JSON, no DSML, XML or tool calls.';
                 correction =
                   '\nYour previous response was rejected. No action ran. Correct the response for the SAME observation. ' +
-                  issue;
-                continue;
+                  (issues
+                    ? JSON.stringify(issues).slice(0, 800)
+                    : 'Expected one non-empty plain JSON object, no DSML, XML or tool calls.');
               }
-              throw error;
+              const retryDelay = Math.max(wait, 1000 * 2 ** (attempt - 1));
+              context.retry_delay_ms = retryDelay;
+              record(
+                'model.retry',
+                description +
+                  '，正在重试（' +
+                  attempt +
+                  '/' +
+                  (limits.attempts - 1) +
+                  '）',
+              );
+              await delay(retryDelay, undefined, { signal });
             }
           }
         },

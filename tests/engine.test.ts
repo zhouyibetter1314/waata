@@ -373,8 +373,8 @@ for (const reason of ['step_limit', 'model_budget'] as const) {
     expect(f.cases[0].review?.stop_reason).toBe(reason);
     expect(f.browser.close).toHaveBeenCalledOnce();
     expect(f.model.createConversation).toHaveBeenNthCalledWith(1, {
-      requests: 12,
-      bytes: 384 * 1024,
+      requests: 36,
+      bytes: 3 * 384 * 1024,
     });
   });
 }

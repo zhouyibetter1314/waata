@@ -251,8 +251,8 @@ test('configures a per-run model budget from the selected step count and review 
   await vi.waitFor(() => expect(store.run(b.run_id).status).toBe('succeeded'));
   expect(store.run(a.run_id).status).toBe('succeeded');
   expect(vi.mocked(openAiModel).mock.calls.map((call) => call[2])).toEqual([
-    { requests: 24, bytes: (320 + 384) * 1024 },
-    { requests: 12, bytes: 320 * 1024 },
+    { requests: 66, bytes: 3 * (320 + 384) * 1024 },
+    { requests: 30, bytes: 3 * 320 * 1024 },
   ]);
   await runs.shutdown();
 });

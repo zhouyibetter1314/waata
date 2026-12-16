@@ -253,3 +253,47 @@ test('selects native output formats and normalizes strict optional fields', asyn
   });
   expect(formats[2]).toBeUndefined();
 });
+
+test('each execution and review decision gets independent attempts', async () => {
+  const fetcher = mockFetch();
+  const notices = vi.fn();
+  const model = openAiModel(
+    config,
+    new AbortController().signal,
+    { requests: 9, bytes: 200000 },
+    notices,
+  );
+  for (const type of [
+    'execution.decide',
+    'execution.decide',
+    'review.decide',
+  ]) {
+    fetcher
+      .mockResolvedValueOnce(new Response('bad envelope'))
+      .mockResolvedValueOnce(response('  '));
+    await model
+      .createConversation()
+      .generate('test', JSON.stringify({ type }), schema);
+  }
+  expect(model.requestsUsed).toBe(9);
+  expect(
+    notices.mock.calls.filter(([event]) => event === 'model.recovered'),
+  ).toHaveLength(3);
+  expect(JSON.stringify(notices.mock.calls)).not.toContain('bad envelope');
+}, 15000);
+
+test('cancellation interrupts rate limit backoff', async () => {
+  const controller = new AbortController();
+  const fetcher = mockFetch().mockResolvedValueOnce(
+    new Response('', { status: 429, headers: { 'retry-after': '60' } }),
+  );
+  const model = openAiModel(config, controller.signal, undefined, (event) => {
+    if (event === 'model.retry') controller.abort();
+  });
+  await expect(
+    model
+      .createConversation()
+      .generate('test', '{"type":"execution.decide"}', schema),
+  ).rejects.toMatchObject({ name: 'AbortError' });
+  expect(fetcher).toHaveBeenCalledOnce();
+});

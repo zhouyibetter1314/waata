@@ -72,8 +72,8 @@ export async function runEngine(input: EngineInput) {
     exploring
       ? undefined
       : {
-          requests: limits.reviewTurns,
-          bytes: limits.reviewBytes,
+          requests: limits.reviewTurns * limits.attempts,
+          bytes: limits.reviewBytes * limits.attempts,
         },
   );
   let focus: Focus | undefined;

@@ -36,7 +36,11 @@ const entries = computed(() => {
   );
   return props.events.flatMap((event) => {
     const id = event.payload.tool_call_id;
-    if (event.type.startsWith('model.')) return [];
+    if (
+      event.type.startsWith('model.') &&
+      !['model.retry', 'model.recovered'].includes(event.type)
+    )
+      return [];
     if (event.type === 'tool.completed' && called.has(id)) return [];
     const result = event.type === 'tool.called' ? completed.get(id) : undefined;
     const display = result ?? event;

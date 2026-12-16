@@ -633,6 +633,11 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       ),
     );
     expect(malformedSent).toBe(true);
+    expect(
+      explorationEvents
+        .filter((e) => e.type.startsWith('model.'))
+        .map((e) => e.type),
+    ).toEqual(['model.retry', 'model.recovered']);
     expect(requests.at(-2)!.messages.at(-1)).toEqual(
       requests.at(-1)!.messages.at(-1),
     );
@@ -704,6 +709,7 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
           unwrap(
             await page.evaluate((id) => window.waata.getRun(id), failed.run_id),
           ).status,
+        { timeout: 10000 },
       )
       .toBe('errored');
     expect(

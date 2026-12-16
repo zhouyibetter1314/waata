@@ -329,10 +329,33 @@ export class Runs {
         report.verdict = await runEngine({
           request,
           signal,
-          model: openAiModel(model, signal, {
-            requests: budget.requests,
-            bytes: budget.bytes,
-          }),
+          model: openAiModel(
+            model,
+            signal,
+            {
+              requests: budget.requests,
+              bytes: budget.bytes,
+            },
+            (event, message, context) => {
+              if (event === 'model.retry' || event === 'model.recovered') {
+                const {
+                  decision_id,
+                  phase,
+                  attempt,
+                  retry_delay_ms,
+                  failure_stage,
+                } = context;
+                publish(event, {
+                  message,
+                  decision_id,
+                  phase,
+                  attempt,
+                  retry_delay_ms,
+                  failure_stage,
+                });
+              }
+            },
+          ),
           session: () => browser.session(request.target_url),
           cases: report.cases,
           emit: publish,
