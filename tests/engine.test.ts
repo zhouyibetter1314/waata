@@ -515,30 +515,26 @@ test('artifact failures abort instead of reviewing incomplete evidence', async (
   expect(f.browser.close).toHaveBeenCalledOnce();
 });
 
-test('requires reading historical evidence before accepting a citation', async () => {
+test('provides browser summaries for historical citations without extra calls', async () => {
   const f = fixture(
     [fill, finish],
     [
-      (input) =>
-        verdict(input, 'passed', [input.trajectory[0].after_observation_id]),
       (input) => {
-        expect(input.tool_result).toHaveProperty(
-          'error',
-          'INVALID_REVIEW_RESULT',
-        );
-        return {
-          summary: 'Read historical evidence',
-          action: {
-            kind: 'read_evidence',
-            evidence_id: input.trajectory[0].after_observation_id,
-          },
-        };
+        expect(input.trajectory[0]).toMatchObject({
+          action: 'navigate',
+          after: { url: 'http://localhost/login' },
+          aria: 'Password textbox',
+        });
+        return verdict(input, 'passed', [
+          input.trajectory[0].after_observation_id,
+        ]);
       },
-      (input) =>
-        verdict(input, 'passed', [String(input.tool_result.evidence_id)]),
     ],
   );
   expect(await runEngine(f.input)).toBe('passed');
+  expect(
+    f.prompts.filter((p) => p.input.type === 'review.decide'),
+  ).toHaveLength(1);
 });
 
 test('records an action when its subsequent page observation fails', async () => {
