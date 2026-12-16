@@ -13,6 +13,7 @@ const error = ref('');
 onMounted(async () => {
   try {
     state.value = await unwrap(window.waata.getSettings());
+    for (const model of state.value.models) model.outputMode ??= 'auto';
   } catch {
     error.value = '无法加载本地设置';
   }
@@ -47,6 +48,7 @@ function addModel() {
   if (!state.value) return;
   const id = window.crypto.randomUUID();
   state.value.models.push({
+    outputMode: 'auto',
     id,
     name: `模型配置 ${state.value.models.length + 1}`,
     baseUrl: '',
@@ -201,7 +203,16 @@ function removeModel(id: string) {
             />
           </label>
           <label class="settings-field">
-            <span>思考强度</span>
+            <span>结构化输出</span>
+            <select v-model="model.outputMode">
+              <option value="auto">自动识别</option>
+              <option value="json_schema">JSON Schema</option>
+              <option value="json_object">JSON Object</option>
+              <option value="prompt">提示词约束</option>
+            </select></label
+          >
+          <label class="settings-field"
+            ><span>思考强度</span>
             <select
               v-model="model.reasoningEffort"
               :disabled="!model.thinkingEnabled"

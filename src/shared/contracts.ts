@@ -175,6 +175,7 @@ export interface PublishedEvent {
 }
 
 export interface ModelConfig {
+  outputMode?: 'auto' | 'prompt' | 'json_object' | 'json_schema';
   id: string;
   name: string;
   baseUrl: string;

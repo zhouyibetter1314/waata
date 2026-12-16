@@ -82,6 +82,9 @@ export const chatRequestSchema = z.strictObject({
 });
 
 export const modelConfigSchema = z.strictObject({
+  outputMode: z
+    .enum(['auto', 'prompt', 'json_object', 'json_schema'])
+    .optional(),
   id: z.string().min(1).max(100),
   name: z.string().trim().min(1).max(200),
   baseUrl: z.union([

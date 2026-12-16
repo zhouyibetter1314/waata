@@ -225,3 +225,31 @@ test('corrects malformed model contents once using the same observation, without
   expect(bodies[1].messages[1]).toEqual(bodies[0].messages[1]);
   expect(bodies[2].messages).toHaveLength(2);
 });
+
+test('selects native output formats and normalizes strict optional fields', async () => {
+  const fetcher = mockFetch();
+  for (const baseUrl of [
+    'https://api.deepseek.com',
+    'https://api.openai.com/v1',
+    'http://localhost:8080',
+  ]) {
+    await openAiModel(
+      { ...config, baseUrl, model: 'gpt-4.1' },
+      new AbortController().signal,
+    )
+      .createConversation()
+      .generate('i', 'q', schema.extend({ extra: z.string().optional() }));
+  }
+  const formats = fetcher.mock.calls.map(
+    ([, init]) => JSON.parse(String(init?.body)).response_format,
+  );
+  expect(formats[0]).toEqual({ type: 'json_object' });
+  expect(formats[1]).toMatchObject({
+    type: 'json_schema',
+    json_schema: {
+      strict: true,
+      schema: { required: ['value', 'extra'], additionalProperties: false },
+    },
+  });
+  expect(formats[2]).toBeUndefined();
+});
