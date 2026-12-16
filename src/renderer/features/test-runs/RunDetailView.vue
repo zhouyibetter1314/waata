@@ -18,6 +18,7 @@ import {
   terminalStatuses,
   verdictLabels,
 } from './presentation';
+import RunLogs from './RunLogs.vue';
 import RunEventTimeline from './RunEventTimeline.vue';
 import RunEvidenceDialog from './RunEvidenceDialog.vue';
 import RunChatPanel from './RunChatPanel.vue';
@@ -309,6 +310,11 @@ onBeforeUnmount(() => {
           "
         />
 
+        <RunLogs
+          :key="`logs-${run.run_id}`"
+          :run-id="run.run_id"
+          :level="run.logLevel"
+        />
         <div class="conversation-result">
           <div class="conversation-states" aria-live="polite">
             <StateBadge :tone="run.status" :label="statusLabels[run.status]" />

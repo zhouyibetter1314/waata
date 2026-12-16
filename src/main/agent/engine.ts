@@ -119,6 +119,7 @@ export async function runEngine(input: EngineInput) {
           JSON.stringify(context),
           decisionSchema,
           trace.current!.image,
+          decisionId,
         );
       } catch (error) {
         signal.throwIfAborted();

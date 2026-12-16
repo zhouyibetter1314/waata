@@ -13,6 +13,7 @@ const error = ref('');
 onMounted(async () => {
   try {
     state.value = await unwrap(window.waata.getSettings());
+    state.value.logLevel ??= 'INFO';
     for (const model of state.value.models) model.outputMode ??= 'auto';
   } catch {
     error.value = '无法加载本地设置';
@@ -25,6 +26,7 @@ async function save(value: SettingsInput) {
   error.value = '';
   try {
     const candidate: SettingsInput = {
+      logLevel: value.logLevel,
       models: value.models,
       defaultModelId: value.defaultModelId,
     };
@@ -74,7 +76,7 @@ function removeModel(id: string) {
     <div class="page-heading">
       <div>
         <h1>设置</h1>
-        <p class="lead">管理模型服务、默认模型和模型能力。</p>
+        <p class="lead">管理模型服务和测试会话的日志级别。</p>
       </div>
     </div>
 
@@ -86,6 +88,21 @@ function removeModel(id: string) {
     </div>
 
     <form v-if="state" class="settings-form" @submit.prevent="save(state)">
+      <fieldset class="settings-section" :disabled="busy">
+        <label class="settings-field"
+          ><span>系统日志级别</span>
+          <select v-model="state.logLevel" aria-label="系统日志级别">
+            <option value="DEBUG">DEBUG · 调试详情</option>
+            <option value="INFO">INFO · 运行信息</option>
+            <option value="WARN">WARN · 警告与错误</option>
+            <option value="ERROR">ERROR · 仅错误</option>
+            <option value="OFF">OFF · 关闭</option>
+          </select></label
+        >
+        <p class="settings-section-desc">
+          保存后对新会话生效。可在测试对话的「系统日志」中查看记录。
+        </p>
+      </fieldset>
       <fieldset class="settings-section" :disabled="busy">
         <legend class="sr-only">默认模型</legend>
         <div class="settings-section-header">

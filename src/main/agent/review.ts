@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { CreateRunRequest, Verdict } from '../../shared/contracts';
 import type { Model } from './model';
 import { matches } from './browser';
@@ -118,6 +119,7 @@ export async function runReview(
     seenEvidence.add(trace.current!.observation.observation_id);
     if (trace.current!.image && trace.current!.observation.screenshot_id)
       seenEvidence.add(trace.current!.observation.screenshot_id);
+    const decisionId = randomUUID();
     let next;
     try {
       next = await conversation.generate(
@@ -152,6 +154,7 @@ export async function runReview(
         }),
         reviewDecisionSchema,
         image ?? trace.current!.image,
+        decisionId,
       );
     } catch (error) {
       signal.throwIfAborted();
@@ -162,6 +165,7 @@ export async function runReview(
     }
     image = undefined;
     const step = trace.step('review', next.summary);
+    step.decision_id = decisionId;
     step.action = next.action;
     const action = next.action;
     if (action.kind === 'finish') {

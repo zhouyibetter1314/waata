@@ -6,6 +6,7 @@ import type {
   CreateRunResponse,
   PublishedEvent,
   RunDetail,
+  RunLog,
   RunError,
   RunReport,
   ModelConfig,
@@ -35,6 +36,7 @@ export class Runs {
     private readonly store: Storage,
     private readonly settings: Settings,
     private readonly notify: (event: PublishedEvent) => void,
+    private readonly notifyLog?: (log: RunLog) => void,
   ) {
     for (const run of store.unfinished()) {
       let report: RunReport | undefined;
@@ -49,6 +51,33 @@ export class Runs {
         { code: 'INTERRUPTED', message: '上一次桌面进程退出，运行已中断' },
         report,
       );
+    }
+  }
+
+  private log(
+    run: RunDetail,
+    level: RunLog['level'],
+    source: RunLog['source'],
+    event: string,
+    message: string,
+    context: RunLog['context'] = {},
+  ) {
+    const levels = ['DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF'];
+    if (levels.indexOf(level) < levels.indexOf(run.logLevel ?? 'INFO')) return;
+    try {
+      const entry = this.store.appendLog({
+        run_id: run.run_id,
+        timestamp: new Date().toISOString(),
+        level,
+        source,
+        event,
+        message,
+        context,
+      });
+      this.notifyLog?.(entry);
+    } catch {
+      // A diagnostic write must never trigger another model or browser operation.
+      console.warn('Unable to record run log', run.run_id, event);
     }
   }
 
@@ -84,6 +113,7 @@ export class Runs {
     if (!model?.baseUrl || !model.model)
       throw new DesktopError('MODEL_NOT_CONFIGURED', '请先在设置中配置模型');
     const detail: RunDetail = {
+      logLevel: settings.logLevel ?? 'INFO',
       run_id: randomUUID(),
       ...(request.title ? { title: request.title } : {}),
       ...(applicationId ? { application_id: applicationId } : {}),
@@ -107,6 +137,7 @@ export class Runs {
       cancellation_requested: false,
     };
     this.store.putRun(detail);
+    this.log(detail, 'INFO', 'scheduler', 'run.queued', '测试已入队');
     this.queue.push({
       request,
       model: {
@@ -240,6 +271,18 @@ export class Runs {
       );
       return events;
     });
+    if (report)
+      this.log(detail, 'INFO', 'report', 'report.generated', '已生成测试报告', {
+        verdict,
+      });
+    this.log(
+      detail,
+      error ? 'ERROR' : status === 'cancelled' ? 'WARN' : 'INFO',
+      'scheduler',
+      events.at(-1)!.type,
+      error?.message ?? (status === 'cancelled' ? '测试已取消' : '测试已结束'),
+      { code: error?.code, status, verdict },
+    );
     events.forEach((event) => this.notify(event));
   }
 
@@ -300,6 +343,43 @@ export class Runs {
         this.store.putRun(detail, report);
         return this.event(detail, type, payload, scope);
       });
+      if (type === 'run.started')
+        this.log(detail, 'INFO', 'scheduler', type, '测试开始运行', {
+          steps: report.execution.max_steps_per_case,
+        });
+      if (type === 'tool.completed') {
+        const failed = payload?.success === false;
+        this.log(
+          detail,
+          failed ? 'WARN' : 'INFO',
+          String(payload?.tool).startsWith('review.') ? 'review' : 'browser',
+          type,
+          String(payload?.tool) + (failed ? ' 执行失败' : ' 执行完成'),
+          {
+            step_id: scope?.step_id,
+            duration_ms: payload?.duration_ms,
+            error_code: payload?.error_code,
+          },
+        );
+      }
+      if (type === 'execution.stopped')
+        this.log(
+          detail,
+          payload?.reason === 'finished' ? 'INFO' : 'WARN',
+          'scheduler',
+          type,
+          '执行阶段结束',
+          { reason: payload?.reason },
+        );
+      if (type === 'review.started' || type === 'review.completed')
+        this.log(
+          detail,
+          'INFO',
+          'review',
+          type,
+          type === 'review.started' ? '开始最终审查' : '最终审查完成',
+          { verdict: payload?.verdict },
+        );
       this.notify(event);
     };
     const save: Parameters<typeof runEngine>[0]['save'] = (
@@ -337,14 +417,43 @@ export class Runs {
               bytes: budget.bytes,
             },
             (event, message, context) => {
+              const level =
+                event === 'model.request'
+                  ? 'DEBUG'
+                  : event === 'model.failed'
+                    ? 'ERROR'
+                    : event === 'model.retry'
+                      ? 'WARN'
+                      : 'INFO';
+              const {
+                phase,
+                attempt,
+                decision_id,
+                duration_ms,
+                kind,
+                failure_stage,
+                retry_delay_ms,
+              } = context;
+              this.log(
+                detail,
+                level,
+                'model',
+                event,
+                message,
+                detail.logLevel === 'DEBUG'
+                  ? context
+                  : {
+                      action: context.action,
+                      phase,
+                      attempt,
+                      decision_id,
+                      duration_ms,
+                      kind,
+                      failure_stage,
+                      retry_delay_ms,
+                    },
+              );
               if (event === 'model.retry' || event === 'model.recovered') {
-                const {
-                  decision_id,
-                  phase,
-                  attempt,
-                  retry_delay_ms,
-                  failure_stage,
-                } = context;
                 publish(event, {
                   message,
                   decision_id,

@@ -7,6 +7,7 @@ import type {
   ChatMessage,
   Catalog,
   PublishedEvent,
+  RunLog,
   RunDetail,
   RunReport,
 } from '../shared/contracts';
@@ -29,6 +30,10 @@ export class Storage {
       CREATE TABLE IF NOT EXISTS chat_messages (
         run_id TEXT NOT NULL, sequence INTEGER NOT NULL, body TEXT NOT NULL,
         PRIMARY KEY (run_id, sequence)
+      );
+      CREATE TABLE IF NOT EXISTS run_logs (
+        run_id TEXT REFERENCES runs(id) ON DELETE CASCADE,
+        sequence INTEGER, body TEXT NOT NULL, PRIMARY KEY (run_id, sequence)
       );
       CREATE TABLE IF NOT EXISTS events (
         run_id TEXT REFERENCES runs(id) ON DELETE CASCADE,
@@ -176,6 +181,7 @@ export class Storage {
 
   private deleteRunRows(id: string) {
     this.db.prepare('DELETE FROM chat_messages WHERE run_id = ?').run(id);
+    this.db.prepare('DELETE FROM run_logs WHERE run_id = ?').run(id);
     this.db.prepare('DELETE FROM events WHERE run_id = ?').run(id);
     this.db.prepare('DELETE FROM evidence WHERE run_id = ?').run(id);
     this.db.prepare('DELETE FROM runs WHERE id = ?').run(id);
@@ -210,6 +216,26 @@ export class Storage {
     });
     for (const run of runs)
       rmSync(join(this.evidence, run.run_id), { recursive: true, force: true });
+  }
+
+  appendLog(entry: Omit<RunLog, 'sequence'>): RunLog {
+    const row = this.db
+      .prepare(
+        'INSERT INTO run_logs SELECT ?, COALESCE(MAX(sequence),0)+1, ? FROM run_logs WHERE run_id=? RETURNING sequence',
+      )
+      .get(entry.run_id, JSON.stringify(entry), entry.run_id)!;
+    return { ...entry, sequence: Number(row.sequence) };
+  }
+  logs(id: string, after: number): RunLog[] {
+    return this.db
+      .prepare(
+        'SELECT sequence, body FROM run_logs WHERE run_id=? AND sequence>? ORDER BY sequence',
+      )
+      .all(id, after)
+      .map((row) => ({
+        ...JSON.parse(String(row.body)),
+        sequence: Number(row.sequence),
+      }));
   }
 
   append(event: Omit<PublishedEvent, 'sequence'>): PublishedEvent {

@@ -14,6 +14,7 @@ export interface ModelConversation {
     input: string,
     schema: ZodType<T>,
     image?: Buffer,
+    decisionId?: string,
   ): Promise<T>;
 }
 
@@ -119,7 +120,7 @@ export function openAiModel(
       const history: Message[] = [];
       let historyBytes = 0;
       return {
-        async generate(instruction, input, schema, image) {
+        async generate(instruction, input, schema, image, decisionId) {
           let runtime = false;
           let phase = 'chat';
           try {
@@ -131,7 +132,7 @@ export function openAiModel(
           }
           const contract = outputContract(config, schema, phase);
           let correction = '';
-          const decision_id = randomUUID();
+          const decision_id = decisionId ?? randomUUID();
           for (let attempt = 1; ; attempt++) {
             const start = Date.now();
             let status = 0,
@@ -262,11 +263,13 @@ export function openAiModel(
               const result = JSON.parse(raw.text);
               const choice = result?.choices?.[0];
               const content = choice?.message?.content;
-              if (choice?.finish_reason === 'length')
+              if (choice?.finish_reason === 'length') {
+                context.finish_reason = 'length';
                 throw new DesktopError(
                   'MODEL_TRUNCATED',
                   '模型输出被截断，请降低思考强度或简化测试目标',
                 );
+              }
               stage = 'empty_content';
               fragment = typeof content === 'string' ? content : '';
               context.content_length = fragment.length;
@@ -292,6 +295,8 @@ export function openAiModel(
               );
               stage = 'schema';
               const parsed = schema.parse(json);
+              if (runtime && typeof json?.action?.kind === 'string')
+                context.action = json.action.kind;
               // Runtime prompts carry explicit context. Avoid resending stale refs and PNGs.
               if (!runtime) {
                 history.push(user, { role: 'assistant', content });
@@ -317,9 +322,8 @@ export function openAiModel(
                       : kind === 'network'
                         ? '无法连接模型服务或读取模型响应'
                         : '模型响应无效';
-              const error = signal.aborted
-                ? cause
-                : cause instanceof DesktopError
+              const error =
+                cause instanceof DesktopError
                   ? cause
                   : new DesktopError('MODEL_RESPONSE', message);
               const issues =
@@ -355,11 +359,10 @@ export function openAiModel(
                 stage === 'empty_content' ||
                 (kind === 'http' &&
                   ([408, 429].includes(status) || status >= 500));
-              const description =
-                error instanceof DesktopError ? error.message : message;
+              const description = error.message;
               if (!runtime || !retryable || attempt >= limits.attempts) {
                 record('model.failed', description);
-                if (runtime && attempt > 1 && error instanceof DesktopError)
+                if (runtime && attempt > 1)
                   throw new DesktopError(
                     error.code,
                     description + '（已尝试 ' + attempt + ' 次）',

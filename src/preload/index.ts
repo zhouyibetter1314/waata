@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { DesktopApi, PublishedEvent } from '../shared/contracts';
+import type { DesktopApi, PublishedEvent, RunLog } from '../shared/contracts';
 
 const bridge: DesktopApi = {
   getChat: (id) => ipcRenderer.invoke('chat:get', id),
@@ -14,6 +14,13 @@ const bridge: DesktopApi = {
   deleteRun: (id) => ipcRenderer.invoke('run:delete', id),
   report: (id) => ipcRenderer.invoke('run:report', id),
   events: (id, after) => ipcRenderer.invoke('run:events', id, after),
+  logs: (id, after) => ipcRenderer.invoke('run:logs', id, after),
+  onLog(callback) {
+    const listener = (_event: IpcRendererEvent, value: RunLog) =>
+      callback(value);
+    ipcRenderer.on('run:log', listener);
+    return () => ipcRenderer.removeListener('run:log', listener);
+  },
   onEvent(callback) {
     const listener = (_event: IpcRendererEvent, value: PublishedEvent) =>
       callback(value);

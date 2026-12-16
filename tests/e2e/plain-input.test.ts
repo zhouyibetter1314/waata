@@ -251,6 +251,8 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await visionGroup
       .getByLabel('模型名称', { exact: true })
       .fill('fixture-model');
+    await page.getByLabel('系统日志级别').selectOption('DEBUG');
+    await visionGroup.getByLabel('结构化输出').selectOption('json_object');
     await visionGroup.getByLabel('API 密钥', { exact: true }).fill(password);
     await visionGroup
       .getByLabel('思考强度', { exact: true })
@@ -463,6 +465,7 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     ]);
     for (const request of requests) {
       expect(request).toMatchObject({
+        response_format: { type: 'json_object' },
         model: 'fixture-model',
         thinking: { type: 'enabled' },
         reasoning_effort: 'max',
@@ -509,7 +512,26 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
         .locator('.user-message')
         .evaluate((card) => card.getBoundingClientRect().left);
     const collapsedLeft = await conversationLeft();
-    await page.locator('.execution-trace > summary').click();
+    const logs = unwrap(
+      await page.evaluate((id) => window.waata.logs(id, 0), created.run_id),
+    );
+    expect(
+      logs.some(
+        (row) => row.level === 'DEBUG' && row.event === 'model.request',
+      ),
+    ).toBe(true);
+    expect(JSON.stringify(logs)).not.toContain(username);
+    expect(JSON.stringify(logs)).not.toContain(
+      JSON.stringify(password).slice(1, -1),
+    );
+    await page.locator('.run-logs > summary').click();
+    await page.getByLabel('筛选日志来源').selectOption('model');
+    await page.getByLabel('搜索日志').fill('model.request');
+    await page.locator('.log-list summary').first().click();
+    await page.locator('.log-list pre').first().waitFor();
+    expect(await conversationLeft()).toBe(collapsedLeft);
+    await page.locator('.run-logs > summary').click();
+    await page.getByText('执行过程', { exact: true }).click();
     expect(await conversationLeft()).toBe(collapsedLeft);
     const stepEntry = page
       .locator('.trace-entry')
@@ -633,6 +655,15 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       ),
     );
     expect(malformedSent).toBe(true);
+    const retryLogs = unwrap(
+      await page.evaluate((id) => window.waata.logs(id, 0), exploration.run_id),
+    );
+    expect(
+      retryLogs.filter((row) => row.event === 'model.retry'),
+    ).toMatchObject([
+      { level: 'WARN', context: { failure_stage: 'content_json', attempt: 1 } },
+    ]);
+    expect(JSON.stringify(retryLogs)).not.toContain('DSML');
     expect(
       explorationEvents
         .filter((e) => e.type.startsWith('model.'))

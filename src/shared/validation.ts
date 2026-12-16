@@ -103,6 +103,7 @@ export const modelConfigSchema = z.strictObject({
 
 export const settingsSchema = z
   .strictObject({
+    logLevel: z.enum(['DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF']).optional(),
     models: z
       .array(modelConfigSchema)
       .max(50)

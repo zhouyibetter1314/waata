@@ -256,3 +256,27 @@ test('configures a per-run model budget from the selected step count and review 
   ]);
   await runs.shutdown();
 });
+
+test('snapshots log levels, replays ordered entries and removes them with the run', async () => {
+  const { runs, store, settings } = fixture();
+  const first = runs.create(request);
+  settings.save({ ...settings.view(), logLevel: 'OFF' });
+  const off = runs.create(request);
+  settings.save({ ...settings.view(), logLevel: 'ERROR' });
+  await vi.waitFor(() =>
+    expect(store.run(off.run_id).status).toBe('succeeded'),
+  );
+  expect(store.logs(off.run_id, 0)).toEqual([]);
+  const logs = store.logs(first.run_id, 0);
+  expect(logs.map((row) => row.event)).toEqual([
+    'run.queued',
+    'run.started',
+    'report.generated',
+    'run.completed',
+  ]);
+  expect(store.logs(first.run_id, 1)).toEqual(logs.slice(1));
+  expect(new Storage(roots.at(-1)!).logs(first.run_id, 0)).toEqual(logs);
+  runs.delete(first.run_id);
+  expect(store.logs(first.run_id, 0)).toEqual([]);
+  await runs.shutdown();
+});

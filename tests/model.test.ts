@@ -297,3 +297,76 @@ test('cancellation interrupts rate limit backoff', async () => {
   ).rejects.toMatchObject({ name: 'AbortError' });
   expect(fetcher).toHaveBeenCalledOnce();
 });
+
+test('4GB-I01 recovers from transient transport and invalid JSON on the same card', async () => {
+  const { decisionSchema } = await import('../src/shared/runtime');
+  const input = JSON.stringify({
+    type: 'execution.decide',
+    task: {
+      goal: "Set the Handover description to 'Confirm pickup at the north desk.'.",
+    },
+    observation: { snapshot: [{ ref: 'e12', name: 'Add description' }] },
+  });
+  const fetcher = mockFetch()
+    .mockResolvedValueOnce(new Response('', { status: 503 }))
+    .mockResolvedValueOnce(response('{"summary":"private-value"'))
+    .mockResolvedValueOnce(
+      response(
+        '{"summary":"Edit Handover","action":{"kind":"click","ref":"e12"}}',
+      ),
+    );
+  const notice = vi.fn();
+  const model = openAiModel(
+    config,
+    new AbortController().signal,
+    undefined,
+    notice,
+  );
+  const decision = await model
+    .createConversation()
+    .generate('test', input, decisionSchema);
+  expect(decision.action).toEqual({ kind: 'click', ref: 'e12' });
+  expect(
+    fetcher.mock.calls.map(
+      ([, init]) => JSON.parse(String(init?.body)).messages[1].content,
+    ),
+  ).toEqual([input, input, input]);
+  expect(JSON.stringify(notice.mock.calls)).not.toContain('private-value');
+  expect(
+    notice.mock.calls
+      .filter(([type]) => type === 'model.retry')
+      .map(([, , context]) => context.kind),
+  ).toEqual(['http', 'invalid_json']);
+}, 10000);
+
+test('strict runtime mode accepts nullable optional fields and emits nested anyOf', async () => {
+  const { decisionSchema } = await import('../src/shared/runtime');
+  const fetcher = mockFetch().mockResolvedValueOnce(
+    response(
+      '{"summary":"Observe","action":{"kind":"observe","offset":null},"expected_effect":null}',
+    ),
+  );
+  const model = openAiModel(
+    { ...config, outputMode: 'json_schema' },
+    new AbortController().signal,
+  );
+  const decision = await model
+    .createConversation()
+    .generate('test', '{"type":"execution.decide"}', decisionSchema);
+  expect(decision).toEqual({ summary: 'Observe', action: { kind: 'observe' } });
+  const payload = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
+  expect(
+    payload.response_format.json_schema.schema.properties.action.anyOf.length,
+  ).toBeGreaterThan(1);
+});
+
+test.each([
+  new TypeError('network'),
+  new DOMException('timeout', 'TimeoutError'),
+])('retries transient model errors: %s', async (error) => {
+  const fetcher = mockFetch().mockRejectedValueOnce(error);
+  await openAiModel(config, new AbortController().signal)
+    .createConversation()
+    .generate('test', '{"type":"execution.decide"}', schema);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});

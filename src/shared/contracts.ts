@@ -61,6 +61,7 @@ export interface RunProgress {
 }
 
 export interface RunDetail extends RunSummary {
+  logLevel?: LogLevel;
   result_summary?: string;
   mode?: TestMode;
   model_id?: string;
@@ -186,7 +187,19 @@ export interface ModelConfig {
   visionEnabled: boolean;
 }
 
+export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR' | 'OFF';
+export interface RunLog {
+  run_id: string;
+  sequence: number;
+  timestamp: string;
+  level: Exclude<LogLevel, 'OFF'>;
+  source: 'scheduler' | 'browser' | 'model' | 'review' | 'report';
+  event: string;
+  message: string;
+  context: Record<string, unknown>;
+}
 export interface SettingsInput {
+  logLevel?: LogLevel;
   models: ModelConfig[];
   defaultModelId: string | null;
 }
@@ -231,6 +244,8 @@ export interface DesktopApi {
   deleteSite(id: string): Promise<Reply<void>>;
   deleteRun(id: string): Promise<Reply<void>>;
   report(id: string): Promise<Reply<RunReport>>;
+  logs(id: string, after: number): Promise<Reply<RunLog[]>>;
+  onLog(callback: (log: RunLog) => void): () => void;
   events(id: string, after: number): Promise<Reply<PublishedEvent[]>>;
   onEvent(callback: (event: PublishedEvent) => void): () => void;
   artifact(id: string): Promise<Reply<{ mime: string; bytes: Uint8Array }>>;

@@ -61,9 +61,16 @@ function start() {
   const store = new Storage(app.getPath('userData'));
   const settings = new Settings(store);
   const chat = new Chat(store, settings);
-  const runs = new Runs(store, settings, (event) => {
-    if (!window.isDestroyed()) window.webContents.send('run:event', event);
-  });
+  const runs = new Runs(
+    store,
+    settings,
+    (event) => {
+      if (!window.isDestroyed()) window.webContents.send('run:event', event);
+    },
+    (log) => {
+      if (!window.isDestroyed()) window.webContents.send('run:log', log);
+    },
+  );
 
   function handle<T, A extends unknown[]>(
     channel: string,
@@ -140,6 +147,9 @@ function start() {
     store.deleteSite(siteId);
   });
   handle('run:report', (value) => store.report(id.parse(value)));
+  handle('run:logs', (value, after) =>
+    store.logs(id.parse(value), z.number().int().nonnegative().parse(after)),
+  );
   handle('run:events', (value, after) =>
     store.events(id.parse(value), z.number().int().nonnegative().parse(after)),
   );
