@@ -638,3 +638,78 @@ test('keeps the current snapshot and three recent steps, compressing older steps
   expect(f.prompts[5].input).toHaveProperty('progress.length', 3);
   expect(f.prompts[5].input).not.toHaveProperty('recent_steps.0.tool_calls');
 });
+
+test('supplies an unread screenshot once and requires a new finding', async () => {
+  let id = '';
+  const f = fixture(
+    [fill, finish],
+    [
+      (input) => {
+        id = input.evidence_index.find(
+          (e) => e.kind === 'screenshot',
+        )!.evidence_id;
+        return verdict(input, 'passed', [id]);
+      },
+      (input) => {
+        expect(input.tool_result).toMatchObject({
+          issues: [
+            { code: 'UNREAD_EVIDENCE', requirement_id: 'goal', ids: [id] },
+            {
+              code: 'UNREAD_EVIDENCE',
+              requirement_id: 'expected_behavior',
+              ids: [id],
+            },
+          ],
+          supplemental_evidence: [{ status: 'attached', evidence_id: id }],
+        });
+        return verdict(input, 'passed', [id]);
+      },
+    ],
+    true,
+  );
+  expect(await runEngine(f.input)).toBe('passed');
+  expect(f.prompts.at(-1)?.image).toEqual(f.artifacts.get(id)?.bytes);
+});
+
+test('paginates long historical evidence and isolates invalid batch IDs', async () => {
+  const unknown = randomUUID();
+  const f = fixture(
+    [finish],
+    [
+      (input) => ({
+        summary: 'Read pages',
+        action: {
+          kind: 'read_evidence_batch',
+          evidence_ids: [input.trajectory[0].after_observation_id, unknown],
+        },
+      }),
+      (input) => {
+        const items = input.tool_result.items as { next_offset: number }[];
+        expect(items[1]).toMatchObject({ status: 'unavailable' });
+        expect(Buffer.byteLength(JSON.stringify(items))).toBeLessThanOrEqual(
+          32768,
+        );
+        expect(items[0].next_offset).toBeGreaterThan(0);
+        return {
+          summary: 'Continue',
+          action: {
+            kind: 'read_evidence',
+            evidence_id: input.trajectory[0].after_observation_id,
+            offset: items[0].next_offset,
+          },
+        };
+      },
+      (input) => {
+        expect((input.tool_result.data as { aria: string }).aria).toContain(
+          'Saved',
+        );
+        return verdict(input);
+      },
+    ],
+  );
+  vi.mocked(f.browser.observe).mockResolvedValueOnce({
+    ...f.page,
+    aria: '正文'.repeat(5000) + 'Saved',
+  });
+  expect(await runEngine(f.input)).toBe('passed');
+});

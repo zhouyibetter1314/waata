@@ -107,7 +107,15 @@ export const findingSchema = z.strictObject({
 
 export const reviewActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('read_step'), step_id: z.uuid() }),
-  z.strictObject({ kind: z.literal('read_evidence'), evidence_id: z.uuid() }),
+  z.strictObject({
+    kind: z.literal('read_evidence'),
+    evidence_id: z.uuid(),
+    offset,
+  }),
+  z.strictObject({
+    kind: z.literal('read_evidence_batch'),
+    evidence_ids: z.array(z.uuid()).min(1).max(8),
+  }),
   z.strictObject({ kind: z.literal('inspect'), condition }),
   z.strictObject({
     kind: z.literal('finish'),
