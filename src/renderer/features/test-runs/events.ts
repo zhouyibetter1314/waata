@@ -65,6 +65,7 @@ export const toolLabels: Record<string, string> = {
   'browser.observe': '读取页面',
   'browser.inspect': '检查页面',
   'browser.screenshot': '保存截图',
+  'review.read_evidence_batch': '批量读取历史证据',
   'review.read_step': '读取历史步骤',
   'review.read_evidence': '读取历史证据',
   'review.validate': '校验审查结论',
@@ -325,6 +326,19 @@ export function eventSummary(event: PublishedEvent): string {
       const purpose = toolPurpose(event);
       if (payload.success === false) {
         const code = String(payload.error_code ?? '失败');
+        if (code === 'INVALID_REVIEW_RESULT') {
+          const validation = payload.result as
+            | { supplemented?: number; issues?: { code: string }[] }
+            | undefined;
+          if (validation?.issues?.length)
+            return (
+              '审查结论需修正 · ' +
+              validation.issues.map((i) => i.code).join('、') +
+              ' · 自动补证 ' +
+              (validation.supplemented ?? 0) +
+              ' 份'
+            );
+        }
         const result = payload.result as
           | { error_details?: { match_count?: number } }
           | undefined;

@@ -349,13 +349,38 @@ export class Runs {
         });
       if (type === 'tool.completed') {
         const failed = payload?.success === false;
+        const validation =
+          payload?.tool === 'review.validate'
+            ? (payload.result as {
+                issues: {
+                  code: string;
+                  requirement_id?: string;
+                  ids: string[];
+                }[];
+                supplemented: number;
+              })
+            : undefined;
+        const issues = validation?.issues.map(
+          ({ code, requirement_id, ids }) => ({ code, requirement_id, ids }),
+        );
         this.log(
           detail,
           failed ? 'WARN' : 'INFO',
-          String(payload?.tool).startsWith('review.') ? 'review' : 'browser',
+          String(payload?.tool).startsWith('review.') ||
+            payload?.tool === 'browser.inspect'
+            ? 'review'
+            : 'browser',
           type,
-          String(payload?.tool) + (failed ? ' 执行失败' : ' 执行完成'),
+          validation
+            ? '审查结论需修正 · ' +
+                validation.issues.map((i) => i.code).join('、') +
+                ' · 自动补证 ' +
+                validation.supplemented +
+                ' 份'
+            : String(payload?.tool) + (failed ? ' 执行失败' : ' 执行完成'),
           {
+            issues,
+            supplemented: validation?.supplemented,
             step_id: scope?.step_id,
             duration_ms: payload?.duration_ms,
             error_code: payload?.error_code,
@@ -377,8 +402,20 @@ export class Runs {
           'INFO',
           'review',
           type,
-          type === 'review.started' ? '开始最终审查' : '最终审查完成',
-          { verdict: payload?.verdict },
+          type === 'review.started'
+            ? '开始最终审查 · ' +
+                payload?.execution_steps +
+                ' 个步骤，最多 ' +
+                payload?.max_turns +
+                ' 轮'
+            : '最终审查完成 · ' + payload?.verdict,
+          {
+            verdict: payload?.verdict,
+            diagnostics: payload?.diagnostics,
+            findings: payload?.findings,
+            max_turns: payload?.max_turns,
+            execution_steps: payload?.execution_steps,
+          },
         );
       this.notify(event);
     };

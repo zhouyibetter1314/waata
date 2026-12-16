@@ -315,6 +315,24 @@ watch(
               {{ item }}
             </li>
           </ul>
+          <template v-if="testCase.review?.diagnostics">
+            <p class="review-stats">
+              审查 {{ testCase.review.diagnostics.turns }} /
+              {{ testCase.review.diagnostics.max_turns }} 轮 · 观察摘要
+              {{ testCase.review.diagnostics.summarized }} 份 · 调阅证据
+              {{ testCase.review.diagnostics.evidence_read }} 份（含自动补证
+              {{ testCase.review.diagnostics.supplemental_reads }} 份） ·
+              现场检查 {{ testCase.review.diagnostics.checks }} 次 · 退回修正
+              {{ testCase.review.diagnostics.rejected_submissions }} 次
+            </p>
+            <p
+              v-if="testCase.review.missing_evidence.length"
+              class="review-stats"
+            >
+              缺失证据或校验原因 ·
+              {{ testCase.review.missing_evidence.join('；') }}
+            </p>
+          </template>
           <h4 v-if="report.mode !== 'explore'">
             断言复核（{{ testCase.assertions.length }}）
           </h4>
@@ -346,7 +364,11 @@ watch(
               >
                 {{
                   assertion.passed === null
-                    ? '未判定'
+                    ? testCase.review?.findings.find(
+                        (f) => f.requirement_id === assertion.requirement_id,
+                      )?.verdict === 'blocked'
+                      ? '受阻'
+                      : '无法判定'
                     : assertion.passed
                       ? '通过'
                       : '未通过'
@@ -383,3 +405,13 @@ watch(
     </div>
   </details>
 </template>
+
+<style scoped>
+.review-stats {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+</style>

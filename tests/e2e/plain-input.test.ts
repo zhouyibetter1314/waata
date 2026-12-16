@@ -403,6 +403,7 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     expect(report.execution.target_url).toBe(target);
     expect(report.cases[0]).toMatchObject({
       name: 'Login session',
+      review: { diagnostics: { turns: 4, checks: 3, rejected_submissions: 0 } },
       preconditions: [],
       assertions: [
         {
@@ -512,6 +513,14 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
         .locator('.user-message')
         .evaluate((card) => card.getBoundingClientRect().left);
     const collapsedLeft = await conversationLeft();
+    const reportToggle = page.locator('.timeline-report > summary');
+    await reportToggle.click();
+    await page
+      .locator('.review-stats')
+      .filter({ hasText: '现场检查 3 次' })
+      .waitFor();
+    expect(await conversationLeft()).toBe(collapsedLeft);
+    await reportToggle.click();
     const logs = unwrap(
       await page.evaluate((id) => window.waata.logs(id, 0), created.run_id),
     );

@@ -218,7 +218,14 @@ export async function runEngine(input: EngineInput) {
       );
       emit(
         'review.completed',
-        { verdict: result.verdict, summary: result.reason },
+        {
+          verdict: result.verdict,
+          summary: result.reason,
+          diagnostics: result.review?.diagnostics,
+          findings: result.review?.findings.map(
+            ({ requirement_id, verdict }) => ({ requirement_id, verdict }),
+          ),
+        },
         trace.scope(),
       );
     }

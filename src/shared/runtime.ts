@@ -197,6 +197,15 @@ export interface RuntimeObservation {
 
 /** Review findings refer to the two original request fields, never rewritten goals. */
 export interface RuntimeReview {
+  diagnostics?: {
+    turns: number;
+    max_turns: number;
+    summarized: number;
+    evidence_read: number;
+    supplemental_reads: number;
+    checks: number;
+    rejected_submissions: number;
+  };
   summary: string;
   stop_reason: ExecutionStopReason;
   findings: ReviewFinding[];

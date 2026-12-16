@@ -69,8 +69,13 @@ export function reviewContext(trace: Trace) {
     };
     // Keep identity, action and navigation even when a long page crowds out text.
     for (const size of [512, 256, 128, 64, 32]) {
-      const clip = (s?: string) =>
-        s === undefined ? undefined : excerpt(s, size);
+      let clipped = false;
+      const clip = (s?: string) => {
+        if (s === undefined) return;
+        const value = excerpt(s, size);
+        clipped ||= value !== s;
+        return value;
+      };
       const page = (o?: RuntimeObservation) =>
         o && { url: clip(o.url), title: clip(o.title) };
       const row = {
@@ -82,13 +87,15 @@ export function reviewContext(trace: Trace) {
         error: clip(String(call?.result?.error_message ?? '')),
         truncated: true,
       };
-      if (bytes(row) > perStep) continue;
+      // Reserve space for the aria key, quotes and the longer false literal.
+      const rowLimit = perStep - 16;
+      if (bytes(row) > rowLimit) continue;
       const details = {
         ...row,
         appeared: changes?.appeared,
         disappeared: changes?.disappeared,
       };
-      const selected = bytes(details) <= perStep ? details : row;
+      const selected = bytes(details) <= rowLimit ? details : row;
       if (!after) return selected;
       const aria = excerpt(
         after.aria,
@@ -98,12 +105,7 @@ export function reviewContext(trace: Trace) {
         ...selected,
         aria,
         truncated:
-          after.truncated ||
-          aria !== after.aria ||
-          selected === row ||
-          size < 512 ||
-          after.url !== row.after?.url ||
-          after.title !== row.after?.title,
+          after.truncated || aria !== after.aria || selected === row || clipped,
       };
     }
     return { ...base, truncated: true };

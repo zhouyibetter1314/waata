@@ -10,8 +10,8 @@ import {
   type ReviewAction,
   type ReviewFinding,
 } from './protocol';
-import { Trace } from './trace';
-
+import type { Trace } from './trace';
+import { bytes, excerpt } from './review-context';
 import { ReviewEvidence } from './review-evidence';
 
 function aggregate(findings: ReviewFinding[]): Verdict {
@@ -147,6 +147,7 @@ export async function runReview(
   const readHistory: Record<string, unknown>[] = [];
   let feedback: Record<string, unknown> | null = null;
 
+  let rejected = 0;
   let partial: ReviewFinding[] = [];
   let lastIssues: Issue[] = [];
   let unfinishedReason = '审查已达到调用上限，缺少完整的审查结论';
@@ -216,6 +217,7 @@ export async function runReview(
     if (action.kind === 'finish') {
       const errors = invalidReview(action, trace, evidence);
       if (errors.length) {
+        rejected++;
         lastIssues = errors;
         // Keep only independently supported findings from the latest submission.
         partial = action.findings.filter(
@@ -243,6 +245,7 @@ export async function runReview(
             result: {
               error: 'INVALID_REVIEW_RESULT',
               issues: errors,
+              supplemented: supplement.delivered.length,
               supplemental_evidence: supplement.items,
               pending_ids: supplement.pending,
               remaining_turns: maxTurns - turn - 1,
@@ -283,6 +286,13 @@ export async function runReview(
           );
           if (!found)
             throw new DesktopError('INVALID_ARGUMENTS', '步骤不存在或尚未完成');
+          if (bytes(found) > 32 * 1024) {
+            const batch = evidence.batch([found.record_id!]);
+            return {
+              result: { ...batch.items[0], step_id: found.step_id },
+              evidence_ids: batch.delivered,
+            };
+          }
           evidence.markRead(found.record_id!);
           return { result: { step: found }, evidence_ids: [found.record_id!] };
         }
@@ -332,8 +342,18 @@ export async function runReview(
           `页面检查：${action.condition.kind}`,
         );
         evidence.states.set(id, 'inspected');
-        evidence.checks.set(id, { ...proof, evidence_id: id });
-        return { result: { ...proof, evidence_id: id }, evidence_ids: [id] };
+        const check =
+          bytes(proof) <= 4096
+            ? { ...proof, evidence_id: id }
+            : {
+                evidence_id: id,
+                matched,
+                kind: action.condition.kind,
+                truncated: true,
+                excerpt: excerpt(JSON.stringify(proof), 3500),
+              };
+        evidence.checks.set(id, check);
+        return { result: check, evidence_ids: [id] };
       },
       action.kind === 'inspect',
     );
@@ -355,7 +375,7 @@ export async function runReview(
       if (valid) return valid;
       const reasons = lastIssues
         .filter((issue) => !issue.requirement_id || issue.requirement_id === id)
-        .map((issue) => issue.code + ' ' + issue.ids.join(', '));
+        .map((issue) => issue.code + ' ' + issue.ids.slice(0, 3).join(', '));
       return {
         requirement_id: id,
         verdict: 'inconclusive',
@@ -389,6 +409,15 @@ export async function runReview(
     trace.report.review.summary = reason;
     trace.report.review.missing_evidence.push(reason);
   }
+  trace.report.review.diagnostics = {
+    turns: trace.report.steps.length - trajectory.length,
+    max_turns: maxTurns,
+    summarized: evidence.context.provided.size,
+    evidence_read: evidence.reads.size,
+    supplemental_reads: evidence.supplemented.size,
+    checks: evidence.checks.size,
+    rejected_submissions: rejected,
+  };
   trace.report.reason = trace.report.review.summary;
   trace.report.assertions = trace.report.review.findings.map(
     (finding, index) => ({

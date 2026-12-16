@@ -793,3 +793,77 @@ test.each([
     expect(await runEngine(f.input)).toBe(expected);
   },
 );
+
+test('keeps long execution trajectories bounded and reserves 24 review turns', async () => {
+  const f = fixture(
+    Array.from({ length: 50 }, (_, i) => ({
+      summary: 'Search ' + i,
+      action: { kind: 'find', text: String(i) },
+    })),
+    [
+      (input) => {
+        expect(input.trajectory).toHaveLength(51);
+        expect(
+          Buffer.byteLength(JSON.stringify(input.trajectory)),
+        ).toBeLessThanOrEqual(65536);
+        expect(input).toMatchObject({ review_budget: { max_turns: 24 } });
+        return verdict(input, 'inconclusive');
+      },
+    ],
+  );
+  f.input.request.options = { max_steps_per_case: 50 };
+  let n = 0;
+  vi.mocked(f.browser.observe).mockImplementation(async () => ({
+    ...f.page,
+    title: String(n++),
+    aria: '页面'.repeat(6000),
+  }));
+  expect(await runEngine(f.input)).toBe('inconclusive');
+});
+
+test('cannot pass a save requirement with a fill record alone', async () => {
+  const f = fixture(
+    [fill, finish],
+    [
+      (input) => verdict(input, 'passed', [input.trajectory[1].record_id]),
+      (input) => {
+        expect(input.tool_result).toMatchObject({
+          issues: [
+            { code: 'UNREAD_EVIDENCE' },
+            { code: 'INSUFFICIENT_EVIDENCE' },
+            { code: 'UNREAD_EVIDENCE' },
+            { code: 'INSUFFICIENT_EVIDENCE' },
+          ],
+        });
+        return verdict(input, 'inconclusive', []);
+      },
+    ],
+  );
+  expect(await runEngine(f.input)).toBe('inconclusive');
+  expect(f.cases[0].review?.diagnostics).toMatchObject({
+    supplemental_reads: 1,
+    rejected_submissions: 1,
+  });
+});
+
+test('a disabled image cannot be auto-approved or loaded', async () => {
+  const f = fixture(
+    [finish],
+    [
+      (input) =>
+        verdict(input, 'passed', [
+          input.evidence_index.find((e) => e.kind === 'screenshot')!
+            .evidence_id,
+        ]),
+      (input) => {
+        expect(input.tool_result).toMatchObject({ supplemented: 0 });
+        return verdict(input, 'inconclusive', []);
+      },
+    ],
+  );
+  f.input.read = vi.fn(() => {
+    throw new Error('unexpected read');
+  });
+  expect(await runEngine(f.input)).toBe('inconclusive');
+  expect(f.input.read).not.toHaveBeenCalled();
+});
