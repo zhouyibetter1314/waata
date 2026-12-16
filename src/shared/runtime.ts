@@ -105,6 +105,17 @@ export const findingSchema = z.strictObject({
   evidence_ids: z.array(z.uuid()).max(40),
 });
 
+const reviewFinish = z.strictObject({
+  kind: z.literal('finish'),
+  verdict,
+  findings: z.array(findingSchema).min(2).max(2),
+  missing_evidence: z.array(shortText).max(16),
+});
+export const finalReviewSchema = z.strictObject({
+  summary: shortText,
+  action: reviewFinish,
+});
+
 export const reviewActionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('read_step'), step_id: z.uuid() }),
   z.strictObject({
@@ -117,12 +128,7 @@ export const reviewActionSchema = z.discriminatedUnion('kind', [
     evidence_ids: z.array(z.uuid()).min(1).max(8),
   }),
   z.strictObject({ kind: z.literal('inspect'), condition }),
-  z.strictObject({
-    kind: z.literal('finish'),
-    verdict,
-    findings: z.array(findingSchema).min(2).max(2),
-    missing_evidence: z.array(shortText).max(16),
-  }),
+  reviewFinish,
 ]);
 
 export const reviewDecisionSchema = z.strictObject({

@@ -373,8 +373,8 @@ for (const reason of ['step_limit', 'model_budget'] as const) {
     expect(f.cases[0].review?.stop_reason).toBe(reason);
     expect(f.browser.close).toHaveBeenCalledOnce();
     expect(f.model.createConversation).toHaveBeenNthCalledWith(1, {
-      requests: 36,
-      bytes: 3 * 384 * 1024,
+      requests: 24,
+      bytes: 24 * 128 * 1024,
     });
   });
 }
@@ -404,15 +404,26 @@ test('returns inconclusive when the reviewer has no remaining model budget', asy
 test('bounds reviewer tool requests and treats missing evidence as inconclusive', async () => {
   const f = fixture(
     [finish],
-    Array.from({ length: 12 }, () => ({
-      summary: 'Unknown evidence',
-      action: { kind: 'read_evidence', evidence_id: randomUUID() },
-    })),
+    [
+      ...Array.from({ length: 6 }, () => ({
+        summary: 'Unknown evidence',
+        action: { kind: 'read_evidence', evidence_id: randomUUID() },
+      })),
+      ...Array.from(
+        { length: 2 },
+        () => (input: Input) => verdict(input, 'passed', []),
+      ),
+    ],
   );
   expect(await runEngine(f.input)).toBe('inconclusive');
   expect(
     f.cases[0].steps.filter((step) => step.phase === 'review'),
-  ).toHaveLength(12);
+  ).toHaveLength(8);
+  for (const prompt of f.prompts.slice(-2))
+    expect(prompt.input).toMatchObject({
+      allowed_actions: ['finish'],
+      review_budget: { finalization_required: true },
+    });
   expect(f.browser.act).not.toHaveBeenCalled();
 });
 
@@ -713,3 +724,72 @@ test('paginates long historical evidence and isolates invalid batch IDs', async 
   });
   expect(await runEngine(f.input)).toBe('passed');
 });
+
+test('retains the supported requirement when the other citation stays invalid', async () => {
+  const invalid = randomUUID();
+  const f = fixture(
+    [finish],
+    Array.from({ length: 8 }, () => (input: Input) => {
+      const response = verdict(input);
+      response.action.findings[0].evidence_ids = [invalid];
+      return response;
+    }),
+  );
+  expect(await runEngine(f.input)).toBe('inconclusive');
+  expect(f.cases[0].assertions.map((a) => a.passed)).toEqual([null, true]);
+  expect(f.cases[0].assertions[0].reason).toContain(invalid);
+});
+
+test.each([
+  ['same card', '1', 'Confirm pickup at the north desk.', 'passed'],
+  ['lost description', '1', '', 'failed'],
+  ['different card', '2', 'Confirm pickup at the north desk.', 'inconclusive'],
+])(
+  '4GB-I01 provides identity and stored text after reopening: %s',
+  async (_, id, text, expected) => {
+    const click = { summary: 'Click', action: { kind: 'click', ref: 'e1' } };
+    const description = 'Confirm pickup at the north desk.';
+    const f = fixture(
+      [fill, click, click, click, finish],
+      [
+        (input) => {
+          const rows = input.trajectory as (Input['trajectory'][number] & {
+            after: { url: string };
+            aria: string;
+          })[];
+          expect(rows[2].aria).toContain(description);
+          expect(rows[3].after.url).toContain('/boards/');
+          const reopened = rows[4];
+          const result =
+            rows[2].after.url !== reopened.after.url
+              ? 'inconclusive'
+              : reopened.aria.includes(description)
+                ? 'passed'
+                : 'failed';
+          return verdict(input, result, [
+            rows[2].after_observation_id,
+            rows[3].after_observation_id,
+            reopened.after_observation_id,
+          ]);
+        },
+      ],
+    );
+    f.input.request.goal = 'Save the Handover description';
+    f.input.request.expected_behavior = description;
+    const page = (path: string, aria: string) => ({
+      ...f.page,
+      url: 'http://localhost/' + path,
+      aria,
+    });
+    for (const state of [
+      page('cards/1', 'Handover'),
+      page('cards/1', 'editor ' + description),
+      page('cards/1', 'paragraph ' + description),
+      page('boards/1', 'Inbox Handover'),
+      page('cards/' + id, 'paragraph ' + text),
+      page('cards/' + id, 'paragraph ' + text),
+    ])
+      vi.mocked(f.browser.observe).mockResolvedValueOnce(state);
+    expect(await runEngine(f.input)).toBe(expected);
+  },
+);

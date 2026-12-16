@@ -3,6 +3,7 @@ export {
   condition,
   decisionSchema,
   reviewDecisionSchema,
+  finalReviewSchema,
   type Action,
   type Condition,
   type ExecutionStopReason,

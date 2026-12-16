@@ -11,7 +11,7 @@ import { decisionSchema, type ExecutionStopReason } from './protocol';
 import type { Model } from './model';
 import { runReview } from './review';
 import { Trace, type Emit, type Save } from './trace';
-import { limits } from './budget';
+import { limits, reviewReserve, reviewTurns } from './budget';
 import { decisionContext, instruction } from './context';
 import { repeated } from './feedback';
 import type { Focus } from './observation';
@@ -69,12 +69,7 @@ export async function runEngine(input: EngineInput) {
   );
   // 执行阶段只使用显式进度和当前页面，审查单独保留调用预算。
   const conversation = model.createConversation(
-    exploring
-      ? undefined
-      : {
-          requests: limits.reviewTurns * limits.attempts,
-          bytes: limits.reviewBytes * limits.attempts,
-        },
+    exploring ? undefined : reviewReserve(request),
   );
   let focus: Focus | undefined;
   let actionsUsed = 1;
@@ -202,7 +197,16 @@ export async function runEngine(input: EngineInput) {
       trace.scope(),
     );
     if (!exploring) {
-      emit('review.started', { stop_reason: stopReason }, trace.scope());
+      const maxTurns = reviewTurns(result.steps.length);
+      emit(
+        'review.started',
+        {
+          stop_reason: stopReason,
+          max_turns: maxTurns,
+          execution_steps: result.steps.length,
+        },
+        trace.scope(),
+      );
       await runReview(
         trace,
         request,
@@ -210,7 +214,7 @@ export async function runEngine(input: EngineInput) {
         signal,
         read,
         stopReason,
-        limits.reviewTurns,
+        maxTurns,
       );
       emit(
         'review.completed',

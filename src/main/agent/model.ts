@@ -122,15 +122,20 @@ export function openAiModel(
       return {
         async generate(instruction, input, schema, image, decisionId) {
           let runtime = false;
+          let finalizing = false;
           let phase = 'chat';
           try {
-            const type = JSON.parse(input)?.type;
+            const request = JSON.parse(input);
+            const type = request?.type;
+            finalizing =
+              type === 'review.decide' &&
+              request.review_budget?.finalization_required === true;
             phase = type ?? 'chat';
             runtime = type === 'execution.decide' || type === 'review.decide';
           } catch {
             /* Chat also accepts plain text. */
           }
-          const contract = outputContract(config, schema, phase);
+          const contract = outputContract(config, schema, phase, finalizing);
           let correction = '';
           const decision_id = decisionId ?? randomUUID();
           for (let attempt = 1; ; attempt++) {

@@ -65,6 +65,7 @@ export function outputContract(
   config: ModelConfig,
   schema: ZodType,
   phase: string,
+  finalizing = false,
 ) {
   const mode = outputMode(config);
   const original = toJSONSchema(schema);
@@ -72,15 +73,31 @@ export function outputContract(
   const example =
     phase === 'execution.decide'
       ? { summary: 'Inspect the page', action: { kind: 'observe' } }
-      : phase === 'review.decide'
+      : finalizing
         ? {
-            summary: 'Read a recorded step',
+            summary: 'Evidence is incomplete',
             action: {
-              kind: 'read_step',
-              step_id: '00000000-0000-4000-8000-000000000001',
+              kind: 'finish',
+              verdict: 'inconclusive',
+              findings: ['goal', 'expected_behavior'].map((requirement_id) => ({
+                requirement_id,
+                verdict: 'inconclusive',
+                reason: 'Missing observation',
+                step_ids: [],
+                evidence_ids: [],
+              })),
+              missing_evidence: ['Observation'],
             },
           }
-        : { answer: 'Example', evidence_ids: [] };
+        : phase === 'review.decide'
+          ? {
+              summary: 'Read a recorded step',
+              action: {
+                kind: 'read_step',
+                step_id: '00000000-0000-4000-8000-000000000001',
+              },
+            }
+          : { answer: 'Example', evidence_ids: [] };
   const hint =
     mode === 'json_object'
       ? ' JSON example (use actual observed values): ' + JSON.stringify(example)
