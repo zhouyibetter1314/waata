@@ -14,9 +14,22 @@ git switch -c feat/your-change
 
 按改动类型选择分支前缀，例如 `feat/`、`fix/`、`docs/`、`test/` 或 `refactor/`。
 
-使用 Conventional Commits，例如 `fix(review): preserve supported findings`。每次提交聚焦一个改动。公共接口变更时同步更新类型、运行时校验、样例和测试。运行流程变化时更新[架构说明](docs/architecture.md)。
+使用 Conventional Commits，例如 `fix(review): preserve supported findings`。每次提交聚焦一个改动。公共接口变更时同步更新类型、运行时校验、样例和测试。
 
 跨模块接口和调用约束使用 TSDoc，按需说明副作用、资源所有权、顺序和异常语义。行内注释解释不明显的原因，避免复述代码。使用仓库锁定的 Prettier 格式化改动文件。
+
+## 文档分工
+
+行为变化时，同步更新对应文档。同一主题只在一处详述，其他地方用相对链接引用。
+
+| 文档                               | 维护内容                                                             |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| [项目首页](README.md)              | 项目简介和快速上手，由仓库负责人维护                                 |
+| [架构说明](docs/architecture.md)   | 模块职责、Agent Runtime 执行循环、证据流向和判定规则                 |
+| [测试运行指南](docs/run-guide.md)  | 运行配置、报告解读、示例和排错                                       |
+| [测试集规范](benchmarks/README.md) | 用例设计与标注规则，各应用的环境和数据准备写在对应子目录的 README 中 |
+| 本文                               | 开发流程、代码约定、检查和评测命令                                   |
+| [Agent 规约](AGENTS.md)            | AI 工具在仓库内工作和维护文档时遵循的规则                            |
 
 ## 提交评审前
 
