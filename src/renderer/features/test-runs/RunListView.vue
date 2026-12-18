@@ -18,6 +18,7 @@ import {
   terminalStatuses,
   verdictLabels,
 } from './presentation';
+import CredentialManager from '../catalog/CredentialManager.vue';
 import { useCatalogStore } from '../catalog/store';
 
 const store = useTestRunsStore();
@@ -76,7 +77,11 @@ function runLocation(run: RunSummary) {
   };
 }
 
-watch(project, () => load(1), { immediate: true });
+watch(
+  () => project.value?.id,
+  () => load(1),
+  { immediate: true },
+);
 
 async function remove(run: RunSummary): Promise<void> {
   if (
@@ -117,6 +122,7 @@ async function remove(run: RunSummary): Promise<void> {
           查看所有测试任务的生命周期状态和业务判定，按 Run ID 追踪执行结果。
         </p>
       </div>
+      <CredentialManager v-if="project" :key="project.id" :site="project" />
     </div>
 
     <div class="metric-strip" aria-label="当前页运行概览">

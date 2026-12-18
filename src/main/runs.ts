@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type {
   CancelRunResponse,
   Catalog,
+  SiteCredential,
   CreateRunRequest,
   CreateRunResponse,
   PublishedEvent,
@@ -21,6 +22,7 @@ import type { Settings } from './settings';
 import type { Storage } from './storage';
 
 interface Job {
+  credential?: SiteCredential;
   request: CreateRunRequest;
   model: ModelConfig;
   detail: RunDetail;
@@ -86,22 +88,28 @@ export class Runs {
       throw new DesktopError('APP_CLOSING', '应用正在关闭', 409);
     const request = requestSchema.parse(value);
     const applicationId = request.application_id;
-    if (
-      !applicationId ||
-      !this.store
-        .preference<Catalog>('catalog')
-        ?.applications.some(
-          (application) =>
-            application.id === applicationId &&
-            new URL(application.base_url).origin ===
-              new URL(request.target_url).origin,
-        )
-    ) {
+    const site = this.store
+      .preference<Catalog>('catalog')
+      ?.applications.find(
+        (application) =>
+          application.id === applicationId &&
+          new URL(application.base_url).origin ===
+            new URL(request.target_url).origin,
+      );
+    if (!site) {
       throw new DesktopError(
         'INVALID_APPLICATION',
         '测试站点不存在或目标地址与站点不同源',
       );
     }
+    const credential = site.credentials?.find(
+      (item) => item.ref === request.credential_ref,
+    );
+    if (request.credential_ref && !credential)
+      throw new DesktopError(
+        'CREDENTIAL_NOT_FOUND',
+        '所选凭据在当前站点不存在，请重新选择',
+      );
     const settings = this.settings.snapshot();
     const modelId = request.model_id ?? settings.defaultModelId;
     const model = settings.models.find((entry) => entry.id === modelId);
@@ -117,6 +125,7 @@ export class Runs {
       run_id: randomUUID(),
       ...(request.title ? { title: request.title } : {}),
       ...(applicationId ? { application_id: applicationId } : {}),
+      ...(credential ? { credential_ref: credential.ref } : {}),
       status: 'queued',
       verdict: null,
       error: null,
@@ -139,6 +148,7 @@ export class Runs {
     this.store.putRun(detail);
     this.log(detail, 'INFO', 'scheduler', 'run.queued', '测试已入队');
     this.queue.push({
+      credential,
       request,
       model: {
         ...model,
@@ -304,7 +314,7 @@ export class Runs {
   }
 
   private async execute(
-    { request, model, detail }: Job,
+    { request, model, detail, credential }: Job,
     stop: AbortController,
   ) {
     const budget = runBudget(request);
@@ -502,7 +512,7 @@ export class Runs {
               }
             },
           ),
-          session: () => browser.session(request.target_url),
+          session: () => browser.session(request.target_url, credential),
           cases: report.cases,
           emit: publish,
           read: (id) => Buffer.from(this.store.artifact(id).bytes),

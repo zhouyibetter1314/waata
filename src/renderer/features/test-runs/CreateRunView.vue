@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { createRun, type CreateRunRequest } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
+import CredentialPicker from '../catalog/CredentialPicker.vue';
 import ModelPicker from '../../components/ModelPicker.vue';
 import { useCatalogStore } from '../catalog/store';
 import { useSessionDraftsStore } from './drafts';
@@ -35,6 +36,7 @@ async function submit() {
   const value: CreateRunRequest = {
     ...(draft.title ? { title: draft.title } : {}),
     application_id: site.id,
+    credential_ref: draft.credential_ref,
     target_url: site.base_url,
     mode: draft.mode,
     thinking: draft.thinking,
@@ -134,6 +136,12 @@ async function submit() {
             }}</small>
           </label>
         </div>
+        <CredentialPicker
+          :key="form.id"
+          v-model="form.credential_ref"
+          :site="project"
+          :disabled="submitting"
+        />
         <div class="session-composer-controls">
           <ModelPicker
             v-model="form.model_id"

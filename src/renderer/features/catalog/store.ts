@@ -1,30 +1,12 @@
+import type { Catalog } from '../../../shared/contracts';
 import { defineStore } from 'pinia';
 import { useSessionDraftsStore } from '../test-runs/drafts';
 import { DEFAULT_AGENT_STEPS } from '../test-runs/validation';
 
-export interface CatalogApplication {
-  id: string;
-  name: string;
-  base_url: string;
-  version: string;
-}
+export type CatalogApplication = Catalog['applications'][number];
+export type CatalogScenario = Catalog['scenarios'][number];
 
-export interface CatalogScenario {
-  id: string;
-  application_id: string;
-  name: string;
-  goal: string;
-  expected_behavior: string;
-  source: string;
-}
-
-interface CatalogState {
-  applications: CatalogApplication[];
-  scenarios: CatalogScenario[];
-  maxSteps: number;
-}
-
-export function emptyCatalog(): CatalogState {
+export function emptyCatalog(): Catalog {
   return { applications: [], scenarios: [], maxSteps: DEFAULT_AGENT_STEPS };
 }
 
@@ -42,7 +24,7 @@ export const useCatalogStore = defineStore('catalog', {
           scenarios: this.scenarios,
           maxSteps: this.maxSteps,
         }),
-      ) as CatalogState;
+      ) as Catalog;
       try {
         const reply = await window.waata.saveCatalog(snapshot);
         this.storageError = reply.ok ? '' : reply.message;

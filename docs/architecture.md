@@ -2,6 +2,10 @@
 
 Vue 界面通过 [preload](../src/preload/index.ts) 暴露的 `window.waata` 调用 Electron 主进程。主进程调度任务、调用模型、通过 Playwright 操作 Chromium，并将运行记录写入 [SQLite 和本地证据文件](../src/main/storage.ts)。
 
+每个测试站点可在本地 SQLite 的 `catalog` 中保存多组明文凭据，凭据名称在站点内唯一。会话草稿、场景和运行请求只引用 `credential_ref`，例如 `"boards_admin"`。省略或填 `null` 表示不使用凭据。主进程在入队时核对站点和目标地址，从该站点取出账号并保留在任务内存中，引用失效时拒绝入队。
+
+执行模型接收凭据名称和两个占位符 `{{credential.username}}`、`{{credential.password}}`。模型选择登录表单后，执行器仅在 `fill` 的值完整匹配占位符时替换为实际值，原始动作保留占位符。页面回显的内容仍可能出现在观察、截图和模型输入中。
+
 ![执行阶段循环观察、决策和操作，验证模式随后审查证据，探索模式直接保留轨迹。](diagrams/agent-runtime.png)
 
 <details>
@@ -26,8 +30,6 @@ flowchart TD
 ```
 
 </details>
-
-实线表示控制流程，虚线表示证据流。
 
 ## 1. 提交任务
 

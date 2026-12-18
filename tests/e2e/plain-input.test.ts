@@ -633,8 +633,37 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       ),
     ).toHaveLength(4);
     await page
+      .getByRole('link', { name: 'Login fixture', exact: true })
+      .click();
+    await page.getByRole('button', { name: '管理凭据' }).click();
+    await page.getByLabel('凭据名称').fill('boards_admin');
+    await page.getByLabel('用户名', { exact: true }).fill('fixture-user');
+    await page.getByLabel('密码', { exact: true }).fill('fixture-password');
+    await page.getByRole('button', { name: '保存凭据' }).click();
+    const accounts = page.getByRole('dialog', { name: '管理登录凭据' });
+    await accounts.getByText('fixture-user').waitFor();
+    await accounts.getByRole('button', { name: '关闭' }).click();
+    await page.reload();
+    await page.getByRole('button', { name: '管理凭据' }).click();
+    await accounts.getByRole('button', { name: '编辑' }).click();
+    expect(
+      await accounts.getByLabel('密码', { exact: true }).inputValue(),
+    ).toBe('fixture-password');
+    await accounts.getByLabel('用户名').fill('updated-user');
+    await accounts.getByRole('button', { name: '保存凭据' }).click();
+    await accounts.getByText('updated-user').waitFor();
+    await accounts.getByRole('button', { name: '关闭' }).click();
+    await page
       .getByRole('button', { name: '为 Login fixture 新建会话', exact: true })
       .click();
+    const picker = page.getByRole('combobox', { name: '登录凭据' });
+    await picker.waitFor();
+    expect(await page.getByRole('button', { name: '管理凭据' }).count()).toBe(
+      0,
+    );
+    await picker.selectOption('boards_admin');
+    await page.reload();
+    await expect.poll(() => picker.inputValue()).toBe('boards_admin');
     await page.getByRole('button', { name: '探索', exact: true }).click();
     expect(await page.getByLabel('预期结果', { exact: true }).count()).toBe(0);
     await page
@@ -647,6 +676,11 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     const exploration = unwrap(
       await page.evaluate(() => window.waata.listRuns(1, 1)),
     ).items[0];
+    expect(exploration.credential_ref).toBe('boards_admin');
+    expect(JSON.stringify(requests.at(-1))).toContain(
+      '{{credential.password}}',
+    );
+    expect(JSON.stringify(requests.at(-1))).not.toContain('fixture-password');
     expect(exploration.run_id).not.toBe(created.run_id);
     const explorationReport = unwrap(
       await page.evaluate((id) => window.waata.report(id), exploration.run_id),

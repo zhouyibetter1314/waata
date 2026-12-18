@@ -1,3 +1,4 @@
+import { openBrowser } from '../src/main/agent/browser';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -278,5 +279,47 @@ test('snapshots log levels, replays ordered entries and removes them with the ru
   expect(new Storage(roots.at(-1)!).logs(first.run_id, 0)).toEqual(logs);
   runs.delete(first.run_id);
   expect(store.logs(first.run_id, 0)).toEqual([]);
+  await runs.shutdown();
+});
+
+test('resolves credentials only in the selected site and snapshots them on submission', async () => {
+  const { runs, store } = fixture();
+  const site = {
+    id: 'site',
+    name: 'Login',
+    base_url: request.target_url,
+    version: '',
+  };
+  const credential = {
+    ref: 'boards_admin',
+    username: 'admin',
+    password: ' test password ',
+  };
+  const other = {
+    ...site,
+    id: 'other',
+    credentials: [{ ...credential, username: 'other' }],
+  };
+  const input = { ...request, credential_ref: credential.ref };
+  store.setPreference('catalog', { applications: [other, site] });
+  expect(() => runs.create(input)).toThrow('凭据');
+  store.setPreference('catalog', {
+    applications: [other, { ...site, credentials: [credential] }],
+  });
+  vi.mocked(runEngine).mockImplementationOnce(async (input) => {
+    await input.session();
+    return 'inconclusive';
+  });
+  const run = runs.create(input);
+  store.setPreference('catalog', { applications: [site] });
+  await vi.waitFor(() =>
+    expect(store.run(run.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(run.run_id).credential_ref).toBe(credential.ref);
+  expect(JSON.stringify(store.run(run.run_id))).not.toContain(
+    credential.password,
+  );
+  const browser = await vi.mocked(openBrowser).mock.results[0].value;
+  expect(browser.session).toHaveBeenCalledWith(request.target_url, credential);
   await runs.shutdown();
 });
