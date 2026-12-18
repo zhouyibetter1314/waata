@@ -1,3 +1,6 @@
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { shutdownTracing } from '../src/main/tracing';
 import { openBrowser } from '../src/main/agent/browser';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -322,4 +325,54 @@ test('resolves credentials only in the selected site and snapshots them on submi
   const browser = await vi.mocked(openBrowser).mock.results[0].value;
   expect(browser.session).toHaveBeenCalledWith(request.target_url, credential);
   await runs.shutdown();
+});
+
+test('routes queued runs using their own Langfuse keys and stops exporting when disabled', async () => {
+  const { settings, runs, store } = fixture();
+  const received: Record<string, string> = {};
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    for (const resource of JSON.parse(body).resourceSpans)
+      for (const scope of resource.scopeSpans)
+        for (const span of scope.spans)
+          if (!span.parentSpanId)
+            received[span.name] = Buffer.from(
+              req.headers.authorization!.slice(6),
+              'base64',
+            ).toString();
+    res.setHeader('Content-Type', 'application/json');
+    res.end('{}');
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    if (!address || typeof address === 'string') throw Error();
+    const baseUrl = 'http://127.0.0.1:' + address.port;
+    const submit = (title: string, secretKey: string, enabled = true) => {
+      settings.save({
+        ...settings.view(),
+        langfuse: { enabled, baseUrl, publicKey: 'public', secretKey },
+      });
+      return runs.create({ ...request, title });
+    };
+    submit('first', 'a');
+    submit('second', 'a');
+    submit('third', 'b');
+    const last = submit('disabled', 'b', false);
+    await vi.waitFor(
+      () => expect(store.run(last.run_id).status).toBe('succeeded'),
+      { timeout: 5000 },
+    );
+    expect(received).toEqual({
+      first: 'public:a',
+      second: 'public:a',
+      third: 'public:b',
+    });
+  } finally {
+    await runs.shutdown();
+    await shutdownTracing();
+    server.close();
+  }
 });

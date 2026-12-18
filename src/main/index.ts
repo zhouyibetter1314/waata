@@ -1,3 +1,4 @@
+import { testLangfuseConnection, shutdownTracing } from './tracing';
 import {
   app,
   BrowserWindow,
@@ -154,6 +155,7 @@ function start() {
     store.events(id.parse(value), z.number().int().nonnegative().parse(after)),
   );
   handle('run:artifact', (value) => store.artifact(id.parse(value)));
+  handle('settings:test-langfuse', testLangfuseConnection);
   handle('settings:get', () => settings.view());
   handle('settings:save', (value) => settings.save(value));
   handle('catalog:get', () => store.preference<Catalog>('catalog') ?? null);
@@ -169,10 +171,13 @@ function start() {
     if (quitting) return;
     quitting = true;
     chat.shutdown();
-    void runs.shutdown().finally(() => {
-      finished = true;
-      app.quit();
-    });
+    void runs
+      .shutdown()
+      .finally(shutdownTracing)
+      .finally(() => {
+        finished = true;
+        app.quit();
+      });
   });
   app.on('window-all-closed', () => app.quit());
   const devUrl = process.env.ELECTRON_RENDERER_URL;

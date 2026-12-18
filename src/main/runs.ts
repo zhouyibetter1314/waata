@@ -1,3 +1,4 @@
+import { configureTracing, startRunTrace } from './tracing';
 import { randomUUID } from 'node:crypto';
 import type {
   CancelRunResponse,
@@ -11,6 +12,7 @@ import type {
   RunError,
   RunReport,
   ModelConfig,
+  LangfuseConfig,
 } from '../shared/contracts';
 import { requestSchema } from '../shared/validation';
 import { openBrowser } from './agent/browser';
@@ -22,6 +24,7 @@ import type { Settings } from './settings';
 import type { Storage } from './storage';
 
 interface Job {
+  langfuse?: LangfuseConfig;
   credential?: SiteCredential;
   request: CreateRunRequest;
   model: ModelConfig;
@@ -148,6 +151,7 @@ export class Runs {
     this.store.putRun(detail);
     this.log(detail, 'INFO', 'scheduler', 'run.queued', '测试已入队');
     this.queue.push({
+      langfuse: settings.langfuse,
       credential,
       request,
       model: {
@@ -302,7 +306,15 @@ export class Runs {
     if (!job) return;
     const stop = new AbortController();
     this.active = { job, stop };
-    this.task = this.execute(job, stop)
+    this.task = configureTracing(job.langfuse)
+      .then(async () => {
+        const trace = startRunTrace(job.detail, job.credential?.password);
+        try {
+          await this.execute(job, stop, trace);
+        } finally {
+          trace?.finish();
+        }
+      })
       .catch(() => {
         // A storage fault may prevent even a terminal write. Startup recovery reconciles the last committed state.
       })
@@ -316,6 +328,7 @@ export class Runs {
   private async execute(
     { request, model, detail, credential }: Job,
     stop: AbortController,
+    trace: ReturnType<typeof startRunTrace>,
   ) {
     const budget = runBudget(request);
     const deadline = AbortSignal.timeout(budget.seconds * 1000);
@@ -353,9 +366,11 @@ export class Runs {
         this.store.putRun(detail, report);
         return this.event(detail, type, payload, scope);
       });
+      trace?.event(event);
       if (type === 'run.started')
         this.log(detail, 'INFO', 'scheduler', type, '测试开始运行', {
           steps: report.execution.max_steps_per_case,
+          ...(trace && { trace_id: trace.id }),
         });
       if (type === 'tool.completed') {
         const failed = payload?.success === false;
@@ -511,6 +526,7 @@ export class Runs {
                 });
               }
             },
+            trace,
           ),
           session: () => browser.session(request.target_url, credential),
           cases: report.cases,

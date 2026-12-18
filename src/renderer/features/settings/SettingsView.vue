@@ -3,10 +3,47 @@ import { onMounted, ref } from 'vue';
 import { unwrap } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
 import type { SettingsInput } from '../../../shared/contracts';
-import { settingsSchema } from '../../../shared/validation';
+import { langfuseSchema, settingsSchema } from '../../../shared/validation';
 
 const state = ref<SettingsInput>();
 const busy = ref(false);
+const testing = ref(false);
+const showSecret = ref(false);
+const project = ref('');
+const connectionError = ref('');
+let revision = 0;
+
+function clearConnection() {
+  revision++;
+  testing.value = false;
+  project.value = '';
+  connectionError.value = '';
+  message.value = '';
+  error.value = '';
+}
+
+async function testConnection() {
+  clearConnection();
+  const draft = langfuseSchema.safeParse(state.value?.langfuse);
+  if (!draft.success) {
+    connectionError.value = draft.error.issues[0].message;
+    return;
+  }
+  const version = revision;
+  testing.value = true;
+  try {
+    const result = await unwrap(
+      window.waata.testLangfuseConnection(draft.data),
+    );
+    if (version === revision) project.value = result.projectName;
+  } catch (cause) {
+    if (version === revision)
+      connectionError.value =
+        cause instanceof Error ? cause.message : '无法连接 Langfuse';
+  } finally {
+    if (version === revision) testing.value = false;
+  }
+}
 const message = ref('');
 const error = ref('');
 
@@ -14,6 +51,12 @@ onMounted(async () => {
   try {
     state.value = await unwrap(window.waata.getSettings());
     state.value.logLevel ??= 'INFO';
+    state.value.langfuse ??= {
+      enabled: false,
+      baseUrl: 'http://localhost:3001',
+      publicKey: '',
+      secretKey: '',
+    };
     for (const model of state.value.models) model.outputMode ??= 'auto';
   } catch {
     error.value = '无法加载本地设置';
@@ -27,6 +70,7 @@ async function save(value: SettingsInput) {
   try {
     const candidate: SettingsInput = {
       logLevel: value.logLevel,
+      langfuse: value.langfuse,
       models: value.models,
       defaultModelId: value.defaultModelId,
     };
@@ -35,6 +79,10 @@ async function save(value: SettingsInput) {
     );
     if (!parsed.success) {
       const field = parsed.error.issues[0]?.path.join('.') ?? '';
+      if (field.startsWith('langfuse')) {
+        connectionError.value = parsed.error.issues[0].message;
+        return;
+      }
       error.value = `请检查设置字段 ${field}，并确认默认模型有效。`;
       return;
     }
@@ -76,7 +124,7 @@ function removeModel(id: string) {
     <div class="page-heading">
       <div>
         <h1>设置</h1>
-        <p class="lead">管理模型服务和测试会话的日志级别。</p>
+        <p class="lead">管理模型服务、系统日志和 Langfuse 追踪。</p>
       </div>
     </div>
 
@@ -102,6 +150,102 @@ function removeModel(id: string) {
         <p class="settings-section-desc">
           保存后对新会话生效。可在测试对话的「系统日志」中查看记录。
         </p>
+      </fieldset>
+      <fieldset
+        v-if="state.langfuse"
+        class="settings-section"
+        :disabled="busy"
+        @input="clearConnection"
+      >
+        <legend class="sr-only">Langfuse 追踪</legend>
+        <div
+          class="settings-section-header"
+          :class="{ 'trace-collapsed': !state.langfuse.enabled }"
+        >
+          <div>
+            <div class="settings-section-title">
+              <AppIcon name="trace" />
+              <h2>Langfuse 追踪</h2>
+            </div>
+            <p class="settings-section-desc">
+              将模型请求、工具调用和 Token 用量发送至本机
+              Langfuse。保存后对新提交的测试生效。
+            </p>
+          </div>
+          <label class="trace-switch">
+            <input
+              v-model="state.langfuse.enabled"
+              type="checkbox"
+              role="switch"
+              aria-label="启用 Langfuse 追踪"
+              @change="showSecret = false"
+            />
+            {{ state.langfuse.enabled ? '开启' : '关闭' }}
+          </label>
+        </div>
+        <div v-if="state.langfuse.enabled" class="settings-grid">
+          <label class="settings-field settings-field-full">
+            <span>服务地址</span>
+            <input
+              v-model.trim="state.langfuse.baseUrl"
+              class="mono-input"
+              maxlength="2048"
+              placeholder="http://localhost:3001"
+            />
+          </label>
+          <label class="settings-field settings-field-full">
+            <span>Public Key</span>
+            <input
+              v-model.trim="state.langfuse.publicKey"
+              class="mono-input"
+              autocomplete="off"
+              maxlength="4096"
+              placeholder="pk-lf-…"
+            />
+          </label>
+          <div class="settings-field settings-field-full">
+            <div class="settings-field-row">
+              <label for="langfuse-secret">Secret Key</label>
+              <button
+                class="text-button"
+                type="button"
+                :aria-pressed="showSecret"
+                @click="showSecret = !showSecret"
+              >
+                {{ showSecret ? '隐藏密钥' : '显示密钥' }}
+              </button>
+            </div>
+            <input
+              id="langfuse-secret"
+              v-model.trim="state.langfuse.secretKey"
+              class="mono-input"
+              :type="showSecret ? 'text' : 'password'"
+              autocomplete="new-password"
+              maxlength="4096"
+              placeholder="sk-lf-…"
+            />
+          </div>
+          <div class="settings-inline-group settings-field-full">
+            <button
+              class="button button-secondary"
+              type="button"
+              :disabled="testing"
+              @click="testConnection"
+            >
+              <span v-if="testing" class="spinner" aria-hidden="true"></span
+              >{{ testing ? '正在连接…' : '测试连接' }}
+            </button>
+            <span v-if="project" role="status" class="trace-success"
+              >连接成功 · {{ project }}</span
+            >
+            <span v-if="connectionError" role="alert" class="field-error">{{
+              connectionError
+            }}</span>
+          </div>
+          <p class="settings-section-desc settings-field-full">
+            追踪包含模型输入、回答和发送给模型的截图。项目密钥明文保存在本机。
+          </p>
+        </div>
       </fieldset>
       <fieldset class="settings-section" :disabled="busy">
         <legend class="sr-only">默认模型</legend>
@@ -270,3 +414,52 @@ function removeModel(id: string) {
     </form>
   </section>
 </template>
+
+<style scoped>
+.trace-collapsed {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.trace-success {
+  color: var(--success);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.trace-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.trace-switch input {
+  appearance: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--ink-muted);
+  padding: 3px;
+  margin: 0;
+  cursor: pointer;
+}
+.trace-switch input::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+}
+.trace-switch input:checked {
+  background: var(--success);
+}
+.trace-switch input:checked::before {
+  transform: translateX(14px);
+}
+.trace-switch input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+</style>
