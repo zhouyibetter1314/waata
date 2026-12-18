@@ -30,6 +30,8 @@ const bridge: DesktopApi = {
   artifact: (id) => ipcRenderer.invoke('run:artifact', id),
   getCatalog: () => ipcRenderer.invoke('catalog:get'),
   saveCatalog: (value) => ipcRenderer.invoke('catalog:save', value),
+  testLangfuseConnection: (config) =>
+    ipcRenderer.invoke('settings:test-langfuse', config),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (settings) => ipcRenderer.invoke('settings:save', settings),
 };

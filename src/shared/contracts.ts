@@ -204,7 +204,15 @@ export interface RunLog {
   message: string;
   context: Record<string, unknown>;
 }
+export interface LangfuseConfig {
+  enabled: boolean;
+  baseUrl: string;
+  publicKey: string;
+  secretKey: string;
+}
+
 export interface SettingsInput {
+  langfuse?: LangfuseConfig;
   logLevel?: LogLevel;
   models: ModelConfig[];
   defaultModelId: string | null;
@@ -257,6 +265,9 @@ export interface DesktopApi {
   artifact(id: string): Promise<Reply<{ mime: string; bytes: Uint8Array }>>;
   getCatalog(): Promise<Reply<Catalog | null>>;
   saveCatalog(value: Catalog): Promise<Reply<void>>;
+  testLangfuseConnection(
+    config: LangfuseConfig,
+  ): Promise<Reply<{ projectName: string }>>;
   getSettings(): Promise<Reply<SettingsInput>>;
   saveSettings(settings: SettingsInput): Promise<Reply<SettingsInput>>;
 }

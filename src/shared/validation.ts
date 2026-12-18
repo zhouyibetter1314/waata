@@ -109,8 +109,51 @@ export const modelConfigSchema = z.strictObject({
   visionEnabled: z.boolean(),
 });
 
+export const langfuseSchema = z
+  .strictObject({
+    enabled: z.boolean(),
+    baseUrl: z.string().trim().max(2048),
+    publicKey: z.string().trim().max(4096),
+    secretKey: z.string().trim().max(4096),
+  })
+  .superRefine((config, ctx) => {
+    if (!config.enabled) return;
+    const url = URL.parse(config.baseUrl);
+    if (
+      !url ||
+      !httpUrl.safeParse(config.baseUrl).success ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
+      url.href.includes('?') ||
+      url.href.includes('#')
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['baseUrl'],
+        message:
+          '请输入本机 Langfuse 的 HTTP(S) 地址，不含账号、查询参数或片段',
+      });
+    }
+    if (!config.publicKey)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['publicKey'],
+        message: '请填写 Langfuse Public Key',
+      });
+    if (!config.secretKey)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['secretKey'],
+        message: '请填写 Langfuse Secret Key',
+      });
+  })
+  .transform((config) => ({
+    ...config,
+    baseUrl: config.baseUrl.replace(/\/+$/, ''),
+  }));
+
 export const settingsSchema = z
   .strictObject({
+    langfuse: langfuseSchema.optional(),
     logLevel: z.enum(['DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF']).optional(),
     models: z
       .array(modelConfigSchema)

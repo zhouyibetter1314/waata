@@ -133,3 +133,45 @@ test('removes sites from existing multi-model storage on startup without changin
   expect(store.preference('settings')).not.toHaveProperty('sites');
   expect(new Settings(store).view()).toEqual(migrated);
 });
+
+test('persists Langfuse independently of models and validates local addresses only when enabled', () => {
+  const store = storage();
+  const settings = new Settings(store);
+  const config = {
+    enabled: true,
+    baseUrl: 'http://localhost:3001/',
+    publicKey: 'public',
+    secretKey: 'secret',
+  };
+  const save = (langfuse: typeof config) =>
+    settings.save({ ...settings.view(), langfuse });
+  save(config);
+  expect(new Settings(store).snapshot().langfuse).toEqual({
+    ...config,
+    baseUrl: 'http://localhost:3001',
+  });
+  for (const baseUrl of [
+    'file:///tmp/path',
+    'https://example.com',
+    'http://localhost@outside.test',
+    'http://a:b@localhost',
+    'http://localhost?key',
+    'http://localhost#x',
+    '',
+  ]) {
+    expect(() => save({ ...config, baseUrl })).toThrow();
+  }
+  expect(() => save({ ...config, secretKey: ' ' })).toThrow();
+  expect(() =>
+    save({ ...config, baseUrl: 'https://[::1]:3001' }),
+  ).not.toThrow();
+  expect(() =>
+    save({
+      ...config,
+      enabled: false,
+      baseUrl: '',
+      publicKey: '',
+      secretKey: '',
+    }),
+  ).not.toThrow();
+});

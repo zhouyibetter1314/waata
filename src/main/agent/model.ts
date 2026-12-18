@@ -2,6 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import type { ZodType } from 'zod';
 import { outputContract } from './output';
+import type { RunTrace } from '../tracing';
 import { ZodError } from 'zod';
 import type { ModelConfig } from '../../shared/contracts';
 import { limits } from './budget';
@@ -107,6 +108,7 @@ export function openAiModel(
   signal: AbortSignal,
   allowance = { requests: 48, bytes: 200_000 },
   notice?: ModelNotice,
+  trace?: RunTrace,
 ): Model & { readonly requestsUsed: number } {
   let requests = 0;
   let budget = allowance.bytes;
@@ -151,14 +153,29 @@ export function openAiModel(
               output_mode: contract.mode,
               model: config.model,
             };
+            let end: ReturnType<RunTrace['request']>;
+            let usage: unknown;
+            let action: unknown;
             const record = (
               event: Parameters<ModelNotice>[0],
               message: string,
-            ) =>
+            ) => {
+              if (end) {
+                end(
+                  fragment,
+                  usage,
+                  event === 'model.retry' || event === 'model.failed'
+                    ? message
+                    : undefined,
+                  action,
+                );
+                end = undefined;
+              }
               notice?.(event, message, {
                 ...context,
                 duration_ms: Date.now() - start,
               });
+            };
             let stage = 'prepare';
             let requestSignal: AbortSignal | undefined;
             try {
@@ -233,6 +250,7 @@ export function openAiModel(
                 signal,
                 AbortSignal.timeout(90_000),
               ]);
+              end = trace?.request(payload, context);
               const response = await fetch(url, {
                 method: 'POST',
                 redirect: 'error',
@@ -266,8 +284,10 @@ export function openAiModel(
               context.response_bytes = Buffer.byteLength(raw.text);
               fragment = raw.text;
               const result = JSON.parse(raw.text);
+              usage = result?.usage;
               const choice = result?.choices?.[0];
               const content = choice?.message?.content;
+              fragment = typeof content === 'string' ? content : '';
               if (choice?.finish_reason === 'length') {
                 context.finish_reason = 'length';
                 throw new DesktopError(
@@ -276,7 +296,6 @@ export function openAiModel(
                 );
               }
               stage = 'empty_content';
-              fragment = typeof content === 'string' ? content : '';
               context.content_length = fragment.length;
               context.finish_reason = [
                 'stop',
@@ -300,6 +319,7 @@ export function openAiModel(
               );
               stage = 'schema';
               const parsed = schema.parse(json);
+              action = json?.action;
               if (runtime && typeof json?.action?.kind === 'string')
                 context.action = json.action.kind;
               // Runtime prompts carry explicit context. Avoid resending stale refs and PNGs.
@@ -313,7 +333,10 @@ export function openAiModel(
               );
               return parsed;
             } catch (cause) {
-              if (signal.aborted) signal.throwIfAborted();
+              if (signal.aborted) {
+                end?.(fragment, usage, 'run_aborted');
+                signal.throwIfAborted();
+              }
               const kind = failureKind(cause, stage, signal, requestSignal);
               const message =
                 kind === 'request_timeout'
