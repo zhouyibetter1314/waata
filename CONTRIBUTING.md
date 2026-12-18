@@ -1,16 +1,35 @@
-# waata 团队协作
+# 参与 waata 开发
 
-从 `main` 创建功能分支。使用 Conventional Commits，保持每个提交独立且聚焦。
+## 分支与发布
 
-## 文档维护
+- `main` 存放通过评审、可供发布的版本。桌面版首次合入前，`main` 仍是旧版 Web 应用。
+- `waata-desktop-dev` 是桌面版的日常开发分支。桌面功能从这里创建短期分支，完成后向 `waata-desktop-dev` 发起 PR。
+- 准备发布时，从 `waata-desktop-dev` 向 `main` 发起 PR，说明本次交付的功能、迁移影响和验证结果。
 
-项目文档由人工维护。修改行为前阅读相关文档，公共接口变更同步更新接口说明、源模型、运行时校验、样例和检查。
+## 本地开发
 
-## 开发检查
+按 [README](README.md#在-linux-上运行桌面版) 安装依赖和 Chromium。从已有仓库开始开发时，先更新开发分支。
 
-先按[启动说明](README.md#在-linux-上开发)安装依赖并准备 Playwright 的 Chromium。
+```sh
+git switch waata-desktop-dev
+git pull --ff-only origin waata-desktop-dev
+git switch -c feat/your-change
+```
 
-在仓库根目录运行：
+使用 Conventional Commits，例如 `fix(review): preserve supported findings`。每次提交聚焦一个改动。公共接口变更时同步更新类型、运行时校验、样例和测试。运行流程变化时更新[架构说明](docs/architecture.md)。
+
+跨模块接口和调用约束使用 TSDoc，按需说明副作用、资源所有权、顺序和异常语义。行内注释解释不明显的原因，避免复述代码。使用仓库锁定的 Prettier 格式化改动文件。
+
+## 提交评审前
+
+创建或更新 PR 前，先把[主仓库](https://github.com/zhouyibetter1314/waata)最新的 `main` 合入当前分支。以下假设 `origin` 指向主仓库。若使用 fork，同步时将 `origin` 换为指向主仓库的 `upstream`。
+
+```sh
+git fetch origin main
+git merge origin/main
+```
+
+解决冲突后，在仓库根目录重新运行检查。最后一项需要安装 uv 提供的 `uvx`。
 
 ```sh
 npm run typecheck
@@ -21,12 +40,10 @@ npm run test:e2e
 uvx --from pre-commit==4.7.0 pre-commit run --all-files
 ```
 
-Electron 端到端测试需要图形会话。在无桌面的 Linux 上可用 `xvfb-run -a npm run test:e2e`。测试使用专用临时应用目录和本地夹具。真实站点验收使用专用账号和明确授权，记录应用版本、模型和 Run ID。pre-commit 通过 `uvx` 在独立环境中运行。
+Electron 端到端测试使用构建产物、本地模拟模型和临时数据目录。无图形桌面的 Linux 可用 `xvfb-run -a npm run test:e2e`。推送后在 PR 中说明改动、实际验证结果和未运行的检查。
 
-## 代码注释
+## 可选评测
 
-对跨模块接口和调用约束使用 TSDoc。按需说明副作用、资源所有权、顺序和异常语义。行内注释解释实现中不明显的原因，避免复述代码。
+`npm run benchmark:agent` 默认用本地 Chromium 和脚本检查单步元素选择。要调用真实模型，请设置 `WAATA_BENCH_URL`、`WAATA_BENCH_MODEL` 和服务商所需的 `WAATA_BENCH_KEY`。需要截图时设置 `WAATA_BENCH_VISION=1`。这会向服务商发送测试页面内容，可能产生费用。
 
-## 提交和评审
-
-创建或更新 GitHub PR 前，从 canonical remote 获取最新 `main` 并合入功能分支。若 `origin` 是 fork，使用 canonical upstream。解决冲突并重新运行检查，再推送。PR 说明需求、实际验证与未运行的检查。
+真实站点验收请使用已获授权的环境和专用账号，记录应用版本、模型和 Run ID。
