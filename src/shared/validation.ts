@@ -1,0 +1,145 @@
+import { z } from 'zod';
+
+export const httpUrl = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return (
+        ['http:', 'https:'].includes(url.protocol) &&
+        !url.username &&
+        !url.password
+      );
+    } catch {
+      return false;
+    }
+  }, '请输入不含用户名和密码的 HTTP(S) 地址');
+
+const text = z.string().trim().min(1).max(8000);
+export const applicationIdSchema = z.string().min(1).max(100);
+export const actions = [
+  'navigate',
+  'back',
+  'reload',
+  'click',
+  'dblclick',
+  'fill',
+  'select_option',
+  'set_checked',
+  'press',
+  'drag',
+  'scroll',
+  'hover',
+  'click_at',
+  'hover_at',
+  'drag_at',
+  'wait',
+] as const;
+
+export const conversationTitleSchema = z.string().trim().min(1).max(200);
+
+export const thinkingSchema = z.enum(['off', 'low', 'high', 'max']);
+
+export const requestSchema = z
+  .strictObject({
+    title: conversationTitleSchema.optional(),
+    mode: z.enum(['verify', 'explore']).default('verify'),
+    thinking: thinkingSchema.optional(),
+    application_id: applicationIdSchema.optional(),
+    model_id: z.string().min(1).max(100).optional(),
+    target_url: httpUrl,
+    goal: text,
+    expected_behavior: text.optional(),
+    options: z
+      .strictObject({
+        headless: z.boolean().optional(),
+        max_steps_per_case: z.number().int().min(1).max(50).optional(),
+      })
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.mode === 'verify' && !value.expected_behavior)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expected_behavior'],
+        message: '请输入预期结果',
+      });
+    if (value.mode === 'explore' && value.expected_behavior)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expected_behavior'],
+        message: '探索模式无需预期结果',
+      });
+  });
+
+export const chatRequestSchema = z.strictObject({
+  run_id: z.uuid(),
+  message: text,
+  model_id: z.string().min(1).max(100).optional(),
+  thinking: thinkingSchema.optional(),
+});
+
+export const modelConfigSchema = z.strictObject({
+  outputMode: z
+    .enum(['auto', 'prompt', 'json_object', 'json_schema'])
+    .optional(),
+  id: z.string().min(1).max(100),
+  name: z.string().trim().min(1).max(200),
+  baseUrl: z.union([
+    z.literal(''),
+    httpUrl.refine((value) => {
+      const url = new URL(value);
+      return !url.search && !url.hash;
+    }),
+  ]),
+  model: z.string().trim().max(200),
+  apiKey: z.string().max(4096).optional(),
+  thinkingEnabled: z.boolean(),
+  reasoningEffort: z.enum(['low', 'high', 'max']),
+  visionEnabled: z.boolean(),
+});
+
+export const settingsSchema = z
+  .strictObject({
+    logLevel: z.enum(['DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF']).optional(),
+    models: z
+      .array(modelConfigSchema)
+      .max(50)
+      .refine(
+        (models) =>
+          new Set(models.map((model) => model.id)).size === models.length,
+        '模型配置 ID 不能重复',
+      ),
+    defaultModelId: z.string().min(1).max(100).nullable(),
+  })
+  .refine(
+    ({ models, defaultModelId }) =>
+      models.length === 0
+        ? defaultModelId === null
+        : models.some((model) => model.id === defaultModelId),
+    { message: '请选择有效的默认模型', path: ['defaultModelId'] },
+  );
+
+export const catalogSchema = z.strictObject({
+  applications: z.array(
+    z.strictObject({
+      id: applicationIdSchema,
+      name: text,
+      base_url: httpUrl,
+      version: z.string().max(200),
+    }),
+  ),
+  scenarios: z.array(
+    z.strictObject({
+      id: z.string().min(1).max(100),
+      name: text,
+      application_id: z.string().min(1).max(100),
+      goal: text,
+      expected_behavior: text,
+      source: z.string().max(200),
+    }),
+  ),
+  maxSteps: z.number().int().min(1).max(50),
+});

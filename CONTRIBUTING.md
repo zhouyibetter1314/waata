@@ -1,47 +1,49 @@
-# WAATA 团队协作
+# 参与 waata 开发
 
-从 `main` 创建功能分支。任务记录负责人、关联需求、契约和验收条件。跨模块变更由受影响的维护者共同评审，公共契约变更同步更新源模型、生成文件、样例和检查，并说明兼容性影响。架构或功能变化同步更新项目概览中的对应章节。[项目概览](docs/README.md) · [数据接口](contracts/README.md)
+## 分支与发布
 
-## 本地开发与检查
+- `main` 存放通过评审、可供发布的版本。桌面版首次合入前，`main` 仍是旧版 Web 应用。
+- `waata-desktop-dev` 是桌面版的日常开发分支。桌面功能从这里创建短期分支，完成后向 `waata-desktop-dev` 发起 PR。
+- 准备发布时，从 `waata-desktop-dev` 向 `main` 发起 PR，说明本次交付的功能、迁移影响和验证结果。
 
-从仓库根目录安装锁定的 Python 工作区和 Git 钩子。首次安装钩子需要联网。
+## 本地开发
 
-```bash
-uv sync --locked --all-packages
-uv run --locked pre-commit install --install-hooks
+按 [README](README.md#在-linux-上运行桌面版) 安装依赖和 Chromium。从已有仓库开始开发时，先更新开发分支。
+
+```sh
+git switch waata-desktop-dev
+git pull --ff-only origin waata-desktop-dev
+git switch -c feat/your-change
 ```
 
-按改动范围运行测试，提交前运行全部钩子。PostgreSQL 用例需要由 `WAATA_TEST_DATABASE_URL` 指定独立的 PostgreSQL 17 测试库。
+使用 Conventional Commits，例如 `fix(review): preserve supported findings`。每次提交聚焦一个改动。公共接口变更时同步更新类型、运行时校验、样例和测试。运行流程变化时更新[架构说明](docs/architecture.md)。
 
-```bash
-uv run --locked python -m unittest discover -s tests/contract -v
-uv run --locked python -m unittest discover -s apps/api/tests -v
-uv run --locked pre-commit run --all-files
-```
+跨模块接口和调用约束使用 TSDoc，按需说明副作用、资源所有权、顺序和异常语义。行内注释解释不明显的原因，避免复述代码。使用仓库锁定的 Prettier 格式化改动文件。
 
-前端检查见 [Vue 验证命令](apps/web/README.md#开发检查)。修改 Python 依赖时运行 `uv lock --check`。Ruff 和 Prettier 版本以钩子配置为准，Python 和前端沿用仓库规则。钩子写回格式后，审阅改动并重新暂存。[钩子](.pre-commit-config.yaml) · [Python](pyproject.toml) · [前端](apps/web/.prettierrc.json)
+## 提交评审前
 
-运行验收使用授权测试站点和专用账号。记录项目修订、站点版本、模型、运行配置、Run ID 和实际判定。自动化测试将测试替身及样例留在测试路径，平台联调按真实启动流程验证。[开发启动](apps/api/README.md) · [验收](docs/README.md#验收要点)
+创建或更新 PR 前，先把[主仓库](https://github.com/zhouyibetter1314/waata)最新的 `main` 合入当前分支。以下假设 `origin` 指向主仓库。若使用 fork，同步时将 `origin` 换为指向主仓库的 `upstream`。
 
-## 代码注释
-
-- Python 公共类、方法和需要解释的内部边界使用 Google 风格 docstring。首句概括职责，按需用 `Args`、`Returns` 和 `Raises` 说明类型签名之外的限制、返回语义与调用方需要处理的异常。
-- TypeScript 对跨模块接口及调用约束使用 TSDoc。按需用 `@param`、`@returns` 和 `@remarks` 记录副作用、生命周期和重试等行为。
-- 行内注释解释不明显的原因和约束，例如资源所有权、并发顺序、超时预算和事务边界。FastAPI 路由与公开模型中的实现解释使用普通注释，契约描述随 C1–C6 和源模型维护。
-
-## 数据库变更
-
-新增版本化 SQL 并同步后端数据说明。保留已应用的 SQL，记录空库初始化和带代表数据的旧库升级结果。[迁移规约](migrations/README.md) · [后端内部数据](contracts/README.md#后端内部数据)
-
-## 提交和评审
-
-使用 Conventional Commits 格式 `type(scope): description`，可省略 `scope`。按逻辑变更分开提交，保留工作区中其他人的改动。
-
-创建或更新 GitHub PR 前，在干净的功能分支同步主仓库最新的 `main`。主仓库远端名为 `origin` 时执行以下命令。使用 fork 时，将 `origin` 换成主仓库远端，例如 `upstream`。
-
-```bash
+```sh
 git fetch origin main
-git merge FETCH_HEAD
+git merge origin/main
 ```
 
-遇到冲突时在本地解决、暂存并执行 `git merge --continue`。重新运行检查和受影响的测试，再推送功能分支。PR 说明关联需求、实现范围、验证结果和未运行的检查。评审通过后合并。
+解决冲突后，在仓库根目录重新运行检查。最后一项需要安装 uv 提供的 `uvx`。
+
+```sh
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run test:e2e
+uvx --from pre-commit==4.7.0 pre-commit run --all-files
+```
+
+Electron 端到端测试使用构建产物、本地模拟模型和临时数据目录。无图形桌面的 Linux 可用 `xvfb-run -a npm run test:e2e`。推送后在 PR 中说明改动、实际验证结果和未运行的检查。
+
+## 可选评测
+
+`npm run benchmark:agent` 默认用本地 Chromium 和脚本检查单步元素选择。要调用真实模型，请设置 `WAATA_BENCH_URL`、`WAATA_BENCH_MODEL` 和服务商所需的 `WAATA_BENCH_KEY`。需要截图时设置 `WAATA_BENCH_VISION=1`。这会向服务商发送测试页面内容，可能产生费用。
+
+真实站点验收请使用已获授权的环境和专用账号，记录应用版本、模型和 Run ID。

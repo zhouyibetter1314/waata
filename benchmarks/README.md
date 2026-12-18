@@ -28,7 +28,7 @@
    - 预期结果必须可被客观观测与判定，避免主观模糊表述（如“looks good”“loads fast”）。
    - 严格遵守凭据与数据安全规范：禁止在用例与截图中写入或暴露真实密码、Token、Cookie 或敏感信息，统一使用 `credential_ref` 和虚构测试数据。[仓库安全约定](../AGENTS.md)
 6. **严格区分运行状态与业务判定**：
-   - 遵循 WAATA [C2 数据契约](../contracts/README.md#后端与-waata-python-包)：`status` 表示执行生命周期（`succeeded` / `errored` / `cancelled`），`verdict` 表示业务判定（`passed` / `failed` / `blocked` / `inconclusive`）。
+   - 遵循 WAATA 桌面数据契约：`status` 表示执行生命周期（`succeeded` / `errored` / `cancelled`），`verdict` 表示业务判定（`passed` / `failed` / `blocked` / `inconclusive`）。
    - 基准用例的真值 `expected_verdict` 只能是 `passed`、`failed` 或 `blocked`（不允许标注 `inconclusive`，`inconclusive` 仅用于评测 Agent 证据不足时的实际输出）。
 
 ---
@@ -135,7 +135,7 @@ $$
 
 ### 3.2 标准浏览器原子操作词表（兼作 WAATA 工具集扩充基线）
 
-当前 WAATA v1（[C3 浏览器工具](../contracts/README.md#waata-包内部数据)）仅提供 4 个交互工具（`navigate`、`click`、`fill`、`select_option`）和 3 个观察工具（`observe`、`inspect`、`screenshot`），远不足以覆盖真实 Web 应用交互。下表定义完整的标准原子操作词表：
+当前 WAATA v1 仅提供 4 个交互工具（`navigate`、`click`、`fill`、`select_option`）和 3 个观察工具（`observe`、`inspect`、`screenshot`），远不足以覆盖真实 Web 应用交互。下表定义完整的标准原子操作词表：
 
 - 人工标注 `e2e_trace[].action` **只能从下表的 `action` 列取值**；
 - 标为 🔜 的动作同步作为后续 WAATA Runtime 扩充 Function Calling 工具集的需求清单。

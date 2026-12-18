@@ -1,0 +1,282 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, expect, test, vi } from 'vitest';
+import { Runs } from '../src/main/runs';
+import { Settings } from '../src/main/settings';
+import { Storage } from '../src/main/storage';
+import { openAiModel } from '../src/main/agent/model';
+import { runEngine } from '../src/main/agent/engine';
+import { randomUUID } from 'node:crypto';
+import type { ModelConfig } from '../src/shared/contracts';
+
+vi.mock('../src/main/agent/browser', () => ({
+  openBrowser: vi.fn(async () => ({ close: vi.fn(), session: vi.fn() })),
+}));
+vi.mock('../src/main/agent/engine', () => ({
+  limits: { seconds: 120 },
+  runEngine: vi.fn(async () => 'inconclusive'),
+}));
+vi.mock('../src/main/agent/model', () => ({ openAiModel: vi.fn() }));
+const roots: string[] = [];
+afterEach(() => {
+  roots
+    .splice(0)
+    .forEach((root) => rmSync(root, { recursive: true, force: true }));
+  vi.clearAllMocks();
+});
+const model: ModelConfig = {
+  id: 'default',
+  name: 'Default',
+  baseUrl: 'http://localhost/v1',
+  model: 'default-model',
+  apiKey: 'initial-key',
+  thinkingEnabled: true,
+  reasoningEffort: 'high',
+  visionEnabled: true,
+};
+const request = {
+  application_id: 'site',
+  target_url: 'http://localhost/login',
+  goal: 'Login',
+  expected_behavior: 'Logged in',
+};
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'waata-runs-'));
+  roots.push(root);
+  const store = new Storage(root);
+  store.setPreference('catalog', {
+    applications: [
+      {
+        id: 'site',
+        name: 'Fixture',
+        base_url: 'http://localhost',
+        version: '',
+      },
+    ],
+    scenarios: [],
+    maxSteps: 16,
+  });
+  const settings = new Settings(store);
+  settings.save({
+    models: [model, { ...model, id: 'other', model: 'other-model' }],
+    defaultModelId: 'default',
+  });
+  const runs = new Runs(store, settings, () => {});
+  return { store, settings, runs };
+}
+
+test('resolves default and explicit model IDs at submission and keeps queued snapshots', async () => {
+  const { settings, runs, store } = fixture();
+  const first = runs.create(request);
+  const second = runs.create({ ...request, model_id: 'other' });
+  settings.save({
+    models: [],
+    defaultModelId: null,
+  });
+  await vi.waitFor(() =>
+    expect(store.run(second.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(first.run_id).status).toBe('succeeded');
+  expect(vi.mocked(openAiModel).mock.calls.map(([config]) => config)).toEqual([
+    model,
+    { ...model, id: 'other', model: 'other-model' },
+  ]);
+  expect(JSON.stringify(store.run(first.run_id))).not.toContain('initial-key');
+  expect(JSON.stringify(store.events(first.run_id, 0))).not.toContain(
+    'initial-key',
+  );
+  await runs.shutdown();
+});
+
+test('rejects missing selections and incomplete models before enqueue', async () => {
+  const { settings, runs, store } = fixture();
+  expect(() => runs.create({ ...request, model_id: 'missing' })).toThrow(
+    '所选模型已删除',
+  );
+  settings.save({ ...settings.view(), models: [{ ...model, baseUrl: '' }] });
+  expect(() => runs.create(request)).toThrow('配置模型');
+  settings.save({ models: [], defaultModelId: null });
+  expect(() => runs.create(request)).toThrow('配置模型');
+  expect(store.list(1, 10).total).toBe(0);
+  await runs.shutdown();
+});
+
+test('requires a saved site and validates mode-specific expectations', async () => {
+  const { runs, store } = fixture();
+  expect(() => runs.create({ ...request, application_id: undefined })).toThrow(
+    '不存在',
+  );
+  expect(() =>
+    runs.create({ ...request, expected_behavior: undefined }),
+  ).toThrow();
+  const created = runs.create({
+    ...request,
+    mode: 'explore',
+    expected_behavior: undefined,
+    thinking: 'off',
+  });
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(created.run_id)).toMatchObject({
+    mode: 'explore',
+    verdict: null,
+    thinking: 'off',
+  });
+  expect(vi.mocked(openAiModel).mock.calls[0][0].thinkingEnabled).toBe(false);
+  await runs.shutdown();
+});
+
+test('persists single-trajectory progress and supplies saved evidence to review', async () => {
+  const { runs, store } = fixture();
+  vi.mocked(runEngine).mockImplementationOnce(async (input) => {
+    const caseId = randomUUID();
+    input.cases.push({
+      case_id: caseId,
+      name: request.goal,
+      expected_behavior: request.expected_behavior,
+      preconditions: [],
+      reason: 'Reviewed',
+      verdict: 'passed',
+      steps: [],
+      assertions: [],
+    });
+    input.emit('case.started', { total_cases: 1 }, { case_id: caseId });
+    const id = input.save(
+      { case_id: caseId, step_id: null, tool_call_id: null },
+      'screenshot',
+      Buffer.from('PNG'),
+    );
+    expect(input.read(id)).toEqual(Buffer.from('PNG'));
+    input.emit('review.started', {}, { case_id: caseId });
+    input.emit('case.verified', { verdict: 'passed' }, { case_id: caseId });
+    return 'passed';
+  });
+  const created = runs.create(request);
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(created.run_id)).toMatchObject({
+    verdict: 'passed',
+    progress: { total_cases: 1, completed_cases: 1 },
+  });
+  expect(
+    store
+      .events(created.run_id, 0)
+      .some((event) => event.type === 'plan.created'),
+  ).toBe(false);
+  await runs.shutdown();
+});
+
+test('keeps conversation names when an execution snapshot is updated', async () => {
+  const { runs, store } = fixture();
+  const created = runs.create({ ...request, title: 'Initial conversation' });
+  const snapshot = store.run(created.run_id);
+  runs.rename(created.run_id, 'Renamed conversation');
+  store.putRun(snapshot);
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  expect(store.run(created.run_id)).toMatchObject({
+    title: 'Renamed conversation',
+    goal: request.goal,
+  });
+  expect(store.events(created.run_id, 0)).toContainEqual(
+    expect.objectContaining({
+      type: 'run.renamed',
+      payload: { title: 'Renamed conversation' },
+    }),
+  );
+  await runs.shutdown();
+});
+
+test('deletes a site with its records after active runs finish, keeping other sites', async () => {
+  const { runs, store } = fixture();
+  const created = runs.create(request);
+  expect(() => store.deleteSite('site')).toThrow('运行');
+  expect(
+    store.preference<{ applications: unknown[] }>('catalog')!.applications,
+  ).toHaveLength(1);
+  await vi.waitFor(() =>
+    expect(store.run(created.run_id).status).toBe('succeeded'),
+  );
+  const artifact = store.saveEvidence(
+    {
+      run_id: created.run_id,
+      case_id: null,
+      step_id: null,
+      tool_call_id: null,
+    },
+    'observation',
+    Buffer.from('{}'),
+  );
+  store.appendChat(created.run_id, [
+    {
+      id: 'message',
+      role: 'user',
+      content: 'Question',
+      evidence_ids: [],
+      created_at: new Date().toISOString(),
+    },
+  ]);
+  store.setPreference('catalog', {
+    applications: [
+      { id: 'site', name: 'Site', base_url: 'http://localhost', version: '' },
+      { id: 'other', name: 'Other', base_url: 'http://localhost', version: '' },
+    ],
+    scenarios: [{ id: 'scenario', application_id: 'site' }],
+    maxSteps: 16,
+  });
+  store.deleteSite('site');
+  expect(store.list(1, 10).items).toEqual([]);
+  expect(() => store.run(created.run_id)).toThrow('找不到');
+  expect(() => store.artifact(artifact.artifact_id)).toThrow('找不到');
+  expect(store.preference('catalog')).toMatchObject({
+    applications: [{ id: 'other' }],
+    scenarios: [],
+  });
+  await runs.shutdown();
+});
+
+test('configures a per-run model budget from the selected step count and review mode', async () => {
+  const { runs, store } = fixture();
+  const a = runs.create({ ...request, options: { max_steps_per_case: 10 } });
+  const b = runs.create({
+    ...request,
+    mode: 'explore',
+    expected_behavior: undefined,
+    options: { max_steps_per_case: 10 },
+  });
+  await vi.waitFor(() => expect(store.run(b.run_id).status).toBe('succeeded'));
+  expect(store.run(a.run_id).status).toBe('succeeded');
+  expect(vi.mocked(openAiModel).mock.calls.map((call) => call[2])).toEqual([
+    { requests: 69, bytes: 3 * (320 + 13 * 128) * 1024 },
+    { requests: 30, bytes: 3 * 320 * 1024 },
+  ]);
+  await runs.shutdown();
+});
+
+test('snapshots log levels, replays ordered entries and removes them with the run', async () => {
+  const { runs, store, settings } = fixture();
+  const first = runs.create(request);
+  settings.save({ ...settings.view(), logLevel: 'OFF' });
+  const off = runs.create(request);
+  settings.save({ ...settings.view(), logLevel: 'ERROR' });
+  await vi.waitFor(() =>
+    expect(store.run(off.run_id).status).toBe('succeeded'),
+  );
+  expect(store.logs(off.run_id, 0)).toEqual([]);
+  const logs = store.logs(first.run_id, 0);
+  expect(logs.map((row) => row.event)).toEqual([
+    'run.queued',
+    'run.started',
+    'report.generated',
+    'run.completed',
+  ]);
+  expect(store.logs(first.run_id, 1)).toEqual(logs.slice(1));
+  expect(new Storage(roots.at(-1)!).logs(first.run_id, 0)).toEqual(logs);
+  runs.delete(first.run_id);
+  expect(store.logs(first.run_id, 0)).toEqual([]);
+  await runs.shutdown();
+});

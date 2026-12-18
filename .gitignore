@@ -8,6 +8,7 @@ __pycache__/
 htmlcov/
 build/
 dist/
+out/
 *.egg-info/
 node_modules/
 playwright-report/

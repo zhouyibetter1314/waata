@@ -2,24 +2,16 @@ default_install_hook_types: [pre-commit, commit-msg]
 default_stages: [pre-commit]
 
 repos:
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.14.14
-    hooks:
-      - id: ruff-check
-        args: [--config, pyproject.toml, --fix]
-      - id: ruff-format
-        args: [--config, pyproject.toml]
-
   - repo: local
     hooks:
-      - id: prettier-web
-        name: prettier format (apps/web)
+      - id: prettier-desktop
+        name: prettier format (desktop)
         language: node
         entry: prettier
-        args: [--config, apps/web/.prettierrc.json, --write]
+        args: [--config, .prettierrc.json, --write]
         additional_dependencies: [prettier@3.8.1]
-        files: '^apps/web/.*\.(vue|[cm]?[jt]s|[jt]sx|css|scss|less|html|json)$'
-        exclude: '^apps/web/package-lock\.json$'
+        files: '^(?:(?:src|tests)/.*|[^/]+)\.(vue|[cm]?[jt]s|[jt]sx|css|scss|less|html|json)$'
+        exclude: '^package-lock\.json$'
 
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
@@ -27,8 +19,6 @@ repos:
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
       - id: end-of-file-fixer
-        # An SSE frame, including the last one, ends with a blank line.
-        exclude: '\.sse$'
       - id: check-json
       - id: check-toml
       - id: check-yaml

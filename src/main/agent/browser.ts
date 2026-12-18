@@ -1,0 +1,204 @@
+import {
+  chromium,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from 'playwright';
+import { createExecutor } from './executor';
+import type { Observation } from './observation';
+import { DesktopError } from '../errors';
+import type { Action, Condition, LocatorSpec } from './protocol';
+
+export const TOOL_TIMEOUT = 5_000;
+
+export interface Session {
+  navigate(url: string): Promise<void>;
+  observe(): Promise<Observation>;
+  act(action: Action): Promise<Record<string, unknown> | void>;
+  check(
+    condition: Condition,
+    wait: boolean,
+  ): Promise<string | number | boolean | null>;
+  screenshot(): Promise<Buffer>;
+  close(): Promise<void>;
+}
+
+/** A run shares a browser; each context limits HTTP and WebSocket traffic to the target origin. */
+export async function openBrowser(headless: boolean, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const browser = await chromium.launch({ headless, timeout: 15_000 });
+  if (signal.aborted) {
+    await browser.close();
+    signal.throwIfAborted();
+  }
+  const stop = () => void browser.close().catch(() => {});
+  signal.addEventListener('abort', stop, { once: true });
+  return {
+    async session(targetUrl: string): Promise<Session> {
+      signal.throwIfAborted();
+      const context = await browser.newContext({
+        acceptDownloads: false,
+        serviceWorkers: 'block',
+      });
+      try {
+        return await createSession(context, targetUrl);
+      } catch (error) {
+        await context.close();
+        throw error;
+      }
+    },
+    async close() {
+      signal.removeEventListener('abort', stop);
+      await browser.close();
+    },
+  };
+}
+
+async function createSession(
+  context: BrowserContext,
+  targetUrl: string,
+): Promise<Session> {
+  const origin = new URL(targetUrl).origin;
+  const allowed = (value: string) => {
+    const url = new URL(value);
+    return (
+      ['http:', 'https:'].includes(url.protocol) &&
+      url.origin === origin &&
+      !url.username &&
+      !url.password
+    );
+  };
+  const page = await context.newPage();
+  // Chromium pauses every redirect hop at the network boundary.
+  const network = await context.newCDPSession(page);
+  network.on('Fetch.requestPaused', ({ request, requestId }) => {
+    const command = allowed(request.url)
+      ? network.send('Fetch.continueRequest', { requestId })
+      : network.send('Fetch.failRequest', {
+          requestId,
+          errorReason: 'BlockedByClient',
+        });
+    void command.catch(() => {});
+  });
+  await network.send('Fetch.enable', { patterns: [{ urlPattern: 'http*' }] });
+  // Backstop for popups and requests from targets other than the case page.
+  await context.route('**/*', async (route) => {
+    const request = route.request();
+    if (!allowed(request.url())) return route.abort();
+    try {
+      if (request.frame().page() === page) return route.continue();
+    } catch {
+      // An initial popup request may precede frame registration.
+    }
+    return route.abort();
+  });
+  await context.routeWebSocket('**/*', (ws) => {
+    const url = new URL(ws.url());
+    url.protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+    if (allowed(url.href)) ws.connectToServer();
+    else void ws.close();
+  });
+  context.on('page', (popup) => {
+    if (popup !== page) void popup.close().catch(() => {});
+  });
+  page.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
+  page.setDefaultTimeout(TOOL_TIMEOUT);
+
+  function allowAction() {
+    if (page.url() !== 'about:blank' && !allowed(page.url())) {
+      throw new DesktopError('ACTION_NOT_ALLOWED', '页面与测试目标不同源');
+    }
+  }
+
+  const navigate = async (url: string) => {
+    allowAction();
+    if (!allowed(url))
+      throw new DesktopError('ACTION_NOT_ALLOWED', '目标与测试地址不同源');
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+  };
+
+  const locator = (spec: LocatorSpec) => locate(page, spec);
+
+  return {
+    navigate,
+    ...createExecutor(page, allowAction, navigate),
+    async check(condition, wait) {
+      const read = () => readCondition(page, condition, locator);
+      if (!wait) return read();
+      const deadline = Date.now() + TOOL_TIMEOUT;
+      let actual = await read();
+      // Conditions such as element count and URL paths may change after an action.
+      while (
+        matches(condition, actual) !== true &&
+        Date.now() < deadline &&
+        !page.isClosed()
+      ) {
+        await new Promise((resolve) =>
+          setTimeout(
+            resolve,
+            Math.min(100, Math.max(0, deadline - Date.now())),
+          ),
+        );
+        actual = await read();
+      }
+      return actual;
+    },
+    close: () => context.close(),
+  };
+}
+
+async function readCondition(
+  page: Page,
+  condition: Condition,
+  locate: (spec: LocatorSpec) => Locator,
+) {
+  if (condition.kind === 'title_equals') return page.title();
+  if (condition.kind === 'url_equals') return page.url();
+  if (condition.kind === 'url_path_starts_with')
+    return new URL(page.url()).pathname;
+  if (!('locator' in condition)) return null;
+  const target = locate(condition.locator);
+  const count = await target.count();
+  if (condition.kind === 'count') return count;
+  if (condition.kind === 'exists') return count > 0;
+  if (count > 1) return null;
+  if (condition.kind === 'visible')
+    return count === 1 && (await target.isVisible());
+  if (count !== 1) return null;
+  const texts = await target.allTextContents();
+  return texts.length === 1 ? texts[0].trim() : null;
+}
+
+export function matches(
+  condition: Condition,
+  actual: string | number | boolean | null,
+): boolean | null {
+  if (actual === null) return null;
+  if (condition.kind === 'url_path_starts_with') {
+    return typeof actual === 'string' && actual.startsWith(condition.expected);
+  }
+  return actual === condition.expected;
+}
+
+/** Resolve a semantic query for review and for the legacy benchmark control. */
+export function locate(page: Page, spec: LocatorSpec): Locator {
+  function baseLocator(): Locator {
+    if (spec.by === 'role')
+      return page.getByRole(spec.role, { name: spec.name, exact: true });
+    switch (spec.by) {
+      case 'label':
+        return page.getByLabel(spec.name, { exact: true });
+      case 'text':
+        return page.getByText(spec.name, { exact: true });
+      case 'placeholder':
+        return page.getByPlaceholder(spec.name, { exact: true });
+      case 'test_id':
+        return page.getByTestId(spec.name);
+      case 'css':
+        return page.locator(`css=${spec.name}`);
+    }
+  }
+
+  const target = baseLocator();
+  return spec.has_text ? target.filter({ hasText: spec.has_text }) : target;
+}
