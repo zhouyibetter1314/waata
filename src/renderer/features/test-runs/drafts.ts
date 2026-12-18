@@ -9,6 +9,7 @@ const draftSchema = z.object({
   mode: z.enum(['verify', 'explore']),
   goal: z.string().max(8000),
   expected_behavior: z.string().max(8000),
+  credential_ref: z.string().nullable().default(null),
   model_id: z.string(),
   thinking: z.enum(['off', 'low', 'high', 'max']),
   headless: z.boolean(),
@@ -47,6 +48,7 @@ export const useSessionDraftsStore = defineStore('session-drafts', () => {
     drafts.value.push({
       id,
       application_id: applicationId,
+      credential_ref: null,
       mode: 'verify',
       goal: '',
       expected_behavior: '',

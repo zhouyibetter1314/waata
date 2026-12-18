@@ -1,5 +1,7 @@
 import type { Page } from 'playwright';
 import type { Action } from '../../shared/runtime';
+import type { SiteCredential } from '../../shared/contracts';
+import { loginFields } from './context';
 import { DesktopError } from '../errors';
 import {
   identity,
@@ -127,6 +129,7 @@ export function createExecutor(
   page: Page,
   allowAction: () => void,
   navigate: (url: string) => Promise<void>,
+  credential?: SiteCredential,
 ) {
   let revision = 0;
   page.on('framenavigated', () => {
@@ -236,9 +239,26 @@ export function createExecutor(
             case 'hover':
               await target.hover();
               break;
-            case 'fill':
-              await target.fill(action.value);
+            case 'fill': {
+              const field =
+                action.value === loginFields.username
+                  ? 'username'
+                  : action.value === loginFields.password
+                    ? 'password'
+                    : undefined;
+              if (!credential || !field) {
+                await target.fill(action.value);
+                break;
+              }
+              // Playwright errors may include the literal fill value.
+              await target.fill(credential[field]).catch(() => {
+                throw new DesktopError(
+                  'CREDENTIAL_FILL_FAILED',
+                  '无法填写登录凭据，请检查登录表单',
+                );
+              });
               break;
+            }
             case 'set_checked':
               await target.setChecked(action.checked);
               break;

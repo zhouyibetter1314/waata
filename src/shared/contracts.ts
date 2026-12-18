@@ -11,6 +11,10 @@ export type RunStatus =
 export type Verdict = 'passed' | 'failed' | 'blocked' | 'inconclusive';
 export type Catalog = Infer<typeof catalogSchema>;
 
+export type SiteCredential = NonNullable<
+  Catalog['applications'][number]['credentials']
+>[number];
+
 export interface RunOptions {
   headless?: boolean;
   max_steps_per_case?: number;
@@ -24,6 +28,7 @@ export interface CreateRunRequest {
   mode?: TestMode;
   thinking?: ThinkingLevel;
   application_id?: string;
+  credential_ref?: string | null;
   model_id?: string;
   target_url: string;
   goal: string;
@@ -46,6 +51,7 @@ export interface RunSummary {
   title?: string;
   run_id: string;
   application_id?: string;
+  credential_ref?: string;
   status: RunStatus;
   verdict: Verdict | null;
   target_url: string;

@@ -306,3 +306,40 @@ test('drags between observed nodes, then double clicks the destination', async (
     },
   );
 });
+
+test('fills saved login values locally without changing the requested action', async () => {
+  const chromiumBrowser = await chromium.launch();
+  try {
+    const page = await chromiumBrowser.newPage();
+    await page.setContent(
+      '<label>User<input></label><label>Password<input type="password"></label>',
+    );
+    const credential = {
+      ref: 'boards_admin',
+      username: 'fixture',
+      password: ' pass?&" ',
+    };
+    const executor = createExecutor(
+      page,
+      () => {},
+      async () => {},
+      credential,
+    );
+    for (const [name, field] of [
+      ['User', 'username'],
+      ['Password', 'password'],
+    ] as const) {
+      const observation = await executor.observe();
+      const ref = observation.snapshot!.find(
+        (node) => node.name === name,
+      )!.ref!;
+      const value = '{{credential.' + field + '}}';
+      const action = { kind: 'fill' as const, ref, value };
+      await executor.act(action);
+      expect(await page.getByLabel(name).inputValue()).toBe(credential[field]);
+      expect(action.value).toBe(value);
+    }
+  } finally {
+    await chromiumBrowser.close();
+  }
+});

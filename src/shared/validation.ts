@@ -42,12 +42,20 @@ export const conversationTitleSchema = z.string().trim().min(1).max(200);
 
 export const thinkingSchema = z.enum(['off', 'low', 'high', 'max']);
 
+export const credentialRefSchema = z.string().trim().min(1).max(100);
+const credentialSchema = z.strictObject({
+  ref: credentialRefSchema,
+  username: z.string().trim().min(1).max(4096),
+  password: z.string().min(1).max(4096),
+});
+
 export const requestSchema = z
   .strictObject({
     title: conversationTitleSchema.optional(),
     mode: z.enum(['verify', 'explore']).default('verify'),
     thinking: thinkingSchema.optional(),
     application_id: applicationIdSchema.optional(),
+    credential_ref: credentialRefSchema.nullish(),
     model_id: z.string().min(1).max(100).optional(),
     target_url: httpUrl,
     goal: text,
@@ -128,6 +136,14 @@ export const catalogSchema = z.strictObject({
       id: applicationIdSchema,
       name: text,
       base_url: httpUrl,
+      credentials: z
+        .array(credentialSchema)
+        .refine(
+          (entries) =>
+            new Set(entries.map((entry) => entry.ref)).size === entries.length,
+          '同一站点的凭据名称不能重复',
+        )
+        .optional(),
       version: z.string().max(200),
     }),
   ),
@@ -138,6 +154,7 @@ export const catalogSchema = z.strictObject({
       application_id: z.string().min(1).max(100),
       goal: text,
       expected_behavior: text,
+      credential_ref: credentialRefSchema.nullish(),
       source: z.string().max(200),
     }),
   ),

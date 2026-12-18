@@ -3,6 +3,9 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { createRun, type ThinkingLevel } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
+import CredentialManager from './CredentialManager.vue';
+import CredentialPicker from './CredentialPicker.vue';
+import { credentialRefSchema } from '../../../shared/validation';
 import ModelPicker from '../../components/ModelPicker.vue';
 import {
   useCatalogStore,
@@ -35,12 +38,16 @@ const applicationForm = reactive({
 const scenarioForm = reactive({
   id: '',
   application_id: '',
+  credential_ref: null as string | null,
   name: '',
   goal: '',
   expected_behavior: '',
   source: '自建场景',
 });
 
+const scenarioSite = computed(() =>
+  catalog.applications.find((site) => site.id === scenarioForm.application_id),
+);
 const selectedCount = computed(() => selected.value.length);
 
 function applicationName(id: string): string {
@@ -105,6 +112,9 @@ async function saveApplication(): Promise<void> {
     name: applicationForm.name.trim(),
     base_url: applicationForm.base_url.trim(),
     version: applicationForm.version.trim(),
+    credentials: catalog.applications.find(
+      (site) => site.id === applicationForm.id,
+    )?.credentials,
   });
   savingApplication.value = false;
   if (!id) {
@@ -143,6 +153,7 @@ function openScenario(value?: CatalogScenario): void {
   }
   Object.assign(scenarioForm, {
     id: value?.id ?? '',
+    credential_ref: value?.credential_ref ?? null,
     application_id: value?.application_id ?? catalog.applications[0]?.id ?? '',
     name: value?.name ?? '',
     goal: value?.goal ?? '',
@@ -175,6 +186,7 @@ function saveScenario(): void {
   catalog.saveScenario({
     id: scenarioForm.id || undefined,
     application_id: scenarioForm.application_id,
+    credential_ref: scenarioForm.credential_ref,
     name: scenarioForm.name.trim(),
     goal: scenarioForm.goal.trim(),
     expected_behavior: scenarioForm.expected_behavior.trim(),
@@ -216,6 +228,7 @@ async function launch(ids: string[]): Promise<void> {
         thinking: thinking.value,
         mode: 'verify',
         application_id: application.id,
+        credential_ref: scenario.credential_ref,
         target_url: application.base_url,
         goal: scenario.goal,
         expected_behavior: scenario.expected_behavior,
@@ -264,6 +277,9 @@ function importScenarios(): void {
       return {
         id: typeof value.id === 'string' ? value.id : undefined,
         application_id: applicationId,
+        credential_ref: credentialRefSchema
+          .nullish()
+          .parse(value.credential_ref),
         name: name.trim(),
         goal: goal.trim(),
         expected_behavior: expected.trim(),
@@ -377,6 +393,7 @@ function importScenarios(): void {
           application.version || '版本未记录'
         }}</span>
         <div>
+          <CredentialManager :site="application" compact />
           <button
             class="text-button"
             type="button"
@@ -582,7 +599,10 @@ function importScenarios(): void {
         </div>
         <label>
           <span>被测应用 <b>*</b></span>
-          <select v-model="scenarioForm.application_id">
+          <select
+            v-model="scenarioForm.application_id"
+            @change="scenarioForm.credential_ref = null"
+          >
             <option
               v-for="application in catalog.applications"
               :key="application.id"
@@ -592,6 +612,12 @@ function importScenarios(): void {
             </option>
           </select>
         </label>
+        <CredentialPicker
+          v-if="scenarioSite"
+          :key="scenarioSite.id"
+          v-model="scenarioForm.credential_ref"
+          :site="scenarioSite"
+        />
         <label>
           <span>场景名称 <b>*</b></span>
           <input v-model="scenarioForm.name" />
@@ -640,7 +666,7 @@ function importScenarios(): void {
         </div>
         <p>
           输入场景数组，每项包含 application_id、name、goal、expected_behavior
-          和可选 source。使用应用配置中显示的应用 ID。
+          和可选的 source、credential_ref。使用站点配置中的应用 ID 和凭据名称。
         </p>
         <textarea
           v-model="importedJson"
@@ -651,6 +677,7 @@ function importScenarios(): void {
               {
                 application_id: catalog.applications[0]?.id,
                 name: '...',
+                credential_ref: 'boards_admin',
                 goal: '...',
                 expected_behavior: '...',
               },

@@ -6,6 +6,7 @@ import {
 } from 'playwright';
 import { createExecutor } from './executor';
 import type { Observation } from './observation';
+import type { SiteCredential } from '../../shared/contracts';
 import { DesktopError } from '../errors';
 import type { Action, Condition, LocatorSpec } from './protocol';
 
@@ -34,14 +35,17 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
   const stop = () => void browser.close().catch(() => {});
   signal.addEventListener('abort', stop, { once: true });
   return {
-    async session(targetUrl: string): Promise<Session> {
+    async session(
+      targetUrl: string,
+      credential?: SiteCredential,
+    ): Promise<Session> {
       signal.throwIfAborted();
       const context = await browser.newContext({
         acceptDownloads: false,
         serviceWorkers: 'block',
       });
       try {
-        return await createSession(context, targetUrl);
+        return await createSession(context, targetUrl, credential);
       } catch (error) {
         await context.close();
         throw error;
@@ -57,6 +61,7 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
 async function createSession(
   context: BrowserContext,
   targetUrl: string,
+  credential?: SiteCredential,
 ): Promise<Session> {
   const origin = new URL(targetUrl).origin;
   const allowed = (value: string) => {
@@ -121,7 +126,7 @@ async function createSession(
 
   return {
     navigate,
-    ...createExecutor(page, allowAction, navigate),
+    ...createExecutor(page, allowAction, navigate, credential),
     async check(condition, wait) {
       const read = () => readCondition(page, condition, locator);
       if (!wait) return read();
