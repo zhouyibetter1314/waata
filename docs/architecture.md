@@ -4,6 +4,31 @@ Vue 界面通过 [preload](../src/preload/index.ts) 暴露的 `window.waata` 调
 
 ![执行阶段循环观察、决策和操作，验证模式随后审查证据，探索模式直接保留轨迹。](diagrams/agent-runtime.png)
 
+<details>
+<summary>查看主进程调度、循环退出条件和证据流向（Mermaid）</summary>
+
+```mermaid
+flowchart TD
+    accTitle: Agent Runtime 的执行循环与最终审查
+    accDescr: 前端提交目标后，引擎每轮观察页面、选择并执行一个动作。验证模式按原始要求审查运行证据，探索模式仅记录轨迹。
+    UI["前端提交测试目标与预期"] -->|createRun| Start["主进程调度 runEngine"]
+    Start -->|打开目标页| O["Observe · 读取页面并截图"]
+    O -->|快照与上一步反馈| D["Decide · 选择下一步"]
+    D -->|一个动作| A["Act · 核对目标并执行"]
+    A -->|完成或可恢复错误| O
+    A -.-> T[("Trace · 步骤、观察、截图")]
+    O -.-> T
+    D -->|finish 或 blocked| Mode{"运行模式"}
+    Mode -->|explore| Explore["保留轨迹，跳过审查"]
+    Mode -->|verify| R["Review · 核对原始要求"]
+    T -.->|按索引取证| R
+    R -->|校验引用与判定| Report["报告 · 判定、理由、证据"]
+```
+
+</details>
+
+实线表示控制流程，虚线表示证据流。
+
 ## 1. 提交任务
 
 以 [4GB-I01](../benchmarks/4gaboards/intermediate.json) 为例。Work 项目的 Inbox 中有一张描述为空的 Handover 卡片。测试要保存一段文字，并确认关闭再打开后文字仍然完整。

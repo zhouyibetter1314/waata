@@ -1,20 +1,18 @@
 # 参与 waata 开发
 
-## 分支与发布
+## 从 main 开始开发
 
-- `main` 存放通过评审、可供发布的版本。桌面版首次合入前，`main` 仍是旧版 Web 应用。
-- `waata-desktop-dev` 是桌面版的日常开发分支。桌面功能从这里创建短期分支，完成后向 `waata-desktop-dev` 发起 PR。
-- 准备发布时，从 `waata-desktop-dev` 向 `main` 发起 PR，说明本次交付的功能、迁移影响和验证结果。
+`main` 是开发和发布的主分支。每项改动从最新的 `main` 创建短期分支，完成后直接向 `main` 提交 PR。合并后清理对应的本地和远端分支。
 
-## 本地开发
-
-按 [README](README.md#在-linux-上运行桌面版) 安装依赖和 Chromium。从已有仓库开始开发时，先更新开发分支。
+按 [README](README.md#在-linux-上运行桌面版) 安装依赖和 Chromium。以下命令假设 `origin` 指向[主仓库](https://github.com/zhouyibetter1314/waata)。使用 fork 时，获取主仓库更新请将 `origin` 换为 `upstream`，推送时仍使用自己的 `origin`。
 
 ```sh
-git switch waata-desktop-dev
-git pull --ff-only origin waata-desktop-dev
+git switch main
+git pull --ff-only origin main
 git switch -c feat/your-change
 ```
+
+按改动类型选择分支前缀，例如 `feat/`、`fix/`、`docs/`、`test/` 或 `refactor/`。
 
 使用 Conventional Commits，例如 `fix(review): preserve supported findings`。每次提交聚焦一个改动。公共接口变更时同步更新类型、运行时校验、样例和测试。运行流程变化时更新[架构说明](docs/architecture.md)。
 
@@ -22,7 +20,7 @@ git switch -c feat/your-change
 
 ## 提交评审前
 
-创建或更新 PR 前，先把[主仓库](https://github.com/zhouyibetter1314/waata)最新的 `main` 合入当前分支。以下假设 `origin` 指向主仓库。若使用 fork，同步时将 `origin` 换为指向主仓库的 `upstream`。
+创建或更新 PR 前，先把主仓库最新的 `main` 合入当前分支。
 
 ```sh
 git fetch origin main
