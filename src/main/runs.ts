@@ -140,8 +140,7 @@ export class Runs {
       summary: null,
       target_url: request.target_url,
       goal: request.goal,
-      expected_behavior: request.expected_behavior ?? '',
-      mode: request.mode,
+      expected_behavior: request.expected_behavior,
       model_id: model.id,
       model_name: model.name,
       thinking:
@@ -245,9 +244,7 @@ export class Runs {
     report?: RunReport,
   ) {
     const verdict =
-      status === 'succeeded' && detail.mode !== 'explore'
-        ? (report?.verdict ?? 'inconclusive')
-        : null;
+      status === 'succeeded' ? (report?.verdict ?? 'inconclusive') : null;
     Object.assign(detail, {
       status,
       error,
@@ -285,7 +282,6 @@ export class Runs {
           status,
           verdict,
           error,
-          mode: detail.mode,
         }),
       );
       return events;
@@ -345,7 +341,6 @@ export class Runs {
     detail.started_at = new Date().toISOString();
     const report: RunReport = {
       run_id: detail.run_id,
-      mode: detail.mode,
       status: 'running',
       verdict: null,
       error: null,
@@ -368,8 +363,7 @@ export class Runs {
     ) => {
       if (type === 'case.started')
         detail.progress.total_cases = Number(payload?.total_cases);
-      if (type === 'case.verified' || type === 'case.completed')
-        detail.progress.completed_cases++;
+      if (type === 'case.verified') detail.progress.completed_cases++;
       const event = this.store.transaction(() => {
         this.store.putRun(detail, report);
         return this.event(detail, type, payload, scope);

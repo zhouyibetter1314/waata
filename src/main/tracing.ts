@@ -150,7 +150,6 @@ export function startRunTrace(run: RunDetail, passwords: string[] = []) {
       goal,
       expected_behavior,
       target_url,
-      mode,
       model_name,
       thinking,
     } = run;
@@ -173,7 +172,7 @@ export function startRunTrace(run: RunDetail, passwords: string[] = []) {
       redact(run.title || goal).slice(0, 200),
       {
         input: redact({ goal, expected_behavior, target_url }),
-        metadata: { run_id, mode, model_name, thinking },
+        metadata: { run_id, model_name, thinking },
       },
       { asType: 'agent' },
     );

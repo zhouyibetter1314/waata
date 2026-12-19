@@ -70,7 +70,6 @@ test('exports separate attempts, tool and review under one run without leaking H
     const run = {
       run_id: 'run',
       goal: 'test',
-      mode: 'verify',
       status: 'succeeded',
       verdict: 'passed',
     } as RunDetail;

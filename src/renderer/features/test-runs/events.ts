@@ -220,7 +220,7 @@ export function summarizeTimeline(events: PublishedEvent[]): TimelineEntry[] {
 
 export const eventLabels: Record<string, string> = {
   'run.started': '任务开始运行',
-  'run.renamed': '会话已改名',
+  'run.renamed': '测试已重命名',
   'plan.created': '测试计划已生成',
   'case.started': '测试用例开始',
   'agent.step.started': '执行测试步骤',

@@ -148,7 +148,7 @@ function removeModel(id: string) {
           </select></label
         >
         <p class="settings-section-desc">
-          保存后对新会话生效。可在测试对话的「系统日志」中查看记录。
+          保存后对新测试生效。可在测试详情的「系统日志」中查看记录。
         </p>
       </fieldset>
       <fieldset

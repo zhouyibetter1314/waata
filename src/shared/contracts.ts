@@ -20,12 +20,12 @@ export interface RunOptions {
   max_steps_per_case?: number;
 }
 
-export type TestMode = 'verify' | 'explore';
+/** Only historical runs and reports carry a mode. */
+type LegacyTestMode = 'verify' | 'explore';
 export type ThinkingLevel = 'off' | 'low' | 'high' | 'max';
 
 export interface CreateRunRequest {
   title?: string;
-  mode?: TestMode;
   thinking?: ThinkingLevel;
   application_id?: string;
   credential_refs?: string[];
@@ -33,7 +33,7 @@ export interface CreateRunRequest {
   model_id?: string;
   target_url: string;
   goal: string;
-  expected_behavior?: string;
+  expected_behavior: string;
   options?: RunOptions;
 }
 
@@ -71,7 +71,7 @@ export interface RunProgress {
 export interface RunDetail extends RunSummary {
   logLevel?: LogLevel;
   result_summary?: string;
-  mode?: TestMode;
+  mode?: LegacyTestMode;
   model_id?: string;
   model_name?: string;
   thinking?: ThinkingLevel;
@@ -153,7 +153,7 @@ export interface ReportCase {
 }
 
 export interface RunReport {
-  mode?: TestMode;
+  mode?: LegacyTestMode;
   run_id: string;
   status: RunStatus;
   verdict: Verdict | null;
@@ -224,28 +224,7 @@ export type Reply<T> =
   | { ok: true; value: T }
   | { ok: false; status: number; code: string; message: string };
 
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  created_at: string;
-  evidence_ids: string[];
-  model_id?: string;
-  thinking?: ThinkingLevel;
-}
-
-export interface ChatRequest {
-  run_id: string;
-  message: string;
-  model_id?: string;
-  thinking?: ThinkingLevel;
-}
-
 export interface DesktopApi {
-  /** Read the persisted discussion attached to a test run. */
-  getChat(id: string): Promise<Reply<ChatMessage[]>>;
-  /** Answer from saved results after the run ends; never starts another run. */
-  sendChat(request: ChatRequest): Promise<Reply<ChatMessage[]>>;
   createRun(request: CreateRunRequest): Promise<Reply<CreateRunResponse>>;
   listRuns(
     page: number,
@@ -254,9 +233,9 @@ export interface DesktopApi {
   ): Promise<Reply<RunListResponse>>;
   getRun(id: string): Promise<Reply<RunDetail>>;
   cancelRun(id: string): Promise<Reply<CancelRunResponse>>;
-  /** Rename the conversation without changing the original testing request. */
+  /** Rename the test without changing the original testing request. */
   renameRun(id: string, title: string): Promise<Reply<void>>;
-  /** Delete a site and all associated records once its runs and Chat requests are idle. */
+  /** Delete a site and all associated records once its runs are idle. */
   deleteSite(id: string): Promise<Reply<void>>;
   deleteRun(id: string): Promise<Reply<void>>;
   report(id: string): Promise<Reply<RunReport>>;

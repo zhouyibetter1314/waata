@@ -52,26 +52,7 @@ test('persists plain settings and runs a login without a credential mapping or s
           ? latest
           : latest.find((block) => block.type === 'text')!.text;
       const input = JSON.parse(text);
-      if (input.question) {
-        response.writeHead(200, { 'Content-Type': 'application/json' });
-        response.end(
-          JSON.stringify({
-            choices: [
-              {
-                message: {
-                  content: JSON.stringify({
-                    answer: `检查点记录了实际结果 ${input.report.cases[0].assertions[0].actual}，此前有 ${input.history.length} 条消息。`,
-                    evidence_ids:
-                      input.report.cases[0].assertions[0].evidence_ids,
-                  }),
-                },
-              },
-            ],
-          }),
-        );
-        return;
-      }
-      if (input.task?.goal === 'Explore fixture' && !malformedSent) {
+      if (input.task?.goal === 'Verify login form' && !malformedSent) {
         malformedSent = true;
         response.writeHead(200, { 'Content-Type': 'application/json' });
         response.end(
@@ -140,7 +121,8 @@ test('persists plain settings and runs a login without a credential mapping or s
           { kind: 'url_equals', expected: target },
           { kind: 'url_path_starts_with', expected: '/login' },
         ];
-        const condition = conditions[reviewTurn++];
+        const formOnly = input.requirements[0].text === 'Verify login form';
+        const condition = formOnly ? undefined : conditions[reviewTurn++];
         answer = condition
           ? {
               summary: 'Inspect the observed login result',
@@ -154,16 +136,18 @@ test('persists plain settings and runs a login without a credential mapping or s
                 findings: ['goal', 'expected_behavior'].map((id) => ({
                   requirement_id: id,
                   verdict: 'passed',
-                  reason: result,
+                  reason: formOnly ? 'Login form is visible' : result,
                   step_ids: [input.trajectory.at(-1).step_id],
-                  evidence_ids: reviewEvidence,
+                  evidence_ids: formOnly
+                    ? input.provided_evidence_ids
+                    : reviewEvidence,
                 })),
                 missing_evidence: [],
               },
             };
       } else {
         answer =
-          input.task.goal === 'Explore fixture'
+          input.task.goal === 'Verify login form'
             ? { summary: 'Observed the login form', action: { kind: 'finish' } }
             : decisions[turn++];
       }
@@ -290,7 +274,7 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     expect(await page.getByLabel('应用地址').inputValue()).toBe(target);
     await page.getByLabel('应用地址').press('Enter');
     await page
-      .getByRole('button', { name: '为 Login fixture 新建会话', exact: true })
+      .getByRole('button', { name: '为 Login fixture 新建测试', exact: true })
       .click();
     const savedCatalog = unwrap(
       await page.evaluate(() => window.waata.getCatalog()),
@@ -298,13 +282,13 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     expect(savedCatalog!.applications[0].base_url).toBe(target);
     await page.getByLabel('测试目标', { exact: true }).fill('Pending draft');
     await page
-      .getByRole('button', { name: '为 Login fixture 新建会话', exact: true })
+      .getByRole('button', { name: '为 Login fixture 新建测试', exact: true })
       .click();
     expect(
       await page.getByLabel('测试目标', { exact: true }).inputValue(),
     ).toBe('');
     const siteSessions = page.getByRole('navigation', {
-      name: 'Login fixture 的会话',
+      name: 'Login fixture 的测试',
       exact: true,
     });
     await siteSessions.getByRole('link', { name: /Pending draft/ }).click();
@@ -317,15 +301,15 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       .click({ button: 'right' });
     if (process.env.WAATA_SCREENSHOT_PATH) {
       await page
-        .getByRole('menu', { name: '站点与会话菜单', exact: true })
+        .getByRole('menu', { name: '站点与测试菜单', exact: true })
         .waitFor();
       await page.screenshot({
         path: process.env.WAATA_SCREENSHOT_PATH.replace(/\.png$/, '-menu.png'),
       });
     }
-    await page.getByRole('menuitem', { name: '改名', exact: true }).click();
+    await page.getByRole('menuitem', { name: '重命名', exact: true }).click();
     const renameDialog = page.getByRole('dialog', {
-      name: '改名会话',
+      name: '重命名测试',
       exact: true,
     });
     await renameDialog
@@ -335,6 +319,15 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       .getByRole('button', { name: '保存名称', exact: true })
       .click();
     await renameDialog.waitFor({ state: 'hidden' });
+    await page.evaluate(() => {
+      const key = 'waata-session-drafts';
+      const drafts = JSON.parse(localStorage.getItem(key)!);
+      for (const draft of drafts) {
+        draft.mode = 'explore';
+        delete draft.expected_behavior;
+      }
+      localStorage.setItem(key, JSON.stringify(drafts));
+    });
 
     await page.reload();
     await page.getByLabel('测试目标', { exact: true }).waitFor();
@@ -342,9 +335,6 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       await page.getByLabel('测试目标', { exact: true }).inputValue(),
     ).toBe('Pending draft');
     const layout = await page.evaluate(() => ({
-      modeTop: document
-        .querySelector('.session-mode-header')!
-        .getBoundingClientRect().top,
       inputBottom: document
         .querySelector('.session-compose-dock')!
         .getBoundingClientRect().bottom,
@@ -353,7 +343,7 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
         .getBoundingClientRect().top,
       height: window.innerHeight,
     }));
-    expect(layout.modeTop).toBeLessThan(100);
+    expect(await page.getByRole('group', { name: '测试模式' }).count()).toBe(0);
     expect(layout.inputTop).toBeGreaterThan(layout.height / 3);
     expect(layout.inputBottom).toBeLessThanOrEqual(layout.height);
     expect(layout.inputBottom).toBeGreaterThan(layout.height - 40);
@@ -526,7 +516,8 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       }),
     );
     expect(events.some((e) => e.type.startsWith('model.'))).toBe(false);
-    await page.getByRole('heading', { name: 'Chat', exact: true }).waitFor();
+    await page.locator('.timeline-report > summary').waitFor();
+    expect(await page.getByRole('heading', { name: 'Chat' }).count()).toBe(0);
     const conversationLeft = () =>
       page
         .locator('.user-message')
@@ -589,9 +580,9 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await siteSessions
       .getByRole('link', { name: /Login session/ })
       .click({ button: 'right' });
-    await page.getByRole('menuitem', { name: '改名', exact: true }).click();
+    await page.getByRole('menuitem', { name: '重命名', exact: true }).click();
     await page
-      .getByRole('dialog', { name: '改名会话', exact: true })
+      .getByRole('dialog', { name: '重命名测试', exact: true })
       .getByLabel('名称', { exact: true })
       .fill('Verified login');
     await page.getByRole('button', { name: '保存名称', exact: true }).click();
@@ -604,38 +595,25 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       ).goal,
     ).toBe(goal);
     await siteSessions
-      .getByRole('link', { name: /新建会话.*草稿/ })
+      .getByRole('link', { name: /新建测试.*草稿/ })
       .click({ button: 'right' });
     await page.getByRole('menuitem', { name: '删除', exact: true }).click();
     await page
-      .getByRole('dialog', { name: '删除会话', exact: true })
+      .getByRole('dialog', { name: '删除测试', exact: true })
       .getByRole('button', { name: '确认删除', exact: true })
       .click();
     await page
-      .getByRole('dialog', { name: '删除会话', exact: true })
+      .getByRole('dialog', { name: '删除测试', exact: true })
       .waitFor({ state: 'hidden' });
     expect(
-      await siteSessions.getByRole('link', { name: /新建会话.*草稿/ }).count(),
+      await siteSessions.getByRole('link', { name: /新建测试.*草稿/ }).count(),
     ).toBe(0);
 
-    await page.getByLabel('关于这次测试的问题').fill('解释检查点 1');
-    await page.getByRole('button', { name: '发送消息', exact: true }).click();
-    await page.getByText('此前有 0 条消息。', { exact: false }).waitFor();
-    await page.getByLabel('关于这次测试的问题').fill('继续解释');
-    await page.getByRole('button', { name: '发送消息', exact: true }).click();
-    await page.getByText('此前有 2 条消息。', { exact: false }).waitFor();
-    await page
-      .getByRole('button', { name: '查看引用证据', exact: true })
-      .first()
-      .click();
-    const evidenceDialog = page.getByRole('dialog', {
-      name: '测试证据',
-      exact: true,
-    });
-    await evidenceDialog.getByText('实际值', { exact: true }).waitFor();
-    await evidenceDialog
-      .getByRole('button', { name: '关闭', exact: true })
-      .click();
+    expect(
+      await page.evaluate(
+        () => 'sendChat' in window.waata || 'getChat' in window.waata,
+      ),
+    ).toBe(false);
 
     expect(
       unwrap(await page.evaluate(() => window.waata.listRuns(1, 10))).total,
@@ -645,12 +623,8 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await page.evaluate((id) => {
       window.location.hash = `/runs/${id}`;
     }, created.run_id);
-    await page.getByText('此前有 2 条消息。', { exact: false }).waitFor();
-    expect(
-      unwrap(
-        await page.evaluate((id) => window.waata.getChat(id), created.run_id),
-      ),
-    ).toHaveLength(4);
+    await page.locator('.timeline-report > summary').waitFor();
+    expect(await page.getByLabel('测试结果对话').count()).toBe(0);
     await page
       .getByRole('link', { name: 'Login fixture', exact: true })
       .click();
@@ -679,7 +653,7 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await accounts.getByText('boards_member').waitFor();
     await accounts.getByRole('button', { name: '关闭' }).click();
     await page
-      .getByRole('button', { name: '为 Login fixture 新建会话', exact: true })
+      .getByRole('button', { name: '为 Login fixture 新建测试', exact: true })
       .click();
     const picker = page.getByRole('button', { name: '登录凭据' });
     await picker.waitFor();
@@ -699,49 +673,55 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     expect(await page.getByLabel('最大步数').inputValue()).toBe('21');
     expect(await page.getByRole('switch').isChecked()).toBe(false);
     await page.getByRole('switch').check();
-    await page.getByRole('button', { name: '探索', exact: true }).click();
-    expect(await page.getByLabel('预期结果', { exact: true }).count()).toBe(0);
     await page.getByRole('button', { name: '模型与思考强度' }).click();
     await page.getByRole('button', { name: '运行模型' }).click();
     await page.getByRole('radio', { name: 'Vision' }).click();
     await page.getByRole('slider', { name: '思考强度' }).press('Home');
     await page.keyboard.press('Escape');
-    await page.getByLabel('测试目标', { exact: true }).fill('Explore fixture');
+    await page
+      .getByLabel('测试目标', { exact: true })
+      .fill('Verify login form');
     await page.getByRole('button', { name: '运行测试', exact: true }).click();
-    await page.getByRole('heading', { name: 'Chat', exact: true }).waitFor();
-    const exploration = unwrap(
+    await page.getByText('请输入预期结果').waitFor();
+    await page
+      .locator('[name="expected_behavior"]')
+      .fill('Login form is visible');
+    const startIndex = requests.length;
+    await page.getByRole('button', { name: '运行测试', exact: true }).click();
+    await page.locator('.timeline-report > summary').waitFor();
+    const second = unwrap(
       await page.evaluate(() => window.waata.listRuns(1, 1)),
     ).items[0];
-    expect(exploration.credential_refs).toEqual([
-      'boards_admin',
-      'boards_member',
-    ]);
-    expect(JSON.stringify(requests.at(-1))).toContain(
+    expect(second.credential_refs).toEqual(['boards_admin', 'boards_member']);
+    expect(JSON.stringify(requests[startIndex])).toContain(
       '{{credential.2.password}}',
     );
-    expect(JSON.stringify(requests.at(-1))).toContain(
+    expect(JSON.stringify(requests[startIndex])).toContain(
       '{{credential.1.password}}',
     );
-    expect(JSON.stringify(requests.at(-1))).not.toContain('fixture-password');
-    expect(exploration.run_id).not.toBe(created.run_id);
-    const explorationReport = unwrap(
-      await page.evaluate((id) => window.waata.report(id), exploration.run_id),
+    expect(JSON.stringify(requests[startIndex])).not.toContain(
+      'fixture-password',
     );
-    expect(explorationReport).toMatchObject({
-      mode: 'explore',
-      verdict: null,
+    expect(second.run_id).not.toBe(created.run_id);
+    const secondReport = unwrap(
+      await page.evaluate((id) => window.waata.report(id), second.run_id),
+    );
+    expect(secondReport).toMatchObject({
+      verdict: 'passed',
       status: 'succeeded',
     });
-    expect(explorationReport.cases[0].assertions).toEqual([]);
-    const explorationEvents = unwrap(
-      await page.evaluate(
-        (id) => window.waata.events(id, 0),
-        exploration.run_id,
-      ),
+    expect(secondReport.cases[0].assertions).toHaveLength(2);
+    const firstIds = new Set(report.artifacts.map((a) => a.artifact_id));
+    expect(secondReport.artifacts.length).toBeGreaterThan(0);
+    expect(
+      secondReport.artifacts.some((a) => firstIds.has(a.artifact_id)),
+    ).toBe(false);
+    const secondEvents = unwrap(
+      await page.evaluate((id) => window.waata.events(id, 0), second.run_id),
     );
     expect(malformedSent).toBe(true);
     const retryLogs = unwrap(
-      await page.evaluate((id) => window.waata.logs(id, 0), exploration.run_id),
+      await page.evaluate((id) => window.waata.logs(id, 0), second.run_id),
     );
     expect(
       retryLogs.filter((row) => row.event === 'model.retry'),
@@ -750,56 +730,44 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     ]);
     expect(JSON.stringify(retryLogs)).not.toContain('DSML');
     expect(
-      explorationEvents
+      secondEvents
         .filter((e) => e.type.startsWith('model.'))
         .map((e) => e.type),
     ).toEqual(['model.retry', 'model.recovered']);
-    expect(requests.at(-2)!.messages.at(-1)).toEqual(
-      requests.at(-1)!.messages.at(-1),
+    expect(requests[startIndex]!.messages.at(-1)).toEqual(
+      requests[startIndex + 1]!.messages.at(-1),
     );
     expect(
-      explorationEvents
+      secondEvents
         .filter((e) => e.type === 'tool.called')
         .map((e) => e.payload.tool),
     ).toEqual(['browser.navigate', 'browser.observe']);
-    expect(
-      unwrap(
-        await page.evaluate(
-          (id) => window.waata.getChat(id),
-          exploration.run_id,
-        ),
-      ),
-    ).toEqual([]);
-    expect(
-      unwrap(
-        await page.evaluate((id) => window.waata.getChat(id), created.run_id),
-      ),
-    ).toHaveLength(4);
-    const explorationLink = page
-      .getByRole('navigation', { name: 'Login fixture 的会话', exact: true })
-      .getByRole('link', { name: /Explore fixture/ });
-    await explorationLink.click({ button: 'right' });
+    expect(secondEvents.filter((e) => e.type === 'case.verified')).toHaveLength(
+      1,
+    );
+    const secondLink = page
+      .getByRole('navigation', { name: 'Login fixture 的测试', exact: true })
+      .getByRole('link', { name: /Verify login form/ });
+    await secondLink.click({ button: 'right' });
     await page.getByRole('menuitem', { name: '删除', exact: true }).click();
     await page
-      .getByRole('dialog', { name: '删除会话', exact: true })
+      .getByRole('dialog', { name: '删除测试', exact: true })
       .getByRole('button', { name: '取消', exact: true })
       .click();
     expect(
-      (await page.evaluate((id) => window.waata.getRun(id), exploration.run_id))
-        .ok,
+      (await page.evaluate((id) => window.waata.getRun(id), second.run_id)).ok,
     ).toBe(true);
-    await explorationLink.click({ button: 'right' });
+    await secondLink.click({ button: 'right' });
     await page.getByRole('menuitem', { name: '删除', exact: true }).click();
     await page
-      .getByRole('dialog', { name: '删除会话', exact: true })
+      .getByRole('dialog', { name: '删除测试', exact: true })
       .getByRole('button', { name: '确认删除', exact: true })
       .click();
     await page
-      .getByRole('dialog', { name: '删除会话', exact: true })
+      .getByRole('dialog', { name: '删除测试', exact: true })
       .waitFor({ state: 'hidden' });
     expect(
-      (await page.evaluate((id) => window.waata.getRun(id), exploration.run_id))
-        .ok,
+      (await page.evaluate((id) => window.waata.getRun(id), second.run_id)).ok,
     ).toBe(false);
     const failed = unwrap(
       await page.evaluate(
@@ -807,7 +775,6 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
           window.waata.createRun({
             application_id: applicationId,
             model_id: modelId,
-            mode: 'verify',
             target_url: target,
             goal: 'Bad protocol',
             expected_behavior: 'Never accepted',
@@ -877,14 +844,14 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       .getByRole('link', { name: 'Login fixture', exact: true });
     await siteLink.focus();
     await siteLink.press('Shift+F10');
-    await page.getByRole('menuitem', { name: '改名', exact: true }).click();
+    await page.getByRole('menuitem', { name: '重命名', exact: true }).click();
     await page
-      .getByRole('dialog', { name: '改名测试站点', exact: true })
+      .getByRole('dialog', { name: '重命名测试站点', exact: true })
       .getByLabel('名称', { exact: true })
       .fill('Renamed fixture');
     await page.getByRole('button', { name: '保存名称', exact: true }).click();
     await page
-      .getByRole('dialog', { name: '改名测试站点', exact: true })
+      .getByRole('dialog', { name: '重命名测试站点', exact: true })
       .waitFor({ state: 'hidden' });
     await page.reload();
     const renamedSite = page

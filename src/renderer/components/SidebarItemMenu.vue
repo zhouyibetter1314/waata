@@ -144,19 +144,19 @@ defineExpose({ open });
       ref="menu"
       class="sidebar-context-menu"
       role="menu"
-      aria-label="站点与会话菜单"
+      aria-label="站点与测试菜单"
       :style="{ left: `${position.left}px`, top: `${position.top}px` }"
       @contextmenu.prevent.stop
     >
       <button role="menuitem" type="button" @click="choose('rename')">
-        改名
+        重命名
       </button>
       <button
         role="menuitem"
         type="button"
         class="context-menu-delete"
         :disabled="target?.active"
-        :title="target?.active ? '请先结束测试再删除会话' : undefined"
+        :title="target?.active ? '请先结束测试再删除测试' : undefined"
         @click="choose('delete')"
       >
         {{ target?.active ? '运行结束后可删除' : '删除' }}
@@ -170,8 +170,8 @@ defineExpose({ open });
     >
       <form @submit.prevent="submit">
         <h2 id="sidebar-action-heading">
-          {{ action === 'rename' ? '改名' : '删除'
-          }}{{ target?.kind === 'site' ? '测试站点' : '会话' }}
+          {{ action === 'rename' ? '重命名' : '删除'
+          }}{{ target?.kind === 'site' ? '测试站点' : '测试' }}
         </h2>
         <label v-if="action === 'rename'" class="settings-field"
           ><span>名称</span
@@ -184,12 +184,12 @@ defineExpose({ open });
         <template v-else>
           <p class="context-delete-name">{{ target?.name }}</p>
           <p v-if="target?.kind === 'site'">
-            将删除站点及其全部会话、场景、聊天记录、报告和证据。此操作无法撤销。
+            将删除站点及其全部测试、场景、报告和证据。此操作无法撤销。
           </p>
           <p v-else-if="target?.kind === 'draft'">
-            将删除此会话尚未发送的内容。此操作无法撤销。
+            将删除此测试草稿。此操作无法撤销。
           </p>
-          <p v-else>将删除此会话的聊天记录、报告和证据。此操作无法撤销。</p>
+          <p v-else>将删除此测试的报告和证据。此操作无法撤销。</p>
         </template>
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>
         <div class="form-actions">

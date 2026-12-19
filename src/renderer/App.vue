@@ -97,7 +97,7 @@ async function renameItem(target: SidebarTarget, name: string) {
       throw new Error(catalog.storageError);
   } else if (target.kind === 'draft') {
     const draft = drafts.drafts.find((item) => item.id === target.id);
-    if (!draft) throw new Error('找不到会话');
+    if (!draft) throw new Error('找不到测试');
     draft.title = name;
   } else {
     await unwrap(window.waata.renameRun(target.id, name));
@@ -240,8 +240,8 @@ function runStatusLabel(run: RunSummary): string {
                 <button
                   class="sidebar-add"
                   type="button"
-                  :aria-label="`为 ${project.name} 新建会话`"
-                  title="新建会话"
+                  :aria-label="`为 ${project.name} 新建测试`"
+                  title="新建测试"
                   @click="createSession(project.id)"
                 >
                   <AppIcon name="plus" :size="14" />
@@ -249,7 +249,7 @@ function runStatusLabel(run: RunSummary): string {
               </div>
               <nav
                 class="sidebar-site-sessions"
-                :aria-label="`${project.name} 的会话`"
+                :aria-label="`${project.name} 的测试`"
               >
                 <RouterLink
                   v-for="draft in drafts.drafts.filter(
@@ -274,7 +274,7 @@ function runStatusLabel(run: RunSummary): string {
                       kind: 'draft',
                       id: draft.id,
                       siteId: project.id,
-                      name: draft.title ?? (draft.goal || '新建会话'),
+                      name: draft.title ?? (draft.goal || '新建测试'),
                     })
                   "
                   @keydown.shift.f10.prevent.stop="
@@ -282,13 +282,13 @@ function runStatusLabel(run: RunSummary): string {
                       kind: 'draft',
                       id: draft.id,
                       siteId: project.id,
-                      name: draft.title ?? (draft.goal || '新建会话'),
+                      name: draft.title ?? (draft.goal || '新建测试'),
                     })
                   "
                 >
                   <AppIcon name="compose" :size="13" /><span
                     class="sidebar-item-label"
-                    >{{ draft.title ?? (draft.goal || '新建会话') }}</span
+                    >{{ draft.title ?? (draft.goal || '新建测试') }}</span
                   ><span class="sidebar-draft-label">草稿</span>
                 </RouterLink>
                 <RouterLink
@@ -330,7 +330,7 @@ function runStatusLabel(run: RunSummary): string {
               </nav>
             </div>
             <p v-if="historyState === 'error'" class="sidebar-hint">
-              无法读取会话
+              无法读取测试
               <button
                 class="text-button"
                 type="button"
@@ -346,7 +346,7 @@ function runStatusLabel(run: RunSummary): string {
           <RouterLink class="sidebar-item" :to="{ name: 'run-list' }"
             ><span class="sidebar-icon"
               ><AppIcon name="layers" :size="15" /></span
-            ><span>全部会话</span></RouterLink
+            ><span>全部测试</span></RouterLink
           >
           <RouterLink
             class="sidebar-item"

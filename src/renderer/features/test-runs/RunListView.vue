@@ -234,7 +234,7 @@ async function remove(run: RunSummary): Promise<void> {
       <EmptyState
         v-else-if="!store.error && !store.items.length"
         title="还没有测试任务"
-        description="点击左侧站点旁的加号，新建测试会话。"
+        description="点击左侧站点旁的加号，新建测试。"
         icon="inbox"
       />
       <EmptyState

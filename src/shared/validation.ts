@@ -52,7 +52,6 @@ const credentialSchema = z.strictObject({
 export const requestSchema = z
   .strictObject({
     title: conversationTitleSchema.optional(),
-    mode: z.enum(['verify', 'explore']).default('verify'),
     thinking: thinkingSchema.optional(),
     application_id: applicationIdSchema.optional(),
     credential_refs: z
@@ -63,7 +62,7 @@ export const requestSchema = z
     model_id: z.string().min(1).max(100).optional(),
     target_url: httpUrl,
     goal: text,
-    expected_behavior: text.optional(),
+    expected_behavior: text,
     options: z
       .strictObject({
         headless: z.boolean().optional(),
@@ -74,26 +73,7 @@ export const requestSchema = z
   .superRefine((value, ctx) => {
     if (value.credential_refs && value.credential_ref)
       ctx.addIssue({ code: 'custom', message: '请只提供一种凭据引用格式' });
-    if (value.mode === 'verify' && !value.expected_behavior)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['expected_behavior'],
-        message: '请输入预期结果',
-      });
-    if (value.mode === 'explore' && value.expected_behavior)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['expected_behavior'],
-        message: '探索模式无需预期结果',
-      });
   });
-
-export const chatRequestSchema = z.strictObject({
-  run_id: z.uuid(),
-  message: text,
-  model_id: z.string().min(1).max(100).optional(),
-  thinking: thinkingSchema.optional(),
-});
 
 export const modelConfigSchema = z.strictObject({
   outputMode: z

@@ -442,24 +442,6 @@ test('requires both original requirements and evidence for definitive findings',
   ).toBe(true);
 });
 
-test('exploration uses one conversation without review or business assertions', async () => {
-  const f = fixture([fill, finish]);
-  f.input.request = {
-    target_url: f.page.url,
-    goal: 'Explore',
-    mode: 'explore',
-  };
-  expect(await runEngine(f.input)).toBeNull();
-  expect(f.model.createConversation).toHaveBeenCalledOnce();
-  expect(f.cases[0]).toMatchObject({
-    verdict: null,
-    assertions: [],
-    reason: finish.summary,
-  });
-  expect(f.cases[0].review).toBeUndefined();
-  expect(f.events.some((event) => event.type === 'review.started')).toBe(false);
-});
-
 for (const phase of ['execution', 'review']) {
   test(`cancellation interrupts ${phase} and closes the shared session`, async () => {
     const f = fixture(phase === 'execution' ? [fill] : [finish], [inspect]);

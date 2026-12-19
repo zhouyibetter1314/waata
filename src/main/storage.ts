@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type {
   ArtifactView,
-  ChatMessage,
   Catalog,
   PublishedEvent,
   RunLog,
@@ -26,10 +25,6 @@ export class Storage {
       CREATE TABLE IF NOT EXISTS preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS runs (
         id TEXT PRIMARY KEY, created TEXT NOT NULL, detail TEXT NOT NULL, report TEXT
-      );
-      CREATE TABLE IF NOT EXISTS chat_messages (
-        run_id TEXT NOT NULL, sequence INTEGER NOT NULL, body TEXT NOT NULL,
-        PRIMARY KEY (run_id, sequence)
       );
       CREATE TABLE IF NOT EXISTS run_logs (
         run_id TEXT REFERENCES runs(id) ON DELETE CASCADE,
@@ -132,34 +127,6 @@ export class Storage {
       .map((row) => JSON.parse(String(row.detail)));
   }
 
-  chat(id: string): ChatMessage[] {
-    this.run(id);
-    return this.db
-      .prepare(
-        'SELECT body FROM chat_messages WHERE run_id = ? ORDER BY sequence',
-      )
-      .all(id)
-      .map((row) => JSON.parse(String(row.body)));
-  }
-
-  /** Commit the exchange together so a failed request can be retried without duplicate user messages. */
-  appendChat(id: string, messages: ChatMessage[]) {
-    this.transaction(() => {
-      this.run(id);
-      const row = this.db
-        .prepare(
-          'SELECT max(sequence) AS last FROM chat_messages WHERE run_id = ?',
-        )
-        .get(id);
-      let sequence = Number(row?.last ?? 0);
-      const insert = this.db.prepare(
-        'INSERT INTO chat_messages VALUES (?, ?, ?)',
-      );
-      for (const message of messages)
-        insert.run(id, ++sequence, JSON.stringify(message));
-    });
-  }
-
   /** Keep the display name independent of execution snapshots that are still being written. */
   renameRun(id: string, title: string) {
     this.run(id);
@@ -180,7 +147,15 @@ export class Storage {
   }
 
   private deleteRunRows(id: string) {
-    this.db.prepare('DELETE FROM chat_messages WHERE run_id = ?').run(id);
+    // Older databases stored follow-up messages without a foreign key.
+    if (
+      this.db
+        .prepare(
+          "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_messages'",
+        )
+        .get()
+    )
+      this.db.prepare('DELETE FROM chat_messages WHERE run_id = ?').run(id);
     this.db.prepare('DELETE FROM run_logs WHERE run_id = ?').run(id);
     this.db.prepare('DELETE FROM events WHERE run_id = ?').run(id);
     this.db.prepare('DELETE FROM evidence WHERE run_id = ?').run(id);
@@ -192,7 +167,7 @@ export class Storage {
     rmSync(join(this.evidence, id), { recursive: true, force: true });
   }
 
-  /** Commit catalog and conversation removal together before cleaning their evidence directories. */
+  /** Commit catalog and test removal together before cleaning their evidence directories. */
   deleteSite(id: string) {
     const catalog = this.preference<Catalog>('catalog');
     if (!catalog?.applications.some((site) => site.id === id))

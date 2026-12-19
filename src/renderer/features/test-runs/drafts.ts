@@ -7,9 +7,8 @@ const draftSchema = z
     title: z.string().trim().min(1).max(200).optional(),
     id: z.uuid(),
     application_id: z.string().min(1),
-    mode: z.enum(['verify', 'explore']),
     goal: z.string().max(8000),
-    expected_behavior: z.string().max(8000),
+    expected_behavior: z.string().max(8000).default(''),
     credential_refs: z.array(z.string()).optional(),
     credential_ref: z.string().nullish(),
     model_id: z.string(),
@@ -25,7 +24,7 @@ const draftSchema = z
 export type SessionDraft = z.infer<typeof draftSchema>;
 const storageKey = 'waata-session-drafts';
 
-/** Keep unsent sessions under their sites while users navigate between conversations. */
+/** Keep test drafts under their sites across navigation. */
 export const useSessionDraftsStore = defineStore('session-drafts', () => {
   const drafts = ref<SessionDraft[]>([]);
   const storageError = ref('');
@@ -35,7 +34,7 @@ export const useSessionDraftsStore = defineStore('session-drafts', () => {
       .safeParse(JSON.parse(localStorage.getItem(storageKey) ?? '[]'));
     if (saved.success) drafts.value = saved.data;
   } catch {
-    storageError.value = '无法读取未发送的会话';
+    storageError.value = '无法读取测试草稿';
   }
   watch(
     drafts,
@@ -44,7 +43,7 @@ export const useSessionDraftsStore = defineStore('session-drafts', () => {
         localStorage.setItem(storageKey, JSON.stringify(value));
         storageError.value = '';
       } catch {
-        storageError.value = '无法保存未发送的会话，请保留当前窗口';
+        storageError.value = '无法保存测试草稿，请保留当前窗口';
       }
     },
     { deep: true },
@@ -56,7 +55,6 @@ export const useSessionDraftsStore = defineStore('session-drafts', () => {
       id,
       application_id: applicationId,
       credential_refs: [],
-      mode: 'verify',
       goal: '',
       expected_behavior: '',
       model_id: '',

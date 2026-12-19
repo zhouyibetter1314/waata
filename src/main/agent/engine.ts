@@ -41,11 +41,10 @@ export function verdictFor(cases: ReportCase[]): Verdict {
 export async function runEngine(input: EngineInput) {
   const { model, session, request, signal, emit, save, read, cases } = input;
   signal.throwIfAborted();
-  const exploring = request.mode === 'explore';
   const result: ReportCase = {
     case_id: randomUUID(),
     name: (request.title ?? request.goal).slice(0, 300),
-    expected_behavior: request.expected_behavior ?? '',
+    expected_behavior: request.expected_behavior,
     preconditions: [],
     reason: null,
     steps: [],
@@ -68,9 +67,7 @@ export async function runEngine(input: EngineInput) {
     save,
   );
   // 执行阶段只使用显式进度和当前页面，审查单独保留调用预算。
-  const conversation = model.createConversation(
-    exploring ? undefined : reviewReserve(request),
-  );
+  const conversation = model.createConversation(reviewReserve(request));
   let focus: Focus | undefined;
   let actionsUsed = 1;
   let stopReason: ExecutionStopReason = 'step_limit';
@@ -196,48 +193,39 @@ export async function runEngine(input: EngineInput) {
       },
       trace.scope(),
     );
-    if (!exploring) {
-      const maxTurns = reviewTurns(result.steps.length);
-      emit(
-        'review.started',
-        {
-          stop_reason: stopReason,
-          max_turns: maxTurns,
-          execution_steps: result.steps.length,
-        },
-        trace.scope(),
-      );
-      await runReview(
-        trace,
-        request,
-        model,
-        signal,
-        read,
-        stopReason,
-        maxTurns,
-      );
-      emit(
-        'review.completed',
-        {
-          verdict: result.verdict,
-          summary: result.reason,
-          diagnostics: result.review?.diagnostics,
-          findings: result.review?.findings.map(
-            ({ requirement_id, verdict }) => ({ requirement_id, verdict }),
-          ),
-        },
-        trace.scope(),
-      );
-    }
+
+    const maxTurns = reviewTurns(result.steps.length);
     emit(
-      exploring ? 'case.completed' : 'case.verified',
+      'review.started',
+      {
+        stop_reason: stopReason,
+        max_turns: maxTurns,
+        execution_steps: result.steps.length,
+      },
+      trace.scope(),
+    );
+    await runReview(trace, request, model, signal, read, stopReason, maxTurns);
+    emit(
+      'review.completed',
+      {
+        verdict: result.verdict,
+        summary: result.reason,
+        diagnostics: result.review?.diagnostics,
+        findings: result.review?.findings.map(
+          ({ requirement_id, verdict }) => ({ requirement_id, verdict }),
+        ),
+      },
+      trace.scope(),
+    );
+    emit(
+      'case.verified',
       {
         verdict: result.verdict,
         summary: result.reason,
       },
       trace.scope(),
     );
-    return exploring ? null : verdictFor(cases);
+    return verdictFor(cases);
   } finally {
     await browser.close();
   }

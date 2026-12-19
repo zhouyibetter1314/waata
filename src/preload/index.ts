@@ -2,8 +2,6 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
 import type { DesktopApi, PublishedEvent, RunLog } from '../shared/contracts';
 
 const bridge: DesktopApi = {
-  getChat: (id) => ipcRenderer.invoke('chat:get', id),
-  sendChat: (request) => ipcRenderer.invoke('chat:send', request),
   createRun: (request) => ipcRenderer.invoke('run:create', request),
   listRuns: (page, size, applicationId) =>
     ipcRenderer.invoke('run:list', page, size, applicationId),

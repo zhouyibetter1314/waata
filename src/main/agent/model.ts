@@ -125,17 +125,17 @@ export function openAiModel(
         async generate(instruction, input, schema, image, decisionId) {
           let runtime = false;
           let finalizing = false;
-          let phase = 'chat';
+          let phase = 'unknown';
           try {
             const request = JSON.parse(input);
             const type = request?.type;
             finalizing =
               type === 'review.decide' &&
               request.review_budget?.finalization_required === true;
-            phase = type ?? 'chat';
+            phase = type ?? 'unknown';
             runtime = type === 'execution.decide' || type === 'review.decide';
           } catch {
-            /* Chat also accepts plain text. */
+            /* Plain text inputs have no runtime phase. */
           }
           const contract = outputContract(config, schema, phase, finalizing);
           let correction = '';

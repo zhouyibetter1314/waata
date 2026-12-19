@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { shutdownTracing } from '../src/main/tracing';
@@ -106,7 +107,7 @@ test('rejects missing selections and incomplete models before enqueue', async ()
   await runs.shutdown();
 });
 
-test('requires a saved site and validates mode-specific expectations', async () => {
+test('requires a saved site and requires both verification inputs', async () => {
   const { runs, store } = fixture();
   expect(() => runs.create({ ...request, application_id: undefined })).toThrow(
     '不存在',
@@ -114,18 +115,19 @@ test('requires a saved site and validates mode-specific expectations', async () 
   expect(() =>
     runs.create({ ...request, expected_behavior: undefined }),
   ).toThrow();
-  const created = runs.create({
-    ...request,
-    mode: 'explore',
-    expected_behavior: undefined,
-    thinking: 'off',
-  });
+  for (const invalid of [
+    { goal: ' ' },
+    { expected_behavior: ' ' },
+    { mode: 'explore' },
+  ])
+    expect(() => runs.create({ ...request, ...invalid })).toThrow();
+  expect(store.list(1, 10).total).toBe(0);
+  const created = runs.create({ ...request, thinking: 'off' });
   await vi.waitFor(() =>
     expect(store.run(created.run_id).status).toBe('succeeded'),
   );
   expect(store.run(created.run_id)).toMatchObject({
-    mode: 'explore',
-    verdict: null,
+    verdict: 'inconclusive',
     thinking: 'off',
   });
   expect(vi.mocked(openAiModel).mock.calls[0][0].thinkingEnabled).toBe(false);
@@ -195,6 +197,34 @@ test('keeps conversation names when an execution snapshot is updated', async () 
   await runs.shutdown();
 });
 
+test('reopens historical exploration without starting review or assigning a verdict', async () => {
+  const { runs, store } = fixture();
+  const { run_id } = runs.create(request);
+  await vi.waitFor(() => expect(store.run(run_id).status).toBe('succeeded'));
+  await runs.shutdown();
+  store.putRun(
+    {
+      ...store.run(run_id),
+      mode: 'explore',
+      expected_behavior: '',
+      verdict: null,
+    },
+    { ...store.report(run_id), mode: 'explore', verdict: null },
+  );
+  const reopened = new Storage(roots.at(-1)!);
+  const scheduler = new Runs(reopened, new Settings(reopened), () => {});
+  expect(reopened.run(run_id)).toMatchObject({
+    mode: 'explore',
+    verdict: null,
+  });
+  expect(reopened.report(run_id)).toMatchObject({
+    mode: 'explore',
+    verdict: null,
+  });
+  expect(runEngine).toHaveBeenCalledOnce();
+  await scheduler.shutdown();
+});
+
 test('deletes a site with its records after active runs finish, keeping other sites', async () => {
   const { runs, store } = fixture();
   const created = runs.create(request);
@@ -215,15 +245,13 @@ test('deletes a site with its records after active runs finish, keeping other si
     'observation',
     Buffer.from('{}'),
   );
-  store.appendChat(created.run_id, [
-    {
-      id: 'message',
-      role: 'user',
-      content: 'Question',
-      evidence_ids: [],
-      created_at: new Date().toISOString(),
-    },
-  ]);
+  const db = new DatabaseSync(join(roots.at(-1)!, 'waata.sqlite'));
+  db.exec(
+    'CREATE TABLE chat_messages (run_id TEXT, sequence INTEGER, body TEXT)',
+  );
+  db.prepare("INSERT INTO chat_messages VALUES (?, 1, '{}')").run(
+    created.run_id,
+  );
   store.setPreference('catalog', {
     applications: [
       { id: 'site', name: 'Site', base_url: 'http://localhost', version: '' },
@@ -233,6 +261,8 @@ test('deletes a site with its records after active runs finish, keeping other si
     maxSteps: 16,
   });
   store.deleteSite('site');
+  expect(db.prepare('SELECT * FROM chat_messages').all()).toEqual([]);
+  db.close();
   expect(store.list(1, 10).items).toEqual([]);
   expect(() => store.run(created.run_id)).toThrow('找不到');
   expect(() => store.artifact(artifact.artifact_id)).toThrow('找不到');
@@ -243,20 +273,18 @@ test('deletes a site with its records after active runs finish, keeping other si
   await runs.shutdown();
 });
 
-test('configures a per-run model budget from the selected step count and review mode', async () => {
+test('configures a per-run model budget from the selected step count including review', async () => {
   const { runs, store } = fixture();
   const a = runs.create({ ...request, options: { max_steps_per_case: 10 } });
   const b = runs.create({
     ...request,
-    mode: 'explore',
-    expected_behavior: undefined,
-    options: { max_steps_per_case: 10 },
+    options: { max_steps_per_case: 1 },
   });
   await vi.waitFor(() => expect(store.run(b.run_id).status).toBe('succeeded'));
   expect(store.run(a.run_id).status).toBe('succeeded');
   expect(vi.mocked(openAiModel).mock.calls.map((call) => call[2])).toEqual([
     { requests: 69, bytes: 3 * (320 + 13 * 128) * 1024 },
-    { requests: 30, bytes: 3 * 320 * 1024 },
+    { requests: 27, bytes: 3 * (32 + 8 * 128) * 1024 },
   ]);
   await runs.shutdown();
 });

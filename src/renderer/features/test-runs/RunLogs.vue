@@ -89,7 +89,7 @@ function time(timestamp: string) {
     <summary>
       <span class="trace-label">系统日志</span
       ><span class="trace-count"
-        >{{ level ?? '历史会话' }} · {{ entries.length }} 条</span
+        >{{ level ?? '历史测试' }} · {{ entries.length }} 条</span
       >
     </summary>
     <p v-if="error" role="alert">{{ error }}</p>

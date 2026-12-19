@@ -25,13 +25,13 @@ export const router = createRouter({
       path: '/runs/new',
       name: 'run-create',
       component: CreateRunView,
-      meta: { title: '新建测试会话' },
+      meta: { title: '新建测试' },
     },
     {
       path: '/runs/:runId',
       name: 'run-detail',
       component: RunDetailView,
-      meta: { title: '测试对话' },
+      meta: { title: '测试详情' },
     },
     { path: '/reviews', redirect: '/runs' },
     {

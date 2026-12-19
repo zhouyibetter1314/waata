@@ -56,13 +56,10 @@ async function submit() {
     application_id: site.id,
     credential_refs: [...draft.credential_refs],
     target_url: site.base_url,
-    mode: draft.mode,
     thinking: draft.thinking,
     ...(draft.model_id ? { model_id: draft.model_id } : {}),
     goal: draft.goal.trim(),
-    ...(draft.mode === 'verify'
-      ? { expected_behavior: draft.expected_behavior.trim() }
-      : {}),
+    expected_behavior: draft.expected_behavior.trim(),
     options: {
       headless: draft.headless,
       max_steps_per_case: draft.max_steps_per_case,
@@ -90,26 +87,7 @@ async function submit() {
 </script>
 
 <template>
-  <section
-    v-if="form && project"
-    class="session-create"
-    aria-label="新建测试会话"
-  >
-    <header class="session-mode-header">
-      <div class="mode-switch" role="group" aria-label="测试模式">
-        <button
-          v-for="item in ['verify', 'explore'] as const"
-          :key="item"
-          type="button"
-          :aria-pressed="form.mode === item"
-          :disabled="submitting"
-          @click="form.mode = item"
-        >
-          {{ item === 'verify' ? '验证' : '探索' }}
-        </button>
-      </div>
-    </header>
-
+  <section v-if="form && project" class="session-create" aria-label="新建测试">
     <div class="session-compose-dock">
       <p v-if="drafts.storageError" class="field-error" role="alert">
         {{ drafts.storageError }}
@@ -135,10 +113,7 @@ async function submit() {
               errors.goal
             }}</small>
           </label>
-          <label
-            v-if="form.mode === 'verify'"
-            class="composer-field composer-prompt-field"
-          >
+          <label class="composer-field composer-prompt-field">
             <span>预期结果</span>
             <textarea
               v-model="form.expected_behavior"
@@ -289,8 +264,8 @@ async function submit() {
       ></template
     >
     <template v-else
-      ><h1>选择测试会话</h1>
-      <p>点击左侧站点旁的加号，新建测试会话。</p></template
+      ><h1>选择测试</h1>
+      <p>点击左侧站点旁的加号，新建测试。</p></template
     >
   </section>
 </template>

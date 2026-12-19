@@ -21,7 +21,6 @@ import {
 import RunLogs from './RunLogs.vue';
 import RunEventTimeline from './RunEventTimeline.vue';
 import RunEvidenceDialog from './RunEvidenceDialog.vue';
-import RunChatPanel from './RunChatPanel.vue';
 import RunReportPanel from './RunReportPanel.vue';
 import { useCatalogStore } from '../catalog/store';
 import { useRunEvents } from './useRunEvents';
@@ -203,11 +202,11 @@ onBeforeUnmount(() => {
   <section class="conversation-page">
     <div v-if="loading && !run" class="panel loading-state">
       <span class="spinner spinner-dark" aria-hidden="true"></span
-      >正在读取测试对话…
+      >正在读取测试详情…
     </div>
     <div v-else-if="error && !run" class="panel error-state" role="alert">
       <div>
-        <h1>无法读取测试对话</h1>
+        <h1>无法读取测试详情</h1>
         <p>{{ error }}</p>
         <small v-if="requestId">请求 ID：{{ requestId }}</small>
       </div>
@@ -258,8 +257,10 @@ onBeforeUnmount(() => {
             </dd>
             <dt v-if="project">测试站点</dt>
             <dd v-if="project">{{ project.name }}</dd>
-            <dt>测试模式</dt>
-            <dd>{{ run.mode === 'explore' ? '探索' : '验证' }}</dd>
+            <template v-if="run.mode === 'explore'">
+              <dt>历史记录</dt>
+              <dd>探索（未审查）</dd>
+            </template>
             <dt v-if="run.model_name">运行模型</dt>
             <dd v-if="run.model_name">
               {{ run.model_name }} / {{ run.thinking }}
@@ -332,7 +333,7 @@ onBeforeUnmount(() => {
               >未产生业务判定</span
             >
           </div>
-          <p v-if="run.result_summary" class="chat-result-summary">
+          <p v-if="run.result_summary">
             {{ run.result_summary }}
           </p>
           <p v-if="resultCopy">{{ resultCopy }}</p>
@@ -386,12 +387,7 @@ onBeforeUnmount(() => {
           />
         </div>
       </article>
-      <RunChatPanel
-        v-if="isTerminal"
-        :key="`chat-${run.run_id}`"
-        :run="run"
-        @evidence="(title, ids) => evidenceDialog?.open(title, ids)"
-      />
+
       <RunEvidenceDialog :key="run.run_id" ref="evidenceDialog" />
     </template>
   </section>

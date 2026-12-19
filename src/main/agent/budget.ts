@@ -15,10 +15,8 @@ export function reviewTurns(steps: number) {
 /** Reserve the startup navigation in addition to the configured decisions. */
 export function reviewReserve(request: CreateRunRequest) {
   const requests =
-    request.mode === 'explore'
-      ? 0
-      : reviewTurns((request.options?.max_steps_per_case ?? limits.steps) + 1) *
-        limits.attempts;
+    reviewTurns((request.options?.max_steps_per_case ?? limits.steps) + 1) *
+    limits.attempts;
   return { requests, bytes: requests * limits.reviewRequestBytes };
 }
 

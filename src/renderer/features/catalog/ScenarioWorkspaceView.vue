@@ -132,7 +132,7 @@ async function saveApplication(): Promise<void> {
 async function removeApplication(id: string): Promise<void> {
   if (
     !window.confirm(
-      '将删除站点及全部会话、场景、报告和证据，且无法恢复。确定删除？',
+      '将删除站点及全部测试、场景、报告和证据，且无法恢复。确定删除？',
     )
   )
     return;
@@ -226,7 +226,6 @@ async function launch(ids: string[]): Promise<void> {
       const created = await createRun({
         ...(modelId ? { model_id: modelId } : {}),
         thinking: thinking.value,
-        mode: 'verify',
         application_id: application.id,
         credential_ref: scenario.credential_ref,
         target_url: application.base_url,
@@ -587,7 +586,7 @@ function importScenarios(): void {
     >
       <form class="dialog dialog-wide" @submit.prevent="saveScenario">
         <div class="dialog-heading">
-          <h2>{{ scenarioForm.id ? '编辑测试场景' : '新建测试会话场景' }}</h2>
+          <h2>{{ scenarioForm.id ? '编辑测试场景' : '新建测试场景' }}</h2>
           <button
             class="dialog-close"
             type="button"

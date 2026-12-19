@@ -1110,42 +1110,6 @@
 .model-controls .settings-field > small {
   grid-column: 1 / -1;
 }
-.mode-switch {
-  display: flex;
-  gap: 4px;
-  padding: 12px 16px;
-}
-.mode-switch button {
-  padding: 7px 20px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-canvas);
-  cursor: pointer;
-}
-.mode-switch button[aria-pressed='true'] {
-  background: var(--active-bg);
-  color: var(--active);
-  border-color: var(--active-border);
-}
-.chat-panel {
-  margin-block: 28px;
-}
-.chat-panel .composer {
-  padding: 16px;
-}
-.chat-message {
-  padding: 16px;
-  margin-block: 12px;
-  border-left: 2px solid var(--border);
-}
-.chat-message.user {
-  background: var(--bg-subtle);
-}
-.chat-message p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 /* Site rows own the actions and conversations displayed beneath them. */
 .sidebar-site {
   margin-top: 6px;
@@ -1185,7 +1149,7 @@
   flex-shrink: 0;
 }
 
-/* Keep the mode at the top and compose against the bottom of the conversation. */
+/* Keep the test form anchored to the bottom. */
 .session-create {
   display: flex;
   flex-direction: column;
@@ -1193,34 +1157,6 @@
   min-height: 0;
   gap: 12px;
   padding: 24px clamp(18px, 4vw, 44px) 16px;
-}
-.session-mode-header {
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.session-mode-header .mode-switch {
-  display: flex;
-  width: min(100%, 400px);
-  padding: 3px;
-  gap: 3px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-subtle);
-}
-.session-mode-header .mode-switch button {
-  flex: 1;
-  border-color: transparent;
-  border-radius: 7px;
-  background: transparent;
-  padding: 8px 20px;
-  font-size: 14px;
-}
-.session-mode-header .mode-switch button[aria-pressed='true'] {
-  color: var(--active);
-  background: var(--bg-canvas);
-  border-color: var(--active-border);
-  box-shadow: var(--shadow-xs);
 }
 .session-compose-dock {
   width: min(100%, 900px);

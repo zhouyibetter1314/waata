@@ -139,7 +139,7 @@ export async function runReview(
 ) {
   const requirements = [
     { id: 'goal' as const, text: request.goal },
-    { id: 'expected_behavior' as const, text: request.expected_behavior ?? '' },
+    { id: 'expected_behavior' as const, text: request.expected_behavior },
   ];
   const conversation = model.createConversation();
   const evidence = new ReviewEvidence(trace, model.visionEnabled, read);

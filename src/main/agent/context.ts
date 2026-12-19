@@ -55,7 +55,6 @@ export function decisionContext(
   return {
     type: 'execution.decide',
     task: {
-      mode: request.mode ?? 'verify',
       goal: request.goal,
       ...(refs.length
         ? {
