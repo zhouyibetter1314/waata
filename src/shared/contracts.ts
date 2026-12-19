@@ -28,6 +28,7 @@ export interface CreateRunRequest {
   mode?: TestMode;
   thinking?: ThinkingLevel;
   application_id?: string;
+  credential_refs?: string[];
   credential_ref?: string | null;
   model_id?: string;
   target_url: string;
@@ -51,6 +52,7 @@ export interface RunSummary {
   title?: string;
   run_id: string;
   application_id?: string;
+  credential_refs?: string[];
   credential_ref?: string;
   status: RunStatus;
   verdict: Verdict | null;

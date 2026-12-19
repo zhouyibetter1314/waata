@@ -2,19 +2,26 @@ import { defineStore } from 'pinia';
 import { ref, watch } from 'vue';
 import { z } from 'zod';
 
-const draftSchema = z.object({
-  title: z.string().trim().min(1).max(200).optional(),
-  id: z.uuid(),
-  application_id: z.string().min(1),
-  mode: z.enum(['verify', 'explore']),
-  goal: z.string().max(8000),
-  expected_behavior: z.string().max(8000),
-  credential_ref: z.string().nullable().default(null),
-  model_id: z.string(),
-  thinking: z.enum(['off', 'low', 'high', 'max']),
-  headless: z.boolean(),
-  max_steps_per_case: z.number().catch(16),
-});
+const draftSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    id: z.uuid(),
+    application_id: z.string().min(1),
+    mode: z.enum(['verify', 'explore']),
+    goal: z.string().max(8000),
+    expected_behavior: z.string().max(8000),
+    credential_refs: z.array(z.string()).optional(),
+    credential_ref: z.string().nullish(),
+    model_id: z.string(),
+    thinking: z.enum(['off', 'low', 'high', 'max']),
+    headless: z.boolean(),
+    max_steps_per_case: z.number().catch(16),
+  })
+  .transform(({ credential_ref, credential_refs, ...draft }) => ({
+    ...draft,
+    credential_refs:
+      credential_refs ?? (credential_ref ? [credential_ref] : []),
+  }));
 export type SessionDraft = z.infer<typeof draftSchema>;
 const storageKey = 'waata-session-drafts';
 
@@ -48,7 +55,7 @@ export const useSessionDraftsStore = defineStore('session-drafts', () => {
     drafts.value.push({
       id,
       application_id: applicationId,
-      credential_ref: null,
+      credential_refs: [],
       mode: 'verify',
       goal: '',
       expected_behavior: '',

@@ -55,6 +55,10 @@ export const requestSchema = z
     mode: z.enum(['verify', 'explore']).default('verify'),
     thinking: thinkingSchema.optional(),
     application_id: applicationIdSchema.optional(),
+    credential_refs: z
+      .array(credentialRefSchema)
+      .refine((refs) => new Set(refs).size === refs.length, '凭据不能重复')
+      .optional(),
     credential_ref: credentialRefSchema.nullish(),
     model_id: z.string().min(1).max(100).optional(),
     target_url: httpUrl,
@@ -68,6 +72,8 @@ export const requestSchema = z
       .optional(),
   })
   .superRefine((value, ctx) => {
+    if (value.credential_refs && value.credential_ref)
+      ctx.addIssue({ code: 'custom', message: '请只提供一种凭据引用格式' });
     if (value.mode === 'verify' && !value.expected_behavior)
       ctx.addIssue({
         code: 'custom',

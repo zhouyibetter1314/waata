@@ -74,7 +74,7 @@ test('exports separate attempts, tool and review under one run without leaking H
       status: 'succeeded',
       verdict: 'passed',
     } as RunDetail;
-    const trace = startRunTrace(run, 'login-secret')!;
+    const trace = startRunTrace(run, ['login-secret', 'member-secret'])!;
     const model = openAiModel(
       {
         model: 'mock',
@@ -96,7 +96,7 @@ test('exports separate attempts, tool and review under one run without leaking H
         .createConversation()
         .generate(
           'instruction',
-          JSON.stringify({ type, text: 'login-secret' }),
+          JSON.stringify({ type, text: 'login-secret member-secret' }),
           z.object({ ok: z.boolean() }),
         );
     await ask('execution.decide');
@@ -125,7 +125,9 @@ test('exports separate attempts, tool and review under one run without leaking H
     expect(data).toContain('instruction');
     expect(data).toContain('previous response was rejected');
     expect(data).toContain('empty_content');
-    expect(data).not.toMatch(/login-secret|http-secret|sk-lf-test/);
+    expect(data).not.toMatch(
+      /login-secret|member-secret|http-secret|sk-lf-test/,
+    );
     for (const span of spans.filter((s) => s.name.endsWith('.decide'))) {
       const usage = span.attributes.find(
         (a) => a.key === 'langfuse.observation.usage_details',

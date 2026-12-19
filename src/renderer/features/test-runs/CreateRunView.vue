@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { createRun, type CreateRunRequest } from '../../api';
 import AppIcon from '../../components/AppIcon.vue';
-import CredentialPicker from '../catalog/CredentialPicker.vue';
+
 import ModelPicker from '../../components/ModelPicker.vue';
 import { useCatalogStore } from '../catalog/store';
 import { useSessionDraftsStore } from './drafts';
@@ -15,6 +15,7 @@ const router = useRouter();
 const catalog = useCatalogStore();
 const drafts = useSessionDraftsStore();
 const submitting = ref(false);
+const modelReady = ref(false);
 const requestError = ref('');
 const errors = ref<RunFormErrors>({});
 const form = computed(() =>
@@ -28,15 +29,32 @@ const project = computed(() =>
   catalog.applications.find((item) => item.id === form.value?.application_id),
 );
 
+const missing = computed(
+  () =>
+    form.value?.credential_refs.filter(
+      (ref) => !project.value?.credentials?.some((item) => item.ref === ref),
+    ) ?? [],
+);
+const summary = computed(
+  () => form.value?.credential_refs.slice(0, 2).join(' | ') || '选择凭据',
+);
+
 async function submit() {
   const draft = form.value;
   const site = project.value;
-  if (submitting.value || !draft || !site) return;
+  if (
+    !modelReady.value ||
+    missing.value.length ||
+    submitting.value ||
+    !draft ||
+    !site
+  )
+    return;
   const location = route.fullPath;
   const value: CreateRunRequest = {
     ...(draft.title ? { title: draft.title } : {}),
     application_id: site.id,
-    credential_ref: draft.credential_ref,
+    credential_refs: [...draft.credential_refs],
     target_url: site.base_url,
     mode: draft.mode,
     thinking: draft.thinking,
@@ -91,7 +109,7 @@ async function submit() {
         </button>
       </div>
     </header>
-    <div class="session-compose-space" aria-hidden="true"></div>
+
     <div class="session-compose-dock">
       <p v-if="drafts.storageError" class="field-error" role="alert">
         {{ drafts.storageError }}
@@ -136,58 +154,107 @@ async function submit() {
             }}</small>
           </label>
         </div>
-        <CredentialPicker
-          :key="form.id"
-          v-model="form.credential_ref"
-          :site="project"
-          :disabled="submitting"
-        />
         <div class="session-composer-controls">
+          <button
+            type="button"
+            class="picker-trigger account-trigger"
+            popovertarget="run-accounts"
+            aria-label="登录凭据"
+            :title="form.credential_refs.join(' | ')"
+            :disabled="submitting"
+          >
+            <span>{{ summary }}</span
+            ><b v-if="form.credential_refs.length > 2"
+              >+{{ form.credential_refs.length - 2 }}</b
+            >
+            <AppIcon name="chevron-right" :size="13" />
+          </button>
+          <div
+            id="run-accounts"
+            popover="auto"
+            class="run-popover accounts"
+            role="group"
+            aria-label="当前站点凭据"
+          >
+            <header>
+              登录凭据<button
+                type="button"
+                class="text-button"
+                :disabled="!form.credential_refs.length"
+                @click="form.credential_refs = []"
+              >
+                清空
+              </button>
+            </header>
+            <label v-for="item in project.credentials" :key="item.ref">
+              <input
+                v-model="form.credential_refs"
+                type="checkbox"
+                :value="item.ref"
+              />
+              <span>{{ item.ref }}</span
+              ><small>{{ item.username }}</small>
+            </label>
+            <label v-for="name in missing" :key="name" class="field-error"
+              ><input
+                v-model="form.credential_refs"
+                type="checkbox"
+                :value="name"
+              />{{ name }}（已失效）</label
+            >
+            <p v-if="!project.credentials?.length">
+              请在站点的「管理凭据」中添加账号。
+            </p>
+          </div>
+          <label class="step-limit"
+            >最大步数<input
+              v-model.number="form.max_steps_per_case"
+              name="max_steps_per_case"
+              type="number"
+              min="1"
+              max="50"
+              :disabled="submitting"
+              :aria-invalid="Boolean(errors.max_steps_per_case)"
+          /></label>
+          <label class="headless-switch"
+            >无头模式<input
+              v-model="form.headless"
+              name="headless"
+              type="checkbox"
+              role="switch"
+              :disabled="submitting"
+          /></label>
           <ModelPicker
             v-model="form.model_id"
             v-model:thinking="form.thinking"
+            compact
             :disabled="submitting"
+            @ready="modelReady = $event"
           />
           <button
             class="button button-primary composer-submit"
+            aria-label="运行测试"
             type="submit"
-            :disabled="submitting"
+            :disabled="submitting || !modelReady || !!missing.length"
           >
             <span v-if="submitting" class="spinner" aria-hidden="true"></span>
-            <span>{{ submitting ? '正在提交…' : '运行测试' }}</span
-            ><AppIcon v-if="!submitting" name="arrow-up" :size="14" />
+            <AppIcon v-else name="arrow-up" :size="18" />
           </button>
         </div>
-        <details
-          class="composer-options"
-          :open="Boolean(errors.max_steps_per_case)"
+        <p
+          v-if="missing.length"
+          role="alert"
+          class="composer-error field-error"
         >
-          <summary>运行选项</summary>
-          <div class="composer-option-fields">
-            <label class="composer-field"
-              ><span>每用例步骤上限</span
-              ><input
-                v-model.number="form.max_steps_per_case"
-                name="max_steps_per_case"
-                type="number"
-                min="1"
-                max="50"
-                :disabled="submitting"
-                :aria-invalid="Boolean(errors.max_steps_per_case)"
-              /><small v-if="errors.max_steps_per_case" class="field-error">{{
-                errors.max_steps_per_case
-              }}</small></label
-            >
-            <label class="composer-checkbox"
-              ><input
-                v-model="form.headless"
-                name="headless"
-                type="checkbox"
-                :disabled="submitting"
-              /><span>无头浏览器运行</span></label
-            >
-          </div>
-        </details>
+          请取消选择已失效的凭据
+        </p>
+        <p
+          v-if="errors.max_steps_per_case"
+          role="alert"
+          class="composer-error field-error"
+        >
+          {{ errors.max_steps_per_case }}
+        </p>
         <p
           v-if="requestError"
           class="alert alert-error composer-error"

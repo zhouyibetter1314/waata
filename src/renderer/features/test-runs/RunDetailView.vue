@@ -240,7 +240,9 @@ onBeforeUnmount(() => {
           <time class="message-time">{{ formatDate(run.created_at) }}</time>
         </div>
         <h1>{{ run.title ?? run.goal }}</h1>
-        <p v-if="run.credential_ref">登录凭据 · {{ run.credential_ref }}</p>
+        <p v-if="run.credential_refs?.length || run.credential_ref">
+          登录凭据 · {{ run.credential_refs?.join('、') ?? run.credential_ref }}
+        </p>
         <p v-if="run.title" class="expected-copy">
           <strong>测试目标</strong>{{ run.goal }}
         </p>

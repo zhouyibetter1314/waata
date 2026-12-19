@@ -323,7 +323,9 @@ test('resolves credentials only in the selected site and snapshots them on submi
     credential.password,
   );
   const browser = await vi.mocked(openBrowser).mock.results[0].value;
-  expect(browser.session).toHaveBeenCalledWith(request.target_url, credential);
+  expect(browser.session).toHaveBeenCalledWith(request.target_url, [
+    credential,
+  ]);
   await runs.shutdown();
 });
 

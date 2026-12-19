@@ -323,7 +323,7 @@ test('fills saved login values locally without changing the requested action', a
       page,
       () => {},
       async () => {},
-      credential,
+      [credential],
     );
     for (const [name, field] of [
       ['User', 'username'],
@@ -341,5 +341,58 @@ test('fills saved login values locally without changing the requested action', a
     }
   } finally {
     await chromiumBrowser.close();
+  }
+});
+
+test('switches between two saved accounts in a single browser session', async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`
+      <form><label>User<input></label><label>Password<input type="password"></label>
+      <button>Login</button></form><button hidden>Logout</button>
+      <script>
+        const form = document.querySelector('form');
+        const logout = document.querySelector('button[hidden]');
+        form.onsubmit = event => {
+          event.preventDefault();
+          document.title = form.elements[0].value + ':' + form.elements[1].value;
+          form.hidden = true;
+          logout.hidden = false;
+        };
+        logout.onclick = () => { form.reset(); form.hidden = false; logout.hidden = true; };
+      </script>`);
+    const accounts = [
+      { ref: 'admin', username: 'alice', password: 'first' },
+      { ref: 'member', username: 'bob', password: 'second' },
+    ];
+    const executor = createExecutor(
+      page,
+      () => {},
+      async () => {},
+      accounts,
+    );
+    async function find(name: string) {
+      const observation = await executor.observe();
+      return observation.snapshot!.find((node) => node.name === name)!.ref!;
+    }
+    for (const [index, account] of accounts.entries()) {
+      if (index)
+        await executor.act({ kind: 'click', ref: await find('Logout') });
+      for (const name of ['User', 'Password']) {
+        const field = name === 'User' ? 'username' : 'password';
+        await executor.act({
+          kind: 'fill',
+          ref: await find(name),
+          value: `{{credential.${index + 1}.${field}}}`,
+        });
+      }
+      await executor.act({ kind: 'click', ref: await find('Login') });
+      expect(await page.title()).toBe(
+        account.username + ':' + account.password,
+      );
+    }
+  } finally {
+    await browser.close();
   }
 });

@@ -129,8 +129,14 @@ export function createExecutor(
   page: Page,
   allowAction: () => void,
   navigate: (url: string) => Promise<void>,
-  credential?: SiteCredential,
+  credentials: SiteCredential[] = [],
 ) {
+  const logins = new Map<string, string>();
+  credentials.forEach((account, index) => {
+    const fields = loginFields(index, credentials.length);
+    logins.set(fields.username, account.username);
+    logins.set(fields.password, account.password);
+  });
   let revision = 0;
   page.on('framenavigated', () => {
     revision++;
@@ -240,18 +246,22 @@ export function createExecutor(
               await target.hover();
               break;
             case 'fill': {
-              const field =
-                action.value === loginFields.username
-                  ? 'username'
-                  : action.value === loginFields.password
-                    ? 'password'
-                    : undefined;
-              if (!credential || !field) {
+              const resolved = logins.get(action.value);
+              if (resolved === undefined) {
+                if (
+                  /^\{\{credential(?:\.\d+)?\.(?:username|password)\}\}$/.test(
+                    action.value,
+                  )
+                )
+                  throw new DesktopError(
+                    'CREDENTIAL_NOT_FOUND',
+                    '请使用当前可用的凭据占位符',
+                  );
                 await target.fill(action.value);
                 break;
               }
               // Playwright errors may include the literal fill value.
-              await target.fill(credential[field]).catch(() => {
+              await target.fill(resolved).catch(() => {
                 throw new DesktopError(
                   'CREDENTIAL_FILL_FAILED',
                   '无法填写登录凭据，请检查登录表单',

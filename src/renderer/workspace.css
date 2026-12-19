@@ -1190,7 +1190,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 520px;
+  min-height: 0;
+  gap: 12px;
   padding: 24px clamp(18px, 4vw, 44px) 16px;
 }
 .session-mode-header {
@@ -1221,14 +1222,17 @@
   border-color: var(--active-border);
   box-shadow: var(--shadow-xs);
 }
-.session-compose-space {
-  flex: 1;
-  min-height: 48px;
-}
 .session-compose-dock {
-  width: min(100%, 850px);
-  margin-inline: auto;
-  flex-shrink: 0;
+  width: min(100%, 900px);
+  margin: auto auto 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+.session-composer {
+  min-height: 0;
+  overflow: auto;
 }
 .session-composer .composer-message {
   padding: 14px 18px 8px;
@@ -1238,35 +1242,384 @@
   line-height: 1.5;
   max-height: 140px;
   overflow-y: auto;
-  resize: vertical;
+  field-sizing: content;
+  min-height: 46px;
+  resize: none;
 }
 .session-composer-controls {
   display: flex;
-  align-items: end;
-  gap: 16px;
-  padding: 10px 18px 14px;
-}
-.session-composer-controls .model-controls {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  gap: 12px;
-}
-.session-composer-controls .settings-field {
-  min-width: 0;
-  margin: 0;
-  font-size: 12px;
-}
-.session-composer-controls select {
-  height: 34px;
-  padding: 4px 8px;
-  font-size: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  color: var(--ink-secondary);
+  font-size: 13px;
 }
 .session-composer-controls .composer-submit {
-  flex-shrink: 0;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  flex: none;
 }
-.session-composer .composer-options {
-  padding-inline: 18px;
+.picker-trigger,
+.headless-switch,
+.step-limit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.picker-trigger {
+  min-width: 0;
+  border: 0;
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  border-radius: 9px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.picker-trigger:hover {
+  background: var(--bg-hover);
+  color: var(--ink);
+}
+.picker-trigger span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.account-trigger {
+  max-width: 26%;
+}
+.account-trigger svg {
+  transform: rotate(-90deg);
+  flex: none;
+}
+.model-trigger {
+  margin-left: auto;
+  max-width: 30%;
+}
+.step-limit input {
+  width: 55px;
+  padding: 5px 4px 5px 8px;
+}
+.headless-switch,
+.headless-switch input {
+  cursor: pointer;
+}
+.headless-switch input[type='checkbox'] {
+  appearance: none;
+  width: 30px;
+  height: 18px;
+  border-radius: 12px;
+  padding: 3px;
+  background: var(--ink-muted);
+}
+.headless-switch input::after {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+}
+.headless-switch input:checked {
+  background: var(--active);
+}
+.headless-switch input:checked::after {
+  transform: translateX(12px);
+}
+.run-popover {
+  position: fixed;
+  inset: auto;
+  position-area: top span-right;
+  justify-self: start;
+  position-try-fallbacks: flip-inline, flip-block;
+  margin: 0 0 10px;
+  width: min(320px, calc(100vw - 32px));
+  max-height: min(360px, 60vh);
+  overflow: auto;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-dialog);
+  padding: 10px;
+  font-size: 13px;
+}
+.accounts header,
+.accounts label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.accounts header {
+  justify-content: space-between;
+  font-weight: 600;
+}
+.accounts label {
+  border-radius: 8px;
+  cursor: pointer;
+}
+.accounts label:hover {
+  background: var(--bg-hover);
+}
+.accounts input[type='checkbox'] {
+  accent-color: var(--active);
+}
+.accounts small {
+  margin-left: auto;
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+.model-trigger svg,
+.model-name svg:last-child {
+  transform: rotate(-90deg);
+  flex: none;
+}
+.model-trigger .trigger-level {
+  flex: none;
+  color: var(--ink-secondary);
+  border-left: 1px solid var(--border-strong);
+  padding-left: 8px;
+  line-height: 1.5;
+}
+.model-panel {
+  anchor-name: --model-panel;
+}
+.model-panel,
+.model-choices {
+  position-area: top span-left;
+  position-try-fallbacks: flip-inline;
+  justify-self: end;
+  width: min(310px, calc(100vw - 80px));
+  max-height: min(100%, calc(100vh - 156px));
+  padding: 8px;
+  box-shadow:
+    0 4px 10px rgb(16 24 40 / 5%),
+    0 14px 36px rgb(16 24 40 / 12%);
+}
+.model-panel:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+.model-name,
+.model-choices label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  border: 0;
+  border-radius: 9px;
+  text-align: left;
+}
+.model-name {
+  font-size: 14px;
+  font-weight: 600;
+  flex: none;
+}
+.model-name span,
+.model-choices span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-name svg {
+  color: var(--ink-secondary);
+}
+.model-panel:has(.model-choices:popover-open) .model-name svg:last-child {
+  transform: rotate(90deg);
+}
+.model-choices {
+  position-anchor: --model-panel;
+  max-height: min(260px, calc(100% - 16px));
+  margin-bottom: 8px;
+  overscroll-behavior: contain;
+}
+.model-choices label {
+  position: relative;
+  font-size: 13px;
+  font-weight: 550;
+}
+.model-choices small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-choices input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.model-choices label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.model-name:hover,
+.model-choices label:hover {
+  background: var(--bg-subtle);
+}
+.model-choices label:has(:checked) {
+  background: var(--active-bg);
+  color: var(--active);
+}
+.model-choices label:has(:checked)::after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: 6px;
+}
+.model-choices label:has(:disabled) {
+  opacity: 0.55;
+}
+.effort-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 3px 10px 0;
+  padding: 12px 0 6px;
+  border-top: 1px solid var(--border);
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+.effort-header strong {
+  font-size: 13px;
+  color: var(--active);
+}
+.effort {
+  position: relative;
+  margin: 0 4px 2px;
+}
+.effort-track {
+  position: absolute;
+  top: 9px;
+  left: 16px;
+  right: 16px;
+  height: 14px;
+  background: linear-gradient(
+    to right,
+    var(--focus) var(--progress),
+    var(--bg-active) var(--progress)
+  );
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.effort-track::before,
+.effort-track::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 14px;
+}
+.effort-track::before {
+  right: 100%;
+  background: var(--focus);
+  border-radius: 7px 0 0 7px;
+}
+.effort-track::after {
+  left: 100%;
+  background: var(--bg-active);
+  border-radius: 0 7px 7px 0;
+}
+.effort-track i {
+  position: relative;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #919cad;
+  margin: 0 -2px;
+}
+.effort-track i.filled {
+  background: #ffffffa6;
+}
+.effort input[type='range'] {
+  display: block;
+  position: relative;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  margin: 0 5px;
+  width: calc(100% - 10px);
+  height: 32px;
+  cursor: pointer;
+}
+.effort input::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  border: 1px solid rgb(16 24 40 / 15%);
+  box-shadow: 0 1px 4px rgb(16 24 40 / 22%);
+}
+.effort-labels {
+  display: flex;
+  justify-content: space-between;
+}
+.effort-labels button {
+  padding: 2px 0 5px;
+  width: 32px;
+  background: none;
+  border: none;
+  font-size: 12px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+.effort-labels button:hover,
+.effort-labels button[aria-pressed='true'] {
+  color: var(--active);
+  font-weight: 600;
+}
+@container (max-width:760px) {
+  .session-composer-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px;
+  }
+  .account-trigger {
+    max-width: 100%;
+    justify-self: start;
+  }
+  .model-trigger {
+    grid-column: 1/3;
+    max-width: 100%;
+    margin: 0;
+    justify-self: start;
+  }
+  .session-composer-controls .composer-submit {
+    justify-self: end;
+  }
+}
+@container (max-width:420px) {
+  .session-composer-controls {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .account-trigger {
+    grid-column: 1/-1;
+  }
+  .model-trigger {
+    grid-column: 1;
+  }
 }
 .session-target-info {
   display: flex;
@@ -1304,16 +1657,6 @@
 @media (max-width: 680px) {
   .session-create {
     padding: 16px 12px 12px;
-  }
-  .session-composer-controls {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .session-composer-controls .model-controls {
-    flex-basis: 100%;
-  }
-  .session-composer-controls .composer-submit {
-    margin-left: auto;
   }
   .session-target-info {
     justify-content: flex-start;

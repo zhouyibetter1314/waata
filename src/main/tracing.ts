@@ -141,7 +141,7 @@ export function usageDetails(value: unknown) {
   return Object.keys(result).length ? result : undefined;
 }
 
-export function startRunTrace(run: RunDetail, password?: string) {
+export function startRunTrace(run: RunDetail, passwords: string[] = []) {
   const active = provider;
   if (!active) return;
   return safely(() => {
@@ -156,11 +156,15 @@ export function startRunTrace(run: RunDetail, password?: string) {
     } = run;
     // A page may echo a resolved credential back into the next model prompt.
     function redact<T>(value: T): T {
-      if (!password || value == null) return value;
+      if (!passwords.length || value == null) return value;
       return JSON.parse(
         JSON.stringify(value, (_, v) =>
           typeof v === 'string' && !v.startsWith('data:image/png;base64,')
-            ? v.replaceAll(password, '[redacted]')
+            ? passwords.reduce(
+                (text: string, password) =>
+                  text.replaceAll(password, '[redacted]'),
+                v,
+              )
             : v,
         ),
       );

@@ -37,7 +37,7 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
   return {
     async session(
       targetUrl: string,
-      credential?: SiteCredential,
+      credentials: SiteCredential[] = [],
     ): Promise<Session> {
       signal.throwIfAborted();
       const context = await browser.newContext({
@@ -45,7 +45,7 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
         serviceWorkers: 'block',
       });
       try {
-        return await createSession(context, targetUrl, credential);
+        return await createSession(context, targetUrl, credentials);
       } catch (error) {
         await context.close();
         throw error;
@@ -61,7 +61,7 @@ export async function openBrowser(headless: boolean, signal: AbortSignal) {
 async function createSession(
   context: BrowserContext,
   targetUrl: string,
-  credential?: SiteCredential,
+  credentials: SiteCredential[] = [],
 ): Promise<Session> {
   const origin = new URL(targetUrl).origin;
   const allowed = (value: string) => {
@@ -126,7 +126,7 @@ async function createSession(
 
   return {
     navigate,
-    ...createExecutor(page, allowAction, navigate, credential),
+    ...createExecutor(page, allowAction, navigate, credentials),
     async check(condition, wait) {
       const read = () => readCondition(page, condition, locator);
       if (!wait) return read();

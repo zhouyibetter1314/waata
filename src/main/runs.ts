@@ -25,7 +25,7 @@ import type { Storage } from './storage';
 
 interface Job {
   langfuse?: LangfuseConfig;
-  credential?: SiteCredential;
+  credentials: SiteCredential[];
   request: CreateRunRequest;
   model: ModelConfig;
   detail: RunDetail;
@@ -105,14 +105,18 @@ export class Runs {
         '测试站点不存在或目标地址与站点不同源',
       );
     }
-    const credential = site.credentials?.find(
-      (item) => item.ref === request.credential_ref,
-    );
-    if (request.credential_ref && !credential)
-      throw new DesktopError(
-        'CREDENTIAL_NOT_FOUND',
-        '所选凭据在当前站点不存在，请重新选择',
-      );
+    const refs =
+      request.credential_refs ??
+      (request.credential_ref ? [request.credential_ref] : []);
+    const credentials = refs.map((ref) => {
+      const account = site.credentials?.find((item) => item.ref === ref);
+      if (!account)
+        throw new DesktopError(
+          'CREDENTIAL_NOT_FOUND',
+          '所选凭据在当前站点不存在，请重新选择',
+        );
+      return account;
+    });
     const settings = this.settings.snapshot();
     const modelId = request.model_id ?? settings.defaultModelId;
     const model = settings.models.find((entry) => entry.id === modelId);
@@ -128,7 +132,8 @@ export class Runs {
       run_id: randomUUID(),
       ...(request.title ? { title: request.title } : {}),
       ...(applicationId ? { application_id: applicationId } : {}),
-      ...(credential ? { credential_ref: credential.ref } : {}),
+      ...(refs.length ? { credential_refs: refs } : {}),
+      ...(refs.length === 1 ? { credential_ref: refs[0] } : {}),
       status: 'queued',
       verdict: null,
       error: null,
@@ -152,7 +157,7 @@ export class Runs {
     this.log(detail, 'INFO', 'scheduler', 'run.queued', '测试已入队');
     this.queue.push({
       langfuse: settings.langfuse,
-      credential,
+      credentials,
       request,
       model: {
         ...model,
@@ -308,7 +313,10 @@ export class Runs {
     this.active = { job, stop };
     this.task = configureTracing(job.langfuse)
       .then(async () => {
-        const trace = startRunTrace(job.detail, job.credential?.password);
+        const trace = startRunTrace(
+          job.detail,
+          job.credentials.map((item) => item.password),
+        );
         try {
           await this.execute(job, stop, trace);
         } finally {
@@ -326,7 +334,7 @@ export class Runs {
   }
 
   private async execute(
-    { request, model, detail, credential }: Job,
+    { request, model, detail, credentials }: Job,
     stop: AbortController,
     trace: ReturnType<typeof startRunTrace>,
   ) {
@@ -528,7 +536,7 @@ export class Runs {
             },
             trace,
           ),
-          session: () => browser.session(request.target_url, credential),
+          session: () => browser.session(request.target_url, credentials),
           cases: report.cases,
           emit: publish,
           read: (id) => Buffer.from(this.store.artifact(id).bytes),

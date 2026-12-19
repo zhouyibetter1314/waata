@@ -363,9 +363,28 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
       await siteSessions.getByRole('link', { name: /Login session/ }).count(),
     ).toBe(1);
     const goal = `Login with username ${username} and password ${password}`;
-    await page
-      .getByLabel('运行模型', { exact: true })
-      .selectOption(settings.models[1].id);
+    await page.getByRole('button', { name: '模型与思考强度' }).click();
+    const panel = page.locator('#run-model');
+    const before = await panel.boundingBox();
+    const modelButton = page.getByRole('button', { name: '运行模型' });
+    await modelButton.click();
+    const list = page.getByRole('radiogroup', { name: '可用模型' });
+    const bounds = await list.boundingBox();
+    expect(await panel.boundingBox()).toEqual(before);
+    expect(bounds!.x).toBeCloseTo(before!.x, 0);
+    expect(bounds!.y + bounds!.height).toBeLessThan(before!.y);
+    if (process.env.WAATA_SCREENSHOT_PATH)
+      await page.screenshot({
+        path: process.env.WAATA_SCREENSHOT_PATH + '.model.png',
+      });
+    await page.keyboard.press('Escape');
+    await list.waitFor({ state: 'hidden' });
+    expect(await panel.isVisible()).toBe(true);
+    await modelButton.click();
+    await page.getByRole('radio', { name: 'Vision' }).click();
+    expect(
+      await page.getByRole('slider', { name: '思考强度' }).inputValue(),
+    ).toBe('3');
     await page.getByLabel('测试目标', { exact: true }).fill(goal);
     await page.getByLabel('预期结果', { exact: true }).fill(result);
     await expect
@@ -652,33 +671,56 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await accounts.getByLabel('用户名').fill('updated-user');
     await accounts.getByRole('button', { name: '保存凭据' }).click();
     await accounts.getByText('updated-user').waitFor();
+    await accounts.getByRole('button', { name: '添加凭据' }).click();
+    await accounts.getByLabel('凭据名称').fill('boards_member');
+    await accounts.getByLabel('用户名').fill('member');
+    await accounts.getByLabel('密码', { exact: true }).fill('another-password');
+    await accounts.getByRole('button', { name: '保存凭据' }).click();
+    await accounts.getByText('boards_member').waitFor();
     await accounts.getByRole('button', { name: '关闭' }).click();
     await page
       .getByRole('button', { name: '为 Login fixture 新建会话', exact: true })
       .click();
-    const picker = page.getByRole('combobox', { name: '登录凭据' });
+    const picker = page.getByRole('button', { name: '登录凭据' });
     await picker.waitFor();
     expect(await page.getByRole('button', { name: '管理凭据' }).count()).toBe(
       0,
     );
-    await picker.selectOption('boards_admin');
+    await picker.click();
+    await page.getByRole('checkbox', { name: /boards_admin/ }).check();
+    await page.getByRole('checkbox', { name: /boards_member/ }).check();
+    await page.keyboard.press('Escape');
+    await page.getByLabel('最大步数').fill('21');
+    await page.getByRole('switch').uncheck();
     await page.reload();
-    await expect.poll(() => picker.inputValue()).toBe('boards_admin');
+    await expect
+      .poll(() => picker.textContent())
+      .toContain('boards_admin | boards_member');
+    expect(await page.getByLabel('最大步数').inputValue()).toBe('21');
+    expect(await page.getByRole('switch').isChecked()).toBe(false);
+    await page.getByRole('switch').check();
     await page.getByRole('button', { name: '探索', exact: true }).click();
     expect(await page.getByLabel('预期结果', { exact: true }).count()).toBe(0);
-    await page
-      .getByLabel('运行模型', { exact: true })
-      .selectOption(settings.models[1].id);
-    await page.getByLabel('思考强度', { exact: true }).selectOption('off');
+    await page.getByRole('button', { name: '模型与思考强度' }).click();
+    await page.getByRole('button', { name: '运行模型' }).click();
+    await page.getByRole('radio', { name: 'Vision' }).click();
+    await page.getByRole('slider', { name: '思考强度' }).press('Home');
+    await page.keyboard.press('Escape');
     await page.getByLabel('测试目标', { exact: true }).fill('Explore fixture');
     await page.getByRole('button', { name: '运行测试', exact: true }).click();
     await page.getByRole('heading', { name: 'Chat', exact: true }).waitFor();
     const exploration = unwrap(
       await page.evaluate(() => window.waata.listRuns(1, 1)),
     ).items[0];
-    expect(exploration.credential_ref).toBe('boards_admin');
+    expect(exploration.credential_refs).toEqual([
+      'boards_admin',
+      'boards_member',
+    ]);
     expect(JSON.stringify(requests.at(-1))).toContain(
-      '{{credential.password}}',
+      '{{credential.2.password}}',
+    );
+    expect(JSON.stringify(requests.at(-1))).toContain(
+      '{{credential.1.password}}',
     );
     expect(JSON.stringify(requests.at(-1))).not.toContain('fixture-password');
     expect(exploration.run_id).not.toBe(created.run_id);
