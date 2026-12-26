@@ -343,20 +343,6 @@ function runStatusLabel(run: RunSummary): string {
         </div>
 
         <nav class="sidebar-footer" aria-label="工作台工具">
-          <RouterLink class="sidebar-item" :to="{ name: 'run-list' }"
-            ><span class="sidebar-icon"
-              ><AppIcon name="layers" :size="15" /></span
-            ><span>全部测试</span></RouterLink
-          >
-          <RouterLink
-            class="sidebar-item"
-            :to="{ name: 'scenario-workspace', query: projectQuery }"
-          >
-            <span class="sidebar-icon" aria-hidden="true">
-              <AppIcon name="layers" :size="15" />
-            </span>
-            <span>测试站点与场景库</span>
-          </RouterLink>
           <RouterLink
             class="sidebar-item"
             :to="{ name: 'settings', query: projectQuery }"

@@ -355,26 +355,28 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     const goal = `Login with username ${username} and password ${password}`;
     await page.getByRole('button', { name: '模型与思考强度' }).click();
     const panel = page.locator('#run-model');
-    const before = await panel.boundingBox();
-    const modelButton = page.getByRole('button', { name: '运行模型' });
-    await modelButton.click();
-    const list = page.getByRole('radiogroup', { name: '可用模型' });
-    const bounds = await list.boundingBox();
-    expect(await panel.boundingBox()).toEqual(before);
-    expect(bounds!.x).toBeCloseTo(before!.x, 0);
-    expect(bounds!.y + bounds!.height).toBeLessThan(before!.y);
+    const list = panel.getByRole('radiogroup', { name: '可用模型' });
+    await list.getByRole('radio', { name: 'Vision' }).click();
+    const strength = panel.getByRole('radiogroup', { name: '思考强度' });
+    expect(
+      await strength.getByRole('radio', { name: '最高' }).isChecked(),
+    ).toBe(true);
+    await strength.getByRole('radio', { name: '低' }).click();
+    expect(await page.locator('.trigger-level').innerText()).toBe('低');
+    await strength.getByRole('radio', { name: '低' }).press('ArrowRight');
+    expect(
+      await strength
+        .getByRole('radio', { name: '高', exact: true })
+        .isChecked(),
+    ).toBe(true);
+    await strength.getByRole('radio', { name: '最高' }).click();
     if (process.env.WAATA_SCREENSHOT_PATH)
       await page.screenshot({
         path: process.env.WAATA_SCREENSHOT_PATH + '.model.png',
       });
     await page.keyboard.press('Escape');
-    await list.waitFor({ state: 'hidden' });
-    expect(await panel.isVisible()).toBe(true);
-    await modelButton.click();
-    await page.getByRole('radio', { name: 'Vision' }).click();
-    expect(
-      await page.getByRole('slider', { name: '思考强度' }).inputValue(),
-    ).toBe('3');
+    await panel.waitFor({ state: 'hidden' });
+    expect(await page.locator('.trigger-level').innerText()).toBe('最高');
     await page.getByLabel('测试目标', { exact: true }).fill(goal);
     await page.getByLabel('预期结果', { exact: true }).fill(result);
     await expect
@@ -628,6 +630,13 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     await page
       .getByRole('link', { name: 'Login fixture', exact: true })
       .click();
+    const tools = page.getByRole('navigation', { name: '工作台工具' });
+    expect(await tools.getByRole('link').allTextContents()).toEqual(['设置']);
+    await page.getByRole('link', { name: '场景库', exact: true }).click();
+    await page.getByRole('heading', { name: '测试站点与场景库' }).waitFor();
+    await page
+      .getByRole('link', { name: 'Login fixture', exact: true })
+      .click();
     await page.getByRole('button', { name: '管理凭据' }).click();
     await page.getByLabel('凭据名称').fill('boards_admin');
     await page.getByLabel('用户名', { exact: true }).fill('fixture-user');
@@ -674,9 +683,8 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     expect(await page.getByRole('switch').isChecked()).toBe(false);
     await page.getByRole('switch').check();
     await page.getByRole('button', { name: '模型与思考强度' }).click();
-    await page.getByRole('button', { name: '运行模型' }).click();
     await page.getByRole('radio', { name: 'Vision' }).click();
-    await page.getByRole('slider', { name: '思考强度' }).press('Home');
+    await page.getByRole('radio', { name: '关闭', exact: true }).click();
     await page.keyboard.press('Escape');
     await page
       .getByLabel('测试目标', { exact: true })
