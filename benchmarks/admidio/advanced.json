@@ -34,7 +34,7 @@
         ],
         "setup": [
           "Verify ADM-A01 Files is absent; stop on collision.",
-          "Provide fixtures/ADM-A01-note.txt as the independent expected byte source. Never use the downloaded artifact as its own expected result."
+          "Create ADM-A01-note.txt as UTF-8 without BOM, with LF after each line. Use these exact contents: \"ADM-A01 byte integrity fixture.\nOnly synthetic benchmark data.\n\". Compare the download against this original file."
         ],
         "reset": [
           "Delete only ADM-A01 Files and its synthetic contents through the folder row action and Yes confirmation. Reopen the root and verify the folder is absent. Local downloads are ignored evidence, never database reset inputs."
