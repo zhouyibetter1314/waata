@@ -1310,78 +1310,94 @@
   color: var(--ink-secondary);
   font-size: 12px;
 }
-.model-trigger svg,
-.model-name svg:last-child {
+.model-trigger svg {
   transform: rotate(-90deg);
   flex: none;
 }
+.model-trigger:has(+ .model-panel:popover-open) svg {
+  transform: rotate(90deg);
+}
 .model-trigger .trigger-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   flex: none;
   color: var(--ink-secondary);
   border-left: 1px solid var(--border-strong);
-  padding-left: 8px;
+  padding-left: 9px;
   line-height: 1.5;
 }
-.model-panel {
-  anchor-name: --model-panel;
+.effort-meter {
+  display: flex;
+  gap: 2px;
+  align-items: end;
 }
-.model-panel,
-.model-choices {
+.effort-meter i {
+  width: 3px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--active);
+  opacity: 0.24;
+}
+.effort-meter i:nth-child(2) {
+  height: 8px;
+}
+.effort-meter i:last-child {
+  height: 11px;
+}
+.effort-meter i.filled {
+  opacity: 1;
+}
+.model-panel {
   position-area: top span-left;
   position-try-fallbacks: flip-inline;
   justify-self: end;
-  width: min(310px, calc(100vw - 80px));
-  max-height: min(100%, calc(100vh - 156px));
-  padding: 8px;
+  width: min(296px, calc(100vw - 32px));
+  max-height: min(394px, 100%);
+  padding: 9px;
   box-shadow:
-    0 4px 10px rgb(16 24 40 / 5%),
-    0 14px 36px rgb(16 24 40 / 12%);
+    0 10px 32px rgb(16 24 40 / 9%),
+    0 2px 6px rgb(16 24 40 / 4%);
 }
 .model-panel:popover-open {
   display: flex;
   flex-direction: column;
 }
-.model-name,
-.model-choices label {
+.model-heading {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 9px 8px;
+}
+.model-choices {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.model-choices label,
+.single-model {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px;
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-  border: 0;
+  padding: 9px 11px;
   border-radius: 9px;
-  text-align: left;
-}
-.model-name {
+  min-height: 38px;
   font-size: 14px;
-  font-weight: 600;
-  flex: none;
 }
-.model-name span,
+.single-model {
+  overflow-wrap: anywhere;
+  font-weight: 550;
+}
+.model-panel label {
+  position: relative;
+  cursor: pointer;
+}
 .model-choices span {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.model-name svg {
-  color: var(--ink-secondary);
-}
-.model-panel:has(.model-choices:popover-open) .model-name svg:last-child {
-  transform: rotate(90deg);
-}
-.model-choices {
-  position-anchor: --model-panel;
-  max-height: min(260px, calc(100% - 16px));
-  margin-bottom: 8px;
-  overscroll-behavior: contain;
-}
-.model-choices label {
-  position: relative;
-  font-size: 13px;
-  font-weight: 550;
 }
 .model-choices small {
   display: block;
@@ -1391,22 +1407,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.model-choices input[type='radio'] {
+.model-panel input[type='radio'] {
+  cursor: inherit;
+  margin: 0;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
 }
-.model-choices label:has(:focus-visible) {
+.model-panel label:has(:focus-visible) {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
-.model-name:hover,
 .model-choices label:hover {
   background: var(--bg-subtle);
 }
 .model-choices label:has(:checked) {
+  font-weight: 550;
   background: var(--active-bg);
   color: var(--active);
 }
@@ -1422,107 +1440,38 @@
 .model-choices label:has(:disabled) {
   opacity: 0.55;
 }
-.effort-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 3px 10px 0;
-  padding: 12px 0 6px;
+.effort-section {
+  flex: none;
   border-top: 1px solid var(--border);
-  color: var(--ink-secondary);
-  font-size: 12px;
+  margin: 9px 5px 5px;
+  padding-top: 6px;
 }
-.effort-header strong {
-  font-size: 13px;
-  color: var(--active);
+.effort-section .model-heading {
+  padding-inline: 3px;
 }
 .effort {
-  position: relative;
-  margin: 0 4px 2px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: var(--bg-hover);
 }
-.effort-track {
-  position: absolute;
-  top: 9px;
-  left: 16px;
-  right: 16px;
-  height: 14px;
-  background: linear-gradient(
-    to right,
-    var(--focus) var(--progress),
-    var(--bg-active) var(--progress)
-  );
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  pointer-events: none;
-}
-.effort-track::before,
-.effort-track::after {
-  content: '';
-  position: absolute;
-  width: 7px;
-  height: 14px;
-}
-.effort-track::before {
-  right: 100%;
-  background: var(--focus);
-  border-radius: 7px 0 0 7px;
-}
-.effort-track::after {
-  left: 100%;
-  background: var(--bg-active);
-  border-radius: 0 7px 7px 0;
-}
-.effort-track i {
-  position: relative;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #919cad;
-  margin: 0 -2px;
-}
-.effort-track i.filled {
-  background: #ffffffa6;
-}
-.effort input[type='range'] {
-  display: block;
-  position: relative;
-  appearance: none;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  box-shadow: none;
-  margin: 0 5px;
-  width: calc(100% - 10px);
-  height: 32px;
-  cursor: pointer;
-}
-.effort input::-webkit-slider-thumb {
-  appearance: none;
-  width: 22px;
-  height: 22px;
-  background: white;
-  border-radius: 50%;
-  border: 1px solid rgb(16 24 40 / 15%);
-  box-shadow: 0 1px 4px rgb(16 24 40 / 22%);
-}
-.effort-labels {
-  display: flex;
-  justify-content: space-between;
-}
-.effort-labels button {
-  padding: 2px 0 5px;
-  width: 32px;
-  background: none;
-  border: none;
-  font-size: 12px;
+.effort label {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
   color: var(--ink-secondary);
-  cursor: pointer;
+  border-radius: 7px;
 }
-.effort-labels button:hover,
-.effort-labels button[aria-pressed='true'] {
+.effort label:hover {
+  color: var(--ink);
+}
+.effort label:has(:checked) {
   color: var(--active);
   font-weight: 600;
+  background: white;
+  box-shadow: 0 1px 4px rgb(16 24 40 / 14%);
 }
 @container (max-width:760px) {
   .session-composer-controls {

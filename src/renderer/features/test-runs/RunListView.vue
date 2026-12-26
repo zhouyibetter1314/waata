@@ -122,7 +122,14 @@ async function remove(run: RunSummary): Promise<void> {
           查看所有测试任务的生命周期状态和业务判定，按 Run ID 追踪执行结果。
         </p>
       </div>
-      <CredentialManager v-if="project" :key="project.id" :site="project" />
+      <div v-if="project" class="toolbar-actions">
+        <RouterLink
+          class="button button-secondary"
+          :to="{ name: 'scenario-workspace', query: { project: project.id } }"
+          >场景库</RouterLink
+        >
+        <CredentialManager :key="project.id" :site="project" />
+      </div>
     </div>
 
     <div class="metric-strip" aria-label="当前页运行概览">

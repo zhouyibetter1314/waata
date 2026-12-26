@@ -6,11 +6,6 @@ import { unwrap } from '../api';
 
 const choices = ref<HTMLElement>();
 
-function choose(id: string) {
-  selected.value = id;
-  choices.value?.hidePopover();
-}
-
 function focusChoice() {
   const list = choices.value;
   if (!list?.matches(':popover-open')) return;
@@ -25,7 +20,7 @@ const thinking = defineModel<ThinkingLevel>('thinking');
 defineProps<{ disabled?: boolean; compact?: boolean }>();
 const emit = defineEmits<{ ready: [boolean] }>();
 const levels: ThinkingLevel[] = ['off', 'low', 'high', 'max'];
-const labels = ['关闭', 'low', 'high', 'max'];
+const labels = ['关闭', '低', '高', '最高'];
 const current = computed(() =>
   models.value.find((item) => item.id === selected.value),
 );
@@ -75,93 +70,88 @@ onMounted(async () => {
       :title="current?.name"
     >
       <span>{{ loading ? '加载中…' : (current?.name ?? '选择模型') }}</span
-      ><span v-if="ready" class="trigger-level">{{ caption }}</span>
+      ><span v-if="ready" class="trigger-level">
+        <span
+          v-if="!automatic && effort > 0"
+          class="effort-meter"
+          aria-hidden="true"
+        >
+          <i
+            v-for="n in 3"
+            :key="n"
+            :class="{ filled: n <= effort }"
+          ></i> </span
+        >{{ caption }}</span
+      >
       <AppIcon name="chevron-right" :size="13" />
     </button>
     <div
       id="run-model"
+      ref="choices"
       class="run-popover model-panel"
       role="group"
       aria-label="模型配置"
       popover="auto"
+      @toggle="focusChoice"
     >
+      <div class="model-heading">模型</div>
       <div
-        id="run-model-choices"
-        ref="choices"
-        class="run-popover model-choices"
-        popover="auto"
+        v-if="models.length === 1 && ready"
+        class="single-model"
+        :title="current?.name"
+      >
+        {{ current?.name }}
+      </div>
+      <div
+        v-else-if="models.length"
+        class="model-choices"
         role="radiogroup"
         aria-label="可用模型"
-        @toggle="focusChoice"
       >
-        <label v-for="model in models" :key="model.id">
+        <label v-for="model in models" :key="model.id" :title="model.name">
           <input
-            :checked="selected === model.id"
+            v-model="selected"
             type="radio"
             name="run-model"
             :aria-label="model.name"
             :value="model.id"
-            :disabled="!(model.baseUrl && model.model)"
-            @click="choose(model.id)"
-            @keydown.enter.prevent="choose(model.id)"
+            :disabled="disabled || !(model.baseUrl && model.model)"
+            @keydown.enter.prevent="selected = model.id"
           />
           <span
-            >{{ model.name
-            }}<small v-if="model.name !== model.model">{{
-              model.baseUrl && model.model ? model.model : '配置未完成'
-            }}</small></span
-          >
+            >{{ model.name }}
+            <small v-if="!model.baseUrl || !model.model">配置未完成</small>
+            <small v-else-if="model.name !== model.model">{{
+              model.model
+            }}</small>
+          </span>
         </label>
       </div>
-      <button
-        type="button"
-        class="model-name"
-        aria-label="运行模型"
-        popovertarget="run-model-choices"
-        :disabled="!models.length || disabled"
-      >
-        <AppIcon name="cpu" :size="17" />
-        <span>{{ current?.name ?? '选择模型' }}</span>
-        <AppIcon name="chevron-right" :size="14" />
-      </button>
-      <div v-if="ready" class="effort-header">
-        思考强度<strong>{{ caption }}</strong>
+      <div v-else class="single-model">
+        {{ error || '请先在设置中配置模型' }}
       </div>
-      <div v-if="ready && !automatic" class="effort">
-        <div
-          class="effort-track"
-          :style="{ '--progress': (effort * 100) / 3 + '%' }"
-        >
-          <i
-            v-for="(_, i) in levels"
-            :key="i"
-            :class="{ filled: i < effort }"
-          ></i>
+      <div v-if="ready" class="effort-section">
+        <div class="model-heading">
+          思考强度<span v-if="automatic">{{ caption }}</span>
         </div>
-        <input
-          type="range"
-          min="0"
-          max="3"
-          step="1"
-          :value="effort"
-          :aria-valuetext="caption"
+        <div
+          v-if="!automatic"
+          class="effort"
+          role="radiogroup"
           aria-label="思考强度"
-          :disabled="disabled"
-          @input="
-            thinking = levels[($event.target as HTMLInputElement).valueAsNumber]
-          "
-        />
-        <div class="effort-labels">
-          <button
-            v-for="(level, i) in levels"
-            :key="level"
-            type="button"
-            :aria-pressed="thinking === level"
-            :disabled="disabled"
-            @click="thinking = level"
-          >
+        >
+          <label v-for="(level, i) in levels" :key="level">
+            <input
+              type="radio"
+              name="run-effort"
+              :checked="effort === i"
+              :disabled="disabled"
+              :value="level"
+              @change="thinking = level"
+              @keydown.enter.prevent="thinking = level"
+            />
             {{ labels[i] }}
-          </button>
+          </label>
         </div>
       </div>
     </div>
