@@ -5,10 +5,16 @@ waata 将浏览器操作和结果判定分成两个阶段。执行模型决定�
 ## 进程与数据边界
 
 - Vue 界面通过 [preload](../src/preload/index.ts) 暴露的 `window.waata` 提交任务、接收事件和读取报告。
-- Electron 主进程的 [Runs](../src/main/runs.ts) 在入队时校验站点与目标地址是否同源，解析当前站点的全部已选凭据引用并固定本次运行的模型和追踪配置。调度器一次只运行一个任务。多凭据任务共用一个浏览器上下文和步骤预算，Agent 按目标切换账号，执行器按占位符解析对应的账号字段。
+- Electron 主进程的 [Runs](../src/main/runs.ts) 在入队时校验站点与目标地址是否同源，读取所选凭据，固定模型和追踪配置。调度器一次只运行一个任务。
 - [运行引擎](../src/main/agent/engine.ts) 调用模型，通过 [Playwright](../src/main/agent/browser.ts) 操作 Chromium。每次运行使用独立的浏览器上下文，执行和审查结束后释放。
 - [存储层](../src/main/storage.ts) 用 SQLite 保存配置和运行记录，将页面观察与截图写入本地文件。报告通过 ID 引用证据。
 - 可选的 [Langfuse 追踪](../src/main/tracing.ts)按运行关联执行、审查、模型请求和工具调用。调度器在任务之间切换追踪配置。主进程异步上报，追踪数据不参与判定。配置见[运行指南](run-guide.md#用本地-langfuse-复盘测试)。
+
+### 凭据传递
+
+[运行请求](../src/shared/validation.ts) 用 `credential_refs` 指定当前站点的凭据名称，也可用 `credential_ref` 指定单个账号，两者不能同时指定。主进程按选择顺序将账号载入任务内存。
+
+[模型上下文](../src/main/agent/context.ts) 提供凭据名称和字段占位符。单账号使用 `{{credential.username}}` 和 `{{credential.password}}`，多账号按顺序编号，如 `{{credential.2.password}}`。[执行器](../src/main/agent/executor.ts) 仅在 `fill` 的值完整匹配占位符时替换。动作记录保留占位符，页面回显仍可能进入观察、截图和模型输入。
 
 ## Agent Runtime 执行循环
 
@@ -40,4 +46,4 @@ flowchart LR
 3. **汇总**。审查预算耗尽时，保留最近一次提交中可独立成立的单项结论，其余项记为 `inconclusive`。整体判定按 `failed`、`blocked`、`inconclusive`、`passed` 的优先级取最高项。
 4. **核对停止原因**。只有执行模型以 `finish` 结束，整体才允许通过。若汇总为 `passed`，执行受阻或浏览器动作预算耗尽会将其改为 `blocked`，步骤上限或执行模型预算耗尽则改为 `inconclusive`。
 
-运行状态 `status` 表示任务是否正常完成。只有状态为 `succeeded` 的验证任务才有业务判定 `verdict`。取消或运行出错时，`verdict` 均为 `null`。报告解读示例见[测试运行指南](run-guide.md#从报告核对保存结果)。
+运行状态 `status` 表示任务是否正常完成。只有状态为 `succeeded` 的测试才有业务判定 `verdict`。取消或运行出错时，`verdict` 均为 `null`。报告解读示例见[测试运行指南](run-guide.md#从报告核对保存结果)。
