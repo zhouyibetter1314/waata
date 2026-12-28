@@ -198,8 +198,19 @@ await import(${JSON.stringify(pathToFileURL(resolve('out/main/index.js')).href)}
     );
     delete env.ELECTRON_RUN_AS_NODE;
     delete env.ELECTRON_RENDERER_URL;
+    const executablePath = process.env.WAATA_PACKAGED_EXECUTABLE;
+    if (executablePath) {
+      env.PLAYWRIGHT_BROWSERS_PATH = join(root, 'empty-browser-cache');
+    }
     async function launch(): Promise<Page> {
-      electron = await _electron.launch({ args: [bootstrap], env });
+      electron = await _electron.launch({
+        executablePath,
+        args: executablePath ? [`--user-data-dir=${profile}`] : [bootstrap],
+        env,
+      });
+      expect(await electron.evaluate(({ app }) => app.isPackaged)).toBe(
+        Boolean(executablePath),
+      );
       expect(
         await electron.evaluate(({ app }) => app.getPath('userData')),
       ).toBe(profile);

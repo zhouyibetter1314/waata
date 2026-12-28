@@ -1,9 +1,4 @@
-import {
-  chromium,
-  type BrowserContext,
-  type Locator,
-  type Page,
-} from 'playwright';
+import { type BrowserContext, type Locator, type Page } from 'playwright';
 import { createExecutor } from './executor';
 import type { Observation } from './observation';
 import type { SiteCredential } from '../../shared/contracts';
@@ -27,6 +22,7 @@ export interface Session {
 /** A run shares a browser; each context limits HTTP and WebSocket traffic to the target origin. */
 export async function openBrowser(headless: boolean, signal: AbortSignal) {
   signal.throwIfAborted();
+  const { chromium } = await import('playwright');
   const browser = await chromium.launch({ headless, timeout: 15_000 });
   if (signal.aborted) {
     await browser.close();

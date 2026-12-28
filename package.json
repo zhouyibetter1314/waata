@@ -18,7 +18,9 @@
     "format:check": "prettier --check src tests \"*.ts\" \"*.json\" \"*.js\" --ignore-path .prettierignore",
     "test": "vitest run",
     "benchmark:agent": "vitest run --config vitest.agent.config.ts",
-    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "predist": "install-electron && node scripts/install-browsers.mjs && npm run build",
+    "dist": "electron-builder --x64 --publish never"
   },
   "dependencies": {
     "@langfuse/otel": "5.14.0",
@@ -40,6 +42,7 @@
     "@vitejs/plugin-vue": "^6.0.2",
     "@vue/test-utils": "2.4.6",
     "electron": "^45.6.1",
+    "electron-builder": "26.18.0",
     "electron-vite": "^5.0.0",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
@@ -55,6 +58,9 @@
   "productName": "waata",
   "main": "out/main/index.js",
   "allowScripts": {
-    "esbuild": true
-  }
+    "esbuild": true,
+    "electron-winstaller": false
+  },
+  "description": "Desktop agent for testing web applications with natural language",
+  "homepage": "https://github.com/zhouyibetter1314/waata"
 }

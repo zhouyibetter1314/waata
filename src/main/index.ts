@@ -20,6 +20,14 @@ import { Runs } from './runs';
 import { Settings } from './settings';
 import { Storage } from './storage';
 
+// Playwright resolves its browser directory when the module is first imported.
+if (app.isPackaged) {
+  process.env.PLAYWRIGHT_BROWSERS_PATH = join(
+    process.resourcesPath,
+    'playwright-browsers',
+  );
+}
+
 const id = z.uuid();
 const renderer = join(import.meta.dirname, '../renderer/index.html');
 
