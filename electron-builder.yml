@@ -4,6 +4,7 @@ directories:
 electronDist: node_modules/electron/dist
 files:
   - out/**/*
+  - resources/icons/256x256.png
 extraResources:
   - from: .playwright-browsers
     to: playwright-browsers
@@ -12,11 +13,14 @@ extraResources:
       - '!.links/**'
 artifactName: '${productName}-${version}-${os}-${arch}.${ext}'
 win:
+  icon: resources/icon.ico
   target: nsis
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
 linux:
+  syncDesktopName: true
+  icon: resources/icons
   category: Development
   maintainer: waata <zhouyibetter1314@users.noreply.github.com>
   target:

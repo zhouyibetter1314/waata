@@ -39,6 +39,7 @@ function start() {
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
   const window = new BrowserWindow({
     title: 'waata',
+    icon: join(import.meta.dirname, '../../resources/icons/256x256.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#f4f5f7', symbolColor: '#4c5460', height: 40 },
     ...(process.platform === 'darwin'
