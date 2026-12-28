@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check release version
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Expected tag v$version"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run dist
+      - name: Test packaged application on Linux
+        if: runner.os == 'Linux'
+        env:
+          WAATA_PACKAGED_EXECUTABLE: ${{ github.workspace }}/release/linux-unpacked/waata
+        run: xvfb-run -a npm run test:e2e -- tests/e2e/plain-input.test.ts --testTimeout=120000
+      - name: Test packaged application on Windows
+        if: runner.os == 'Windows'
+        env:
+          WAATA_PACKAGED_EXECUTABLE: ${{ github.workspace }}\release\win-unpacked\waata.exe
+        run: npm run test:e2e -- tests/e2e/plain-input.test.ts --testTimeout=120000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ runner.os }}
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.AppImage
+            release/*.deb
+
+  draft:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          merge-multiple: true
+      - name: Create release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum *.exe *.AppImage *.deb > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --generate-notes *.exe *.AppImage *.deb SHA256SUMS

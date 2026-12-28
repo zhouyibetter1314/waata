@@ -20,6 +20,14 @@ import { Runs } from './runs';
 import { Settings } from './settings';
 import { Storage } from './storage';
 
+// Playwright resolves its browser directory when the module is first imported.
+if (app.isPackaged) {
+  process.env.PLAYWRIGHT_BROWSERS_PATH = join(
+    process.resourcesPath,
+    'playwright-browsers',
+  );
+}
+
 const id = z.uuid();
 const renderer = join(import.meta.dirname, '../renderer/index.html');
 
@@ -31,6 +39,7 @@ function start() {
   if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
   const window = new BrowserWindow({
     title: 'waata',
+    icon: join(import.meta.dirname, '../../resources/icons/256x256.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#f4f5f7', symbolColor: '#4c5460', height: 40 },
     ...(process.platform === 'darwin'

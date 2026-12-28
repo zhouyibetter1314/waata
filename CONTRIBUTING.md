@@ -53,6 +53,19 @@ uvx --from pre-commit==4.7.0 pre-commit run --all-files
 
 Electron 端到端测试使用构建产物、本地模拟模型和临时数据目录。无图形桌面的 Linux 可用 `xvfb-run -a npm run test:e2e`。推送后在 PR 中说明改动、实际验证结果和未运行的检查。
 
+## 打包与发布
+
+在 Windows 或 Linux x64 上执行 `npm ci` 和 `npm run dist`。脚本按锁定版本安装 Electron 和 Chromium，生成当前平台的安装包到 `release/`。打包配置见 [electron-builder.yml](electron-builder.yml)。
+
+发布前通过 PR 将版本号和锁文件一起合入 `main`，可用 `npm version patch --no-git-tag-version` 更新。切换到已同步的 `main`，确认提交和版本无误后推送对应标签。以下示例适用于版本 `0.1.0`。
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+[发布工作流](.github/workflows/release.yml)要求标签为 `v` 加 `package.json` 中的版本号。两个平台都完成打包并通过[打包版端到端测试](tests/e2e/plain-input.test.ts)后，工作流创建包含安装包和 `SHA256SUMS` 的 Release 草稿。人工核对附件和发布说明后再公开发布。安装方式见[运行指南](docs/run-guide.md#安装发布版)。
+
 ## 可选评测
 
 `npm run benchmark:agent` 默认用本地 Chromium 和脚本检查单步元素选择。要调用真实模型，请设置 `WAATA_BENCH_URL`、`WAATA_BENCH_MODEL` 和服务商所需的 `WAATA_BENCH_KEY`。需要截图时设置 `WAATA_BENCH_VISION=1`。这会向服务商发送测试页面内容，可能产生费用。

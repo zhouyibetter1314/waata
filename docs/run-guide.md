@@ -1,8 +1,16 @@
 # 测试运行指南
 
-安装和首次运行见[快速上手](../README.md#在-linux-上运行桌面版)。
+从源码运行见[快速上手](../README.md#在-linux-上运行桌面版)。
 
 点击侧栏中的站点名称进入运行历史页。点击「场景库」管理测试站点和场景，或点击「查看所有测试站点的记录」查看全部测试。
+
+## 安装发布版
+
+从 [GitHub Releases](https://github.com/zhouyibetter1314/waata/releases) 下载对应的 x64 安装包。发布版内置 Chromium，无需另装 Node.js 或浏览器。首次启动后到「设置」添加模型并选为默认模型。
+
+- Windows 运行 `.exe` 安装程序。当前版本未签名，系统可能提示未知发布者。
+- Debian 或 Ubuntu 可在下载目录执行 `sudo apt install ./waata-*.deb`。
+- 其他 Linux 桌面可执行 `chmod +x waata-*.AppImage` 后双击启动。系统需支持 FUSE。
 
 ## 选择登录凭据
 
